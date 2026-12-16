@@ -1,5 +1,6 @@
 import type { AuthPortal, AuthSession } from '../auth';
 import { CONTROL_ROOM_LINE } from '../control-room-line';
+import { ROAD_ROUTES } from '../nexus-demo/road-routes';
 import {
   DEMO_DEV_TICKET_EVENT,
   DEMO_ERROR_REPORTS_KEY,
@@ -111,7 +112,7 @@ const techJobs: TechJob[] = [
     title: 'CCTV install — Berea residence',
     status: 'INSTALL',
     scheduledAt: new Date().toISOString(),
-    address: '42 Musgrave Rd, Berea, Durban',
+    address: 'Demo Residence · near Musgrave Centre, Berea',
     jobType: 'CCTV',
     serial: 'NX-CAM-4412',
     tests: [
@@ -135,7 +136,7 @@ const techJobs: TechJob[] = [
     title: 'Alarm panel upgrade — Westville',
     status: 'EN_ROUTE',
     scheduledAt: new Date(Date.now() + 3600000).toISOString(),
-    address: '8 Dawncliffe Rd, Westville',
+    address: 'Demo Residence · near Westville Mall',
     jobType: 'ALARM',
     clientName: 'James Demo',
     clientPhone: '+27829876543',
@@ -146,7 +147,7 @@ const techJobs: TechJob[] = [
     title: 'Access control — Florida Rd retail',
     status: 'SCHEDULED',
     scheduledAt: new Date(Date.now() + 86400000).toISOString(),
-    address: '215 Florida Rd, Morningside',
+    address: 'Demo Site · Florida Rd precinct, Morningside',
     jobType: 'ACCESS',
     clientName: 'Florida Retail CC',
     clientPhone: '+27831112233',
@@ -976,14 +977,26 @@ function officerFullName(id: string) {
 }
 
 /** Inland approach polyline — biased west so coastal endpoints never draw across the bay. */
+/**
+ * Road-snapped trail leading to (lat,lng): the stretch of the nearest precomputed
+ * road route (OSM/OSRM, see lib/nexus-demo/road-routes.ts) that ends closest to the point.
+ * No runtime routing calls; returns [] when no road route passes nearby.
+ */
 function mapTrail(lat: number, lng: number) {
-  return Array.from({ length: 8 }, (_, i) => {
-    const t = (7 - i) / 7;
-    return {
-      lat: lat - t * 0.016,
-      lng: lng - t * 0.024,
-    };
-  });
+  let best: { pts: [number, number, number, number][]; idx: number; d: number } | null = null;
+  for (const route of Object.values(ROAD_ROUTES)) {
+    route.points.forEach((p, idx) => {
+      const d = (p[0] - lat) ** 2 + ((p[1] - lng) * Math.cos((lat * Math.PI) / 180)) ** 2;
+      if (!best || d < best.d) best = { pts: route.points, idx, d };
+    });
+  }
+  const found = best as { pts: [number, number, number, number][]; idx: number; d: number } | null;
+  if (!found || Math.sqrt(found.d) * 111_000 > 2500) return [];
+  const start = Math.max(0, found.idx - 160);
+  const slice = found.pts.slice(start, found.idx + 1);
+  const step = Math.max(1, Math.floor(slice.length / 60));
+  const out = slice.filter((_, i) => i % step === 0 || i === slice.length - 1).map((p) => ({ lat: p[0], lng: p[1] }));
+  return out.length >= 2 ? out : [];
 }
 
 function demoDashCams(id: string, callSign: string, live: boolean) {
@@ -1043,7 +1056,9 @@ function writeRevenueFlag(enabled: boolean) {
   }
 }
 
-let demoClientLocation = { lat: -29.728, lng: 31.078 };
+let demoClientLocation = { lat: -29.7262, lng: 31.0646 }; // Client Home (demo) · near Gateway Mall
+/** Where client-raised emergencies happened (shared via /client/tracking just before). */
+const demoIncidentLocations: Record<string, { lat: number; lng: number }> = {};
 
 let demoFamilyMessagingEnabled = true;
 function demoFamilyEligible() {
@@ -3561,6 +3576,22 @@ export async function handleDemoRequest<T>({
     demoSafeZones.push(zone);
     return ok(zone) as T;
   }
+  if (clean === '/client/panic/test' && m === 'POST') {
+    // Test alarm: logged for the control room as a TEST, never dispatched.
+    const id = `demo-test-${Date.now()}`;
+    demoIncidents.unshift({
+      id,
+      type: 'OTHER',
+      status: 'RESOLVED',
+      title: 'TEST alarm · no dispatch',
+      isSilent: false,
+      time: 'Just now',
+      priority: 'LOW',
+      user: 'Demo Client',
+      location: 'Client Home (demo) · near Gateway Mall',
+    });
+    return ok({ id, test: true, received: true, dispatched: false }) as T;
+  }
   if (clean === '/client/panic/cancel' && m === 'POST') {
     const open = demoIncidents.find((i) => i.status === 'OPEN' && (i.type === 'PANIC' || i.isSilent));
     if (open) open.status = 'CANCELLED';
@@ -3582,7 +3613,7 @@ export async function handleDemoRequest<T>({
         firstName: user?.firstName ?? 'Demo',
         trackingEnabled:
           demoClientProfiles[user?.id ?? 'demo-user-client-demo-local']?.trackingEnabled ?? true,
-        address: '12 Lagoon Dr, Umhlanga',
+        address: 'Client Home (demo) · near Gateway Mall',
       },
       stats: {
       contactCount: demoContacts.length,
@@ -3616,6 +3647,18 @@ export async function handleDemoRequest<T>({
           emergencyStatus: demoVehicleState.emergencyStatus ?? (demoVehicleState.theftRecovery ? 'STOLEN' : null),
           immobiliserOn: demoVehicleState.immobiliserOn,
           doorsLocked: demoVehicleState.doorsLocked,
+        },
+        {
+          id: 'demo-veh-2',
+          registration: 'ND 882-441',
+          make: 'Audi',
+          model: 'TT RS',
+          year: 2019,
+          color: 'Silver',
+          theftRecovery: false,
+          emergencyStatus: null,
+          immobiliserOn: false,
+          doorsLocked: true,
         },
       ],
       properties: demoProperties
@@ -4139,24 +4182,30 @@ export async function handleDemoRequest<T>({
   ) {
     const type =
       clean.includes('medical') ? 'MEDICAL' : clean.includes('fire') ? 'FIRE' : 'PANIC';
+    const isBreakIn = type === 'PANIC' && payload.category === 'BREAK_IN';
     const created = {
       id: `demo-inc-${Date.now()}`,
       type,
       status: 'OPEN',
-      title: type === 'PANIC' ? 'Panic alert' : `${type.charAt(0)}${type.slice(1).toLowerCase()} alert`,
+      title: isBreakIn
+        ? 'Break-in / intruder alert'
+        : type === 'PANIC'
+          ? 'Panic alert'
+          : `${type.charAt(0)}${type.slice(1).toLowerCase()} alert`,
       isSilent: Boolean(payload.silent),
       time: 'Just now',
       priority: 'CRITICAL',
       user: 'Demo Client',
-      location: 'Umhlanga Rocks Dr',
+      location: 'Client Home (demo) · near Gateway Mall',
     };
     demoIncidents.unshift(created);
+    demoIncidentLocations[created.id] = { ...demoClientLocation };
     if (type === 'MEDICAL') {
       medicalTickets.unshift({
         id: `demo-med-${Date.now()}`,
         incidentId: created.id,
         client: 'Demo Client',
-        location: 'Umhlanga Rocks Dr',
+        location: 'Client Home (demo) · near Gateway Mall',
         priority: 'CRITICAL',
         status: 'OPEN',
         level: 'ALS',
@@ -4512,9 +4561,9 @@ export async function handleDemoRequest<T>({
           trail: mapTrail(
             'lat' in v ? v.lat : demoVehicleState.lat,
             'lng' in v ? v.lng : demoVehicleState.lng,
-          ).map((p, i) => ({
+          ).map((p, i, arr) => ({
             ...p,
-            at: new Date(Date.now() - (7 - i) * 45000).toISOString(),
+            at: new Date(Date.now() - (arr.length - 1 - i) * 15000).toISOString(),
           })),
         },
         responseTeam: { synced: true },
@@ -6388,7 +6437,7 @@ export async function handleDemoRequest<T>({
       })),
       properties: demoMapProperties(),
       incidents: activeDemoIncidents().map((i, idx) => {
-        const coords = incidentCoords[i.id] ?? {
+        const coords = incidentCoords[i.id] ?? demoIncidentLocations[i.id] ?? {
           lat: DURBAN.lat - 0.01 - (idx % 4) * 0.012,
           lng: DURBAN.lng - 0.02 - (idx % 5) * 0.01,
         };
@@ -6409,6 +6458,11 @@ export async function handleDemoRequest<T>({
           assignedOfficer: demoIncidentAssignments[i.id] ?? null,
           nearestUnitKm: 0.8 + idx,
           nearestUnitEta: `${3 + idx * 2} min`,
+          // Vehicle-related incidents link the reporting client's tracked vehicle (owner match).
+          vehicleId:
+            i.type === 'THEFT' || i.type === 'PANIC'
+              ? (demoClientVehicles.find((v) => v.ownerName === i.user)?.id ?? null)
+              : null,
           trail: i.type === 'THEFT' || i.type === 'PANIC' ? mapTrail(coords.lat, coords.lng) : [],
         };
       }),
@@ -7037,7 +7091,7 @@ export async function handleDemoRequest<T>({
     return ok({
       id: clean.split('/')[3],
       name: 'Home — Umhlanga',
-      address: '12 Lagoon Dr, Umhlanga',
+      address: 'Client Home (demo) · near Gateway Mall',
       alarmStatus: 'ARMED',
       people: [
         { name: 'Demo Client', role: 'Owner', phone: '+27821234567' },
@@ -8458,7 +8512,7 @@ export async function handleDemoRequest<T>({
       {
         id: 'demo-prop-berea',
         name: 'Berea residence',
-        address: '42 Musgrave Rd, Berea, Durban',
+        address: 'Demo Residence · near Musgrave Centre, Berea',
         camerasLinked: true,
         cameraCount: 4,
         clientName: 'Demo Client',

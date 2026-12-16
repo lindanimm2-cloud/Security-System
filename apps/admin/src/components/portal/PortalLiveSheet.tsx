@@ -3,10 +3,14 @@
 import Link from 'next/link';
 import { TelemetryGrid } from '@/components/maps/TelemetryGrid';
 import { demoTelemetryFor, motionStatusFromSpeed } from '@/lib/demo-telemetry';
+import { useBottomSheet } from '@/hooks/useBottomSheet';
 
 export type PortalLiveAsset = {
   id: string;
-  kind: 'vehicle' | 'family' | 'self';
+  kind: 'vehicle' | 'family' | 'self' | 'home';
+  /** Alarm state for kind 'home' */
+  houseStatus?: import('@/lib/nexus-demo/places').HouseStatus;
+  headingDeg?: number;
   label: string;
   registration?: string | null;
   address?: string | null;
@@ -27,6 +31,7 @@ export function PortalLiveSheet({
   onCommand?: () => void;
   onShare?: () => void;
 }) {
+  const sheet = useBottomSheet<HTMLDivElement>(asset?.id);
   if (!asset) {
     return (
       <div className="portal-live-sheet portal-live-sheet--empty">
@@ -43,8 +48,9 @@ export function PortalLiveSheet({
   const mapsUrl = `https://www.google.com/maps?q=${asset.lat},${asset.lng}`;
 
   return (
-    <div className="portal-live-sheet">
-      <div className="portal-live-sheet__grab" aria-hidden />
+    <div className="portal-live-sheet sheet-drag" ref={sheet.ref} data-snap={sheet.snap}>
+      <div className="sheet-drag__zone" {...sheet.dragProps}>
+      <button className="portal-live-sheet__grab sheet-drag__handle" {...sheet.handleProps} />
       <div className="portal-live-sheet__head">
         <div className="portal-live-sheet__title">
           <span className="portal-live-sheet__car" aria-hidden>
@@ -54,7 +60,7 @@ export function PortalLiveSheet({
           </span>
           <div>
             <h2>{asset.label}</h2>
-            <p>
+            <p data-sheet-peek>
               <span className={`portal-live-dot portal-live-dot--${motion}`} aria-hidden />
               {motion === 'offline' ? 'Offline' : 'Online'}
               {' · '}
@@ -68,17 +74,7 @@ export function PortalLiveSheet({
             </p>
           </div>
         </div>
-        {asset.kind === 'vehicle' && (
-          <a
-            className="portal-live-sheet__street"
-            href={`https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=${asset.lat},${asset.lng}`}
-            target="_blank"
-            rel="noreferrer"
-            aria-label="Open Street View"
-          >
-            Street View
-          </a>
-        )}
+      </div>
       </div>
 
       <div className="portal-live-sheet__actions">
@@ -138,10 +134,12 @@ export function PortalLiveSheet({
       </div>
 
       {asset.kind === 'vehicle' && (
-        <details className="portal-live-sheet__telemetry">
-          <summary>Fuel & telemetry</summary>
+        <div className="portal-live-sheet__telemetry" data-sheet-full>
+          <button type="button" className="sheet-drag__more" onClick={() => sheet.setSnap(sheet.snap === 'full' ? 'compact' : 'full')}>
+            Fuel &amp; telemetry <span aria-hidden>{sheet.snap === 'full' ? '▾' : '▴'}</span>
+          </button>
           <TelemetryGrid assetId={asset.id} speed={speed} compact />
-        </details>
+        </div>
       )}
     </div>
   );

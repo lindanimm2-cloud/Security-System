@@ -1,11 +1,12 @@
 'use client';
 
 import { useEffect } from 'react';
-import { MapContainer, Marker, useMap } from 'react-leaflet';
+import { MapContainer, Marker, Polyline, useMap } from 'react-leaflet';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import { MapBasemap } from '@/components/maps/MapBasemap';
-import { clientIcon } from '@/components/maps/map-icons';
+import { clientIcon, vehicleIcon } from '@/components/maps/map-icons';
+import { houseMarkerIcon } from '@/components/maps/house-marker';
 import { demoTelemetryFor } from '@/lib/demo-telemetry';
 import type { PortalLiveAsset } from './PortalLiveSheet';
 
@@ -16,12 +17,14 @@ function FocusSelected({ asset }: { asset: PortalLiveAsset | null }) {
   }, [map]);
   useEffect(() => {
     if (!asset) return;
-    map.flyTo([asset.lat, asset.lng], 16, { duration: 0.55 });
-  }, [asset?.id, asset?.lat, asset?.lng, map]);
+    map.flyTo([asset.lat, asset.lng], Math.max(map.getZoom(), 16), { duration: 0.55 });
+    // follow the selected asset by id only — live position ticks shouldn't re-fly
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [asset?.id, map]);
   return null;
 }
 
-function BasemapSwitch({ style }: { style: 'road' | 'sat' }) {
+function BasemapSwitch({ style }: { style: 'road' | 'sat' | 'hybrid' }) {
   const map = useMap();
   useEffect(() => {
     map.invalidateSize();
@@ -29,21 +32,48 @@ function BasemapSwitch({ style }: { style: 'road' | 'sat' }) {
   return <MapBasemap key={style} light style={style} />;
 }
 
-function headingArrowIcon(label: string, headingDeg: number, selected: boolean) {
-  const safe = label.replace(/[<>&"]/g, '');
-  return L.divIcon({
-    className: 'portal-live-marker',
-    html: `
-      <div class="portal-live-marker__stack ${selected ? 'is-selected' : ''}">
-        <div class="portal-live-marker__label">${safe}</div>
-        <div class="portal-live-marker__heading" style="transform: rotate(${headingDeg}deg)" aria-hidden>
-          <span></span>
-        </div>
-      </div>
-    `,
-    iconSize: [168, 72],
-    iconAnchor: [84, 60],
-  });
+/** Markers that always select + fly/zoom on click or tap, even when already selected. */
+function AssetMarkers({
+  assets,
+  selectedId,
+  onSelect,
+}: {
+  assets: PortalLiveAsset[];
+  selectedId: string | null;
+  onSelect: (id: string) => void;
+}) {
+  const map = useMap();
+  return (
+    <>
+      {assets.map((asset) => {
+        const selected = asset.id === selectedId;
+        const heading = asset.kind === 'vehicle' ? asset.headingDeg ?? demoTelemetryFor(asset.id, asset.speed).headingDeg : null;
+        const icon =
+          asset.kind === 'home'
+            ? houseMarkerIcon({ status: asset.houseStatus ?? 'disarmed', label: asset.label, selected })
+            : asset.kind === 'vehicle'
+              ? vehicleIcon(asset.online === false ? 'TOW' : 'CLIENT', { heading, label: asset.label, selected })
+              : clientIcon(asset.kind === 'family' ? 'FAMILY_MEMBER' : 'STANDARD', { label: asset.label, selected });
+        return (
+          <Marker
+            key={asset.id}
+            position={[asset.lat, asset.lng]}
+            icon={icon}
+            keyboard
+            title={asset.label}
+            riseOnHover
+            zIndexOffset={selected ? 800 : asset.kind === 'home' ? 300 : 0}
+            eventHandlers={{
+              click: () => {
+                onSelect(asset.id);
+                map.flyTo([asset.lat, asset.lng], Math.min(18, Math.max(map.getZoom() + 1, 17)), { duration: 0.6 });
+              },
+            }}
+          />
+        );
+      })}
+    </>
+  );
 }
 
 export default function PortalLiveMapCanvas({
@@ -51,37 +81,36 @@ export default function PortalLiveMapCanvas({
   selectedId,
   onSelect,
   mapStyle = 'road',
+  trail,
+  route,
 }: {
   assets: PortalLiveAsset[];
   selectedId: string | null;
   onSelect: (id: string) => void;
-  mapStyle?: 'road' | 'sat';
+  mapStyle?: 'road' | 'sat' | 'hybrid';
+  /** Road-snapped path travelled so far by the selected vehicle */
+  trail?: [number, number][] | null;
+  /** Full planned/typical road route for context */
+  route?: [number, number][] | null;
 }) {
   const center = assets[0]
     ? ([assets[0].lat, assets[0].lng] as [number, number])
-    : ([-29.8587, 31.0218] as [number, number]);
+    : ([-29.7277, 31.0664] as [number, number]);
 
   return (
     <MapContainer center={center} zoom={15} scrollWheelZoom zoomControl={false} className="portal-live-map leaflet-map">
       <BasemapSwitch style={mapStyle} />
       <FocusSelected asset={assets.find((a) => a.id === selectedId) ?? assets[0] ?? null} />
-      {assets.map((asset) => {
-        const selected = asset.id === selectedId;
-        const heading = demoTelemetryFor(asset.id, asset.speed).headingDeg;
-        const icon =
-          asset.kind === 'vehicle' || selected
-            ? headingArrowIcon(asset.label, heading, selected)
-            : clientIcon(asset.kind === 'family' ? 'FAMILY_MEMBER' : 'STANDARD');
-        return (
-          <Marker
-            key={asset.id}
-            position={[asset.lat, asset.lng]}
-            icon={icon}
-            zIndexOffset={selected ? 600 : 0}
-            eventHandlers={{ click: () => onSelect(asset.id) }}
-          />
-        );
-      })}
+      {route && route.length > 1 ? (
+        <Polyline positions={route} pathOptions={{ color: '#111827', weight: 4, opacity: 0.18, dashArray: '2 8', lineCap: 'round' }} interactive={false} />
+      ) : null}
+      {trail && trail.length > 1 ? (
+        <>
+          <Polyline positions={trail} pathOptions={{ color: '#052e1c', weight: 7, opacity: 0.25, lineCap: 'round', lineJoin: 'round' }} interactive={false} />
+          <Polyline positions={trail} pathOptions={{ color: '#22c55e', weight: 4, opacity: 0.95, lineCap: 'round', lineJoin: 'round' }} interactive={false} />
+        </>
+      ) : null}
+      <AssetMarkers assets={assets} selectedId={selectedId} onSelect={onSelect} />
     </MapContainer>
   );
 }

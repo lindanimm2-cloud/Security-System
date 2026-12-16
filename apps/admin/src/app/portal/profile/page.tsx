@@ -3,6 +3,7 @@
 import { ErrorAlert } from '@/components/ErrorAlert';
 
 import Link from 'next/link';
+import { NavIcon } from '@/components/nav/NavIcon';
 import { FormEvent, useEffect, useState } from 'react';
 import { LoadingSpinner } from '@/components/LoadingSpinner';
 import { OpsDialog } from '@/components/ops/OpsDialog';
@@ -330,54 +331,74 @@ function ProfileContent() {
           <h2>Account &amp; protection</h2>
           <div className="profile-links-grid">
             <Link href="/portal/medical" className="profile-link-card">
-              <span className="profile-link-icon">🏥</span>
+              <span className="profile-link-icon" aria-hidden>
+                <NavIcon name="medical" size={16} />
+              </span>
               <span className="profile-link-label">Medical profile</span>
               <span className="text-muted">Emergency health info</span>
             </Link>
             <Link href="/portal/contacts" className="profile-link-card">
-              <span className="profile-link-icon">📞</span>
+              <span className="profile-link-icon" aria-hidden>
+                <NavIcon name="contacts" size={16} />
+              </span>
               <span className="profile-link-label">Emergency contacts</span>
               <span className="text-muted">People to notify</span>
             </Link>
             <Link href="/portal/security/devices" className="profile-link-card">
-              <span className="profile-link-icon">📱</span>
+              <span className="profile-link-icon" aria-hidden>
+                <NavIcon name="devices" size={16} />
+              </span>
               <span className="profile-link-label">Trusted devices</span>
               <span className="text-muted">Primary, lock, mark lost</span>
             </Link>
             <Link href="/portal/security/lockdown" className="profile-link-card">
-              <span className="profile-link-icon">🔒</span>
+              <span className="profile-link-icon" aria-hidden>
+                <NavIcon name="lock" size={16} />
+              </span>
               <span className="profile-link-label">Lockdown</span>
               <span className="text-muted">Revoke sessions</span>
             </Link>
             <Link href="/portal/security/activity" className="profile-link-card">
-              <span className="profile-link-icon">📋</span>
+              <span className="profile-link-icon" aria-hidden>
+                <NavIcon name="history" size={16} />
+              </span>
               <span className="profile-link-label">Security activity</span>
               <span className="text-muted">Audited events</span>
             </Link>
             <Link href="/portal/subscription" className="profile-link-card">
-              <span className="profile-link-icon">🛡️</span>
+              <span className="profile-link-icon" aria-hidden>
+                <NavIcon name="subscription" size={16} />
+              </span>
               <span className="profile-link-label">Subscription</span>
               <span className="text-muted">
                 {subscription ? (subscription.planName ?? subscription.tierName) : 'View plan'}
               </span>
             </Link>
             <Link href="/portal/vehicles" className="profile-link-card">
-              <span className="profile-link-icon">🚗</span>
+              <span className="profile-link-icon" aria-hidden>
+                <NavIcon name="vehicle" size={16} />
+              </span>
               <span className="profile-link-label">Vehicles</span>
               <span className="text-muted">Registered assets</span>
             </Link>
             <Link href="/portal/home" className="profile-link-card">
-              <span className="profile-link-icon">🏠</span>
+              <span className="profile-link-icon" aria-hidden>
+                <NavIcon name="home" size={16} />
+              </span>
               <span className="profile-link-label">Properties</span>
               <span className="text-muted">Home security</span>
             </Link>
             <Link href="/portal/family/chat" className="profile-link-card">
-              <span className="profile-link-icon">💬</span>
+              <span className="profile-link-icon" aria-hidden>
+                <NavIcon name="chat" size={16} />
+              </span>
               <span className="profile-link-label">Family chat</span>
               <span className="text-muted">Opt-in family only</span>
             </Link>
             <Link href="/portal/emergency" className="profile-link-card">
-              <span className="profile-link-icon">🚨</span>
+              <span className="profile-link-icon" aria-hidden>
+                <NavIcon name="emergency" size={16} />
+              </span>
               <span className="profile-link-label">Emergency Hub</span>
               <span className="text-muted">Control room always on</span>
             </Link>

@@ -14,7 +14,7 @@ const TILES = {
   sat: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
   satLabels:
     'https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}',
-  attribution: 'Tiles &copy; Esri',
+  attribution: 'Tiles &copy; Esri — Esri, Maxar, Earthstar Geographics, and the GIS User Community',
 } as const;
 
 export function MapBasemap({
@@ -22,17 +22,18 @@ export function MapBasemap({
   style = 'auto',
 }: {
   light?: boolean;
-  /** Override: road uses light/dark canvas; sat uses imagery. */
-  style?: 'auto' | 'road' | 'sat';
+  /** Override: road uses light/dark canvas; sat = imagery only; hybrid = imagery + place labels. */
+  style?: 'auto' | 'road' | 'sat' | 'hybrid';
 }) {
-  const mode = style === 'sat' ? 'sat' : style === 'road' ? (light ? 'light' : 'dark') : light ? 'light' : 'dark';
+  const imagery = style === 'sat' || style === 'hybrid';
+  const mode = imagery ? 'sat' : light ? 'light' : 'dark';
   const base = mode === 'sat' ? TILES.sat : mode === 'light' ? TILES.light : TILES.dark;
   const labels = mode === 'sat' ? TILES.satLabels : mode === 'light' ? TILES.lightLabels : TILES.darkLabels;
 
   return (
     <>
       <TileLayer attribution={TILES.attribution} url={base} maxZoom={19} maxNativeZoom={mode === 'sat' ? 19 : 16} />
-      <TileLayer url={labels} maxZoom={19} maxNativeZoom={mode === 'sat' ? 19 : 16} />
+      {style === 'sat' ? null : <TileLayer url={labels} maxZoom={19} maxNativeZoom={mode === 'sat' ? 19 : 16} />}
     </>
   );
 }

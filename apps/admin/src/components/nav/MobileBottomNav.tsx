@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import type { ReactNode } from 'react';
 import { NavIcon, type NavIconName } from '@/components/nav/NavIcon';
 import { navHrefIsActive } from '@/lib/nav-active';
 
@@ -22,6 +23,8 @@ type MobileBottomNavProps = {
   className?: string;
   /** Accessible name for the nav landmark. */
   ariaLabel?: string;
+  /** Raised centre control (e.g. client SOS). Items split evenly around it. */
+  center?: ReactNode;
 };
 
 function isItemActive(
@@ -38,6 +41,7 @@ export function MobileBottomNav({
   items,
   className = '',
   ariaLabel = 'Primary',
+  center,
 }: MobileBottomNavProps) {
   const pathname = usePathname();
 
@@ -47,62 +51,72 @@ export function MobileBottomNav({
     .map((item) => item.href)
     .filter((href): href is string => Boolean(href));
 
+  const renderItem = (item: MobileBottomNavItem) => {
+    const active = isItemActive(pathname, item, candidates);
+    const classNames = [
+      'mobile-bottom-nav__item',
+      active ? 'mobile-bottom-nav__item--active' : '',
+    ]
+      .filter(Boolean)
+      .join(' ');
+
+    const content = (
+      <>
+        <span className="mobile-bottom-nav__icon-wrap">
+          <NavIcon name={item.icon} size={22} className="mobile-bottom-nav__icon" />
+          {item.badge != null && item.badge !== 0 && item.badge !== '0' ? (
+            <span className="mobile-bottom-nav__badge">{item.badge}</span>
+          ) : null}
+        </span>
+        <span className="mobile-bottom-nav__label">{item.label}</span>
+      </>
+    );
+
+    if (item.onClick) {
+      return (
+        <button
+          key={item.label}
+          type="button"
+          className={classNames}
+          onClick={item.onClick}
+          aria-current={active ? 'page' : undefined}
+          title={item.label}
+        >
+          {content}
+        </button>
+      );
+    }
+
+    if (!item.href) return null;
+
+    return (
+      <Link
+        key={item.href}
+        href={item.href}
+        className={classNames}
+        aria-current={active ? 'page' : undefined}
+        title={item.label}
+      >
+        {content}
+      </Link>
+    );
+  };
+
   return (
     <nav
-      className={`mobile-bottom-nav ${className}`.trim()}
+      className={`mobile-bottom-nav${center ? ' mobile-bottom-nav--centered' : ''} ${className}`.trim()}
       aria-label={ariaLabel}
     >
       <div className="mobile-bottom-nav__pill">
-        {items.map((item) => {
-          const active = isItemActive(pathname, item, candidates);
-          const classNames = [
-            'mobile-bottom-nav__item',
-            active ? 'mobile-bottom-nav__item--active' : '',
-          ]
-            .filter(Boolean)
-            .join(' ');
-
-          const content = (
-            <>
-              <span className="mobile-bottom-nav__icon-wrap">
-                <NavIcon name={item.icon} size={22} className="mobile-bottom-nav__icon" />
-                {item.badge != null && item.badge !== 0 && item.badge !== '0' ? (
-                  <span className="mobile-bottom-nav__badge">{item.badge}</span>
-                ) : null}
-              </span>
-              <span className="mobile-bottom-nav__label">{item.label}</span>
-            </>
-          );
-
-          if (item.onClick) {
-            return (
-              <button
-                key={item.label}
-                type="button"
-                className={classNames}
-                onClick={item.onClick}
-                aria-current={active ? 'page' : undefined}
-                title={item.label}
-              >
-                {content}
-              </button>
-            );
-          }
-
-          if (!item.href) return null;
-
-          return (
-            <Link
-              key={item.href}
-              href={item.href}
-              className={classNames}
-              aria-current={active ? 'page' : undefined}
-              title={item.label}
-            >
-              {content}
-            </Link>
-          );
-        })}
+        {center ? (
+          <>
+            <div className="mobile-bottom-nav__group">{items.slice(0, Math.floor(items.length / 2)).map(renderItem)}</div>
+            <div className="mobile-bottom-nav__center">{center}</div>
+            <div className="mobile-bottom-nav__group">{items.slice(Math.floor(items.length / 2)).map(renderItem)}</div>
+          </>
+        ) : (
+          items.map(renderItem)
+        )}
       </div>
     </nav>
   );

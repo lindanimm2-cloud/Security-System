@@ -1,85 +1,168 @@
 import L from 'leaflet';
-import type {
-  ClientType,
-  IncidentCategory,
-  OfficerType,
-  PropertyType,
-  VehicleType,
-} from './map-types';
+import type { ClientType, IncidentCategory, OfficerType, PropertyType, VehicleType } from './map-types';
+
+/**
+ * 4DS map marker family — one design for every marker on the portal and
+ * control-room maps: a dark rounded-square tile, a crisp outline glyph, and
+ * status shown as a coloured ring / glow / pulse / small badge (never a solid blob).
+ * Clusters use the same tile with a count and the dominant status ring.
+ */
+
+export type MarkerTone = 'panic' | 'alarm' | 'fire' | 'medical' | 'warn' | 'ok' | 'info' | 'violet' | 'neutral' | 'offline';
+
+export const TONE_COLOR: Record<MarkerTone, string> = {
+  panic: '#ef4444',
+  alarm: '#f59e0b',
+  fire: '#f97316',
+  medical: '#38bdf8',
+  warn: '#eab308',
+  ok: '#22c55e',
+  info: '#3b82f6',
+  violet: '#a78bfa',
+  neutral: '#a1a1aa',
+  offline: '#52525b',
+};
+
+/** Higher wins when a cluster mixes markers. */
+const TONE_RANK: Record<MarkerTone, number> = {
+  panic: 9,
+  fire: 8,
+  alarm: 7,
+  medical: 6,
+  warn: 5,
+  violet: 4,
+  info: 3,
+  ok: 2,
+  neutral: 1,
+  offline: 0,
+};
+
+export function dominantTone(tones: (MarkerTone | undefined)[]): MarkerTone {
+  let best: MarkerTone = 'neutral';
+  for (const t of tones) if (t && TONE_RANK[t] > TONE_RANK[best]) best = t;
+  return best;
+}
+
+const P = (d: string) => d; // readability helper for path strings
+
+/** Outline glyphs (24×24, stroke = currentColor). */
+export const GLYPH = {
+  user: P('<circle cx="12" cy="8" r="4"/><path d="M20 21a8 8 0 0 0-16 0"/>'),
+  child: P('<circle cx="12" cy="9" r="3"/><path d="M17 20a5 5 0 0 0-10 0"/>'),
+  star: P('<path d="M12 2.8l2.9 5.9 6.4.9-4.6 4.5 1.1 6.4L12 17.5l-5.8 3 1.1-6.4-4.6-4.5 6.4-.9z"/>'),
+  medical: P('<rect x="3.5" y="3.5" width="17" height="17" rx="4"/><path d="M12 8v8M8 12h8"/>'),
+  shield: P('<path d="M20 13c0 5-3.5 7.5-7.7 9a1 1 0 0 1-.6 0C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.2-2.7a1.2 1.2 0 0 1 1.6 0C14.5 3.8 17 5 19 5a1 1 0 0 1 1 1z"/>'),
+  shieldCheck: P('<path d="M20 13c0 5-3.5 7.5-7.7 9a1 1 0 0 1-.6 0C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.2-2.7a1.2 1.2 0 0 1 1.6 0C14.5 3.8 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/>'),
+  eye: P('<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>'),
+  paw: P('<circle cx="11" cy="4.5" r="1.8"/><circle cx="17.5" cy="8" r="1.8"/><circle cx="19.5" cy="15" r="1.8"/><path d="M9 10a5 5 0 0 1 5 5v3.5a3.5 3.5 0 0 1-6.8 1C6.5 17.5 6 17.4 4.5 16.8A3.5 3.5 0 0 1 5.5 10z"/>'),
+  award: P('<circle cx="12" cy="8" r="6"/><path d="M15.5 12.9 17 22l-5-3-5 3 1.5-9.1"/>'),
+  car: P('<path d="M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9C18.7 10.6 16 10 16 10s-1.3-1.4-2.2-2.3c-.5-.4-1.1-.7-1.8-.7H5c-.6 0-1.1.4-1.4.9l-1.4 2.9A3.7 3.7 0 0 0 2 12v4c0 .6.4 1 1 1h2"/><circle cx="7" cy="17" r="2"/><path d="M9 17h6"/><circle cx="17" cy="17" r="2"/>'),
+  bike: P('<circle cx="5.5" cy="17.5" r="3.5"/><circle cx="18.5" cy="17.5" r="3.5"/><path d="M12 17.5V14l-3-3 4-3 2 3h2"/><circle cx="15" cy="5" r="1"/>'),
+  ambulance: P('<path d="M10 10H6M8 8v4"/><path d="M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2"/><path d="M19 18h2a1 1 0 0 0 1-1v-3.3a1 1 0 0 0-.7-.9l-1.9-.7a1 1 0 0 1-.6-.5l-1.5-3A1 1 0 0 0 16.4 8H14"/><path d="M9 18h6"/><circle cx="17" cy="18" r="2"/><circle cx="7" cy="18" r="2"/>'),
+  truck: P('<path d="M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2"/><path d="M15 18H9"/><path d="M19 18h2a1 1 0 0 0 1-1v-3.6a1 1 0 0 0-.2-.6l-3.5-4.4a1 1 0 0 0-.8-.4H14"/><circle cx="17" cy="18" r="2"/><circle cx="7" cy="18" r="2"/>'),
+  house: P('<path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20h5v-6h4v6h5V9.5"/>'),
+  bell: P('<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.9 1.9 0 0 0 3.4 0"/>'),
+  bellOff: P('<path d="M8.7 3A6 6 0 0 1 18 8a21 21 0 0 0 .6 5M17 17H3s3-2 3-9a4.7 4.7 0 0 1 .3-1.7"/><path d="M10.3 21a1.9 1.9 0 0 0 3.4 0"/><path d="m2 2 20 20"/>'),
+  video: P('<path d="m16 13 5.2 3.5a.5.5 0 0 0 .8-.4V7.9a.5.5 0 0 0-.8-.4L16 10.5"/><rect x="2" y="6" width="14" height="12" rx="2"/>'),
+  building: P('<rect x="4" y="2.5" width="16" height="19" rx="2"/><path d="M9 21.5v-4h6v4M8 7h.01M12 7h.01M16 7h.01M8 11h.01M12 11h.01M16 11h.01M8 15h.01M12 15h.01M16 15h.01"/>'),
+  alert: P('<path d="m21.7 18-8-14a2 2 0 0 0-3.4 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.7-3"/><path d="M12 9v4M12 17h.01"/>'),
+  siren: P('<path d="M7 18v-6a5 5 0 1 1 10 0v6"/><path d="M5 21a1 1 0 0 0 1-1v-1a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v1a1 1 0 0 0 1 1z"/><path d="M21 12h1M18.5 4.5 18 5M2 12h1M12 2v1M4.9 4.9l.7.7"/>'),
+  flame: P('<path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.4-.5-2-1-3-1.1-2.1-.2-4.1 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.2.4-2.3 1-3a2.5 2.5 0 0 0 2.5 2.5z"/>'),
+  lock: P('<rect x="3.5" y="11" width="17" height="10.5" rx="2"/><path d="M7.5 11V7a4.5 4.5 0 0 1 9 0v4"/>'),
+  users: P('<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8"/>'),
+  heart: P('<path d="M19 14c1.5-1.5 3-3.2 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.8 0-3 .5-4.5 2-1.5-1.5-2.7-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4 3 5.5l7 7z"/>'),
+  help: P('<circle cx="12" cy="12" r="9.5"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3M12 17h.01"/>'),
+  beacon: P('<path d="M4.9 19.1C1 15.2 1 8.8 4.9 4.9M7.8 16.2c-2.3-2.3-2.3-6.1 0-8.5"/><circle cx="12" cy="12" r="2"/><path d="M16.2 7.8c2.3 2.3 2.3 6.1 0 8.5M19.1 4.9C23 8.8 23 15.1 19.1 19"/>'),
+  box: P('<path d="M11 21.7a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16V8a2 2 0 0 0-1-1.7l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.7z"/><path d="M12 22V12M3.3 7 12 12l8.7-5"/>'),
+} as const;
+
+export type GlyphName = keyof typeof GLYPH;
 
 function escapeAttr(value: string) {
-  return value
-    .replace(/&/g, '&amp;')
-    .replace(/"/g, '&quot;')
-    .replace(/</g, '&lt;');
+  return value.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
 }
 
-function divIcon(
-  html: string,
-  className: string,
-  size = 32,
-  pulse = false,
-) {
-  return L.divIcon({
-    className: `map-marker-wrap ${className}${pulse ? ' map-marker-wrap--pulse' : ''}`,
-    html,
-    iconSize: [size, size],
-    iconAnchor: [size / 2, size / 2],
-    popupAnchor: [0, -size / 2],
+export type TileOptions = {
+  glyph: GlyphName;
+  tone?: MarkerTone;
+  /** pulse: soft for alarms, strong for panic */
+  pulse?: 'soft' | 'strong' | false;
+  badge?: string | number | null;
+  label?: string | null;
+  /** second label line, tinted with the status colour */
+  sub?: string | null;
+  selected?: boolean;
+  /** degrees; draws a small heading notch around the tile */
+  heading?: number | null;
+  photoUrl?: string | null;
+  size?: 'sm' | 'md' | 'lg';
+  kind?: string;
+};
+
+const SIZE_PX = { sm: 30, md: 36, lg: 42 } as const;
+
+/** HTML for one marker tile (also used by legends and React previews). */
+export function tileHtml(o: TileOptions) {
+  const tone = o.tone ?? 'neutral';
+  const size = SIZE_PX[o.size ?? 'md'];
+  const pulse = o.pulse ? `<span class="mt__pulse mt__pulse--${o.pulse}"></span>` : '';
+  const heading =
+    o.heading != null && Number.isFinite(o.heading)
+      ? `<span class="mt__heading" style="transform:rotate(${Math.round(o.heading)}deg)"><i></i></span>`
+      : '';
+  const inner = o.photoUrl
+    ? `<img class="mt__photo" src="${escapeAttr(o.photoUrl)}" alt="" />`
+    : `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${GLYPH[o.glyph]}</svg>`;
+  const badge = o.badge != null && o.badge !== '' ? `<span class="mt__badge">${escapeAttr(String(o.badge))}</span>` : '';
+  const label = o.label
+    ? `<span class="mt__label"><b>${escapeAttr(o.label)}</b>${o.sub ? `<i>${escapeAttr(o.sub)}</i>` : ''}</span>`
+    : '';
+  return (
+    `<div class="mt mt--${tone}${o.selected ? ' is-selected' : ''}${o.kind ? ` mt-k--${o.kind}` : ''}" style="--mt-c:${TONE_COLOR[tone]};--mt-s:${size}px">` +
+    `${pulse}${heading}<span class="mt__tile">${inner}</span>${badge}${label}</div>`
+  );
+}
+
+/** Leaflet icon for a tile. The hit area is the tile (+ label), never a big transparent box. */
+export function tileIcon(o: TileOptions) {
+  const size = SIZE_PX[o.size ?? 'md'];
+  const box = size + 16;
+  const icon = L.divIcon({
+    className: 'mt-wrap',
+    html: tileHtml(o),
+    iconSize: [box, box],
+    iconAnchor: [box / 2, box / 2],
+    popupAnchor: [0, -size / 2 - 4],
+    tooltipAnchor: [0, -size / 2 - 4],
   });
+  (icon.options as { mtTone?: MarkerTone }).mtTone = o.tone ?? 'neutral';
+  return icon;
 }
 
-/** Compact white line icons for map pins */
-const SVG = {
-  person: `<svg class="map-marker-svg" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 12a4.2 4.2 0 1 0-4.2-4.2A4.2 4.2 0 0 0 12 12Zm0 2.2c-3.6 0-6.6 1.8-6.6 4v1.1h13.2V18.2c0-2.2-3-4-6.6-4Z"/></svg>`,
-  child: `<svg class="map-marker-svg" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 11.2a3.4 3.4 0 1 0-3.4-3.4A3.4 3.4 0 0 0 12 11.2Zm0 1.6c-3.1 0-5.6 1.5-5.6 3.4v1.4h11.2v-1.4c0-1.9-2.5-3.4-5.6-3.4Z"/></svg>`,
-  star: `<svg class="map-marker-svg" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="m12 3.2 2.4 4.9 5.4.8-3.9 3.8.9 5.4L12 15.6 7.2 18.1l.9-5.4-3.9-3.8 5.4-.8Z"/></svg>`,
-  medical: `<svg class="map-marker-svg" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M10.2 4.5h3.6v5.7h5.7v3.6h-5.7v5.7h-3.6v-5.7H4.5v-3.6h5.7Z"/></svg>`,
-  shield: `<svg class="map-marker-svg" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 3.2 5.2 5.8v5.3c0 4.4 2.9 8.4 6.8 9.7 3.9-1.3 6.8-5.3 6.8-9.7V5.8Zm0 2.2 5.2 2v3.7c0 3.3-2.1 6.4-5.2 7.5-3.1-1.1-5.2-4.2-5.2-7.5V7.4Z"/></svg>`,
-  eye: `<svg class="map-marker-svg" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 6.2C7 6.2 2.8 9.3 1.4 12c1.4 2.7 5.6 5.8 10.6 5.8S21.2 14.7 22.6 12C21.2 9.3 17 6.2 12 6.2Zm0 9.2A3.4 3.4 0 1 1 15.4 12 3.4 3.4 0 0 1 12 15.4Zm0-5.4A2 2 0 1 0 14 12a2 2 0 0 0-2-2Z"/></svg>`,
-  dog: `<svg class="map-marker-svg" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M7.2 8.2 4.5 6.6v2.8l2 1.1v5.9h2.2v-3.1h4.4l1.5 3.1H17l-1.7-3.5c1.3-.5 2.2-1.7 2.2-3.1V7.4h-2.1v1.8H13V6.5H9.8v2.7H8.4l-.2-1Zm8.8 9.1a1.5 1.5 0 1 1-1.5-1.5 1.5 1.5 0 0 1 1.5 1.5Z"/></svg>`,
-  badge: `<svg class="map-marker-svg" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2.8 8.4 4.6v3.7c0 .9.5 2.1 1.4 2.8L8.2 18.8h7.6l-1.6-7.7c.9-.7 1.4-1.9 1.4-2.8V4.6Zm0 2.1 2.1 1v2.4c0 .6-.4 1.3-1 1.6l-.6.4-.5-.4c-.6-.3-1-.9-1-1.6V5.9Z"/></svg>`,
-  tactical: `<svg class="map-marker-svg" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 3.5 4.8 7v5.2c0 4.6 3.1 8.8 7.2 9.8 4.1-1 7.2-5.2 7.2-9.8V7Zm0 2.3 5.5 2.6v4c0 3.2-2.1 6.1-5.5 7.1-3.4-1-5.5-3.9-5.5-7.1v-4Z"/></svg>`,
-  car: `<svg class="map-marker-svg" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M5.4 11.2 6.8 7.4A1.8 1.8 0 0 1 8.5 6.2h7a1.8 1.8 0 0 1 1.7 1.2l1.4 3.8H20a1 1 0 0 1 1 1v3.2a1 1 0 0 1-1 1h-.8a2.2 2.2 0 0 1-4.3 0H9.1a2.2 2.2 0 0 1-4.3 0H4a1 1 0 0 1-1-1v-3.2a1 1 0 0 1 1-1Zm2.5.8a1.3 1.3 0 1 0 1.3 1.3A1.3 1.3 0 0 0 7.9 12Zm8.2 0a1.3 1.3 0 1 0 1.3 1.3A1.3 1.3 0 0 0 16.1 12ZM8.7 8l-.9 2.5h8.4L15.3 8Z"/></svg>`,
-  motorcycle: `<svg class="map-marker-svg" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M6.2 14.2a2.6 2.6 0 1 0 2.6 2.6 2.6 2.6 0 0 0-2.6-2.6Zm11.6 0a2.6 2.6 0 1 0 2.6 2.6 2.6 2.6 0 0 0-2.6-2.6ZM8.8 12.4l1.8-3.2h3.1l1.2 2.1h2.3l-1.5-2.8a1.4 1.4 0 0 0-1.3-.8H10a1.4 1.4 0 0 0-1.3.8L7.2 12.1Zm1.5 1.8h5.2l.7 1.2H9.6Z"/></svg>`,
-  ambulance: `<svg class="map-marker-svg" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M4 10.2h9.2V6.8H15l3.8 3.4V16H17a2.2 2.2 0 0 1-4.3 0H9.5a2.2 2.2 0 0 1-4.3 0H4Zm4.2-1.8H7v1.2H5.8v1.4H7v1.2h1.4v-1.2h1.2V9.6H8.4Zm8.8 1.3-1.8-1.6v1.6Z"/></svg>`,
-  tow: `<svg class="map-marker-svg" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M3.8 11.5h6.2l1.2-2.8h3.5l1.5 2.8H20v2.2h-1.1a2.1 2.1 0 0 1-4.1 0H9.4a2.1 2.1 0 0 1-4.1 0H3.8Zm12.4-4.2.9 1.7h1.7V7.3Zm-8.9 6.4a1.2 1.2 0 1 0 1.2 1.2 1.2 1.2 0 0 0-1.2-1.2Zm8.4 0a1.2 1.2 0 1 0 1.2 1.2 1.2 1.2 0 0 0-1.2-1.2Z"/></svg>`,
-  house: `<svg class="map-marker-svg" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 3.6 3.8 10.2V20h6.1v-5.2h4.2V20h6.1v-9.8Zm0 2.4 6.4 5.1V18h-2.5v-5.2H8.1V18H5.6v-6.9Z"/></svg>`,
-  alarm: `<svg class="map-marker-svg" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 4.2a6.2 6.2 0 0 0-6.2 6.2v3.1L4.2 16v1.4h15.6V16l-1.6-2.5v-3.1A6.2 6.2 0 0 0 12 4.2Zm-1.8 14.2h3.6a1.8 1.8 0 0 1-3.6 0Z"/></svg>`,
-  camera: `<svg class="map-marker-svg" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M9.2 6.4 10.5 8h7.3A1.8 1.8 0 0 1 19.6 9.8v7.4a1.8 1.8 0 0 1-1.8 1.8H6.2A1.8 1.8 0 0 1 4.4 17.2V9.8A1.8 1.8 0 0 1 6.2 8h1.7l1.3-1.6Zm2.8 3.2a3.4 3.4 0 1 0 3.4 3.4 3.4 3.4 0 0 0-3.4-3.4Zm0 2a1.4 1.4 0 1 1-1.4 1.4 1.4 1.4 0 0 1 1.4-1.4Z"/></svg>`,
-  estate: `<svg class="map-marker-svg" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M4.2 19.2h6.2V11l3.4-2.6 3.4 2.6v8.2h2.6V9.4L13.8 4.8 4.2 9.4Zm2.2-2h1.8v-1.8H6.4Zm0-3.2h1.8V12H6.4Zm3.4 3.2h1.8v-1.8H9.8Zm0-3.2h1.8V12H9.8Zm3.2 5.2h1.8v-4.2h-1.8Zm3.2 0h1.8v-4.2h-1.8Z"/></svg>`,
-  alert: `<svg class="map-marker-svg" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 4.2 2.8 19.6h18.4Zm0 4.2 5.5 9.2H6.5Zm-.9 3.1h1.8v3.2H11.1Zm0 4.1h1.8v1.6H11.1Z"/></svg>`,
-  silent: `<svg class="map-marker-svg" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 4.4a5.8 5.8 0 0 0-5.8 5.8v2.8L4.6 15v1.2h6.1v1.8a1.3 1.3 0 0 0 2.6 0v-1.8h6.1V15l-1.6-2V10.2A5.8 5.8 0 0 0 12 4.4Zm7.2-1.1 1.1 1.1-15.4 15.4-1.1-1.1Z"/></svg>`,
-  fire: `<svg class="map-marker-svg" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12.4 3.4s1.8 2.3 1.8 4.4a3.2 3.2 0 0 1-3.2 3.2 3 3 0 0 1-.5-5.9C9.2 7.8 8 9.9 8 12.2a4.4 4.4 0 0 0 8.8 0c0-3.4-2.4-5.9-4.4-8.8Z"/></svg>`,
-  lock: `<svg class="map-marker-svg" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 3.8a3.6 3.6 0 0 0-3.6 3.6v2.2H6.8v10.6h10.4V9.6h-1.6V7.4A3.6 3.6 0 0 0 12 3.8Zm0 2a1.6 1.6 0 0 1 1.6 1.6v2.2h-3.2V7.4A1.6 1.6 0 0 1 12 5.8Z"/></svg>`,
-  escort: `<svg class="map-marker-svg" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M8.2 11.2a3.2 3.2 0 1 0-3.2-3.2 3.2 3.2 0 0 0 3.2 3.2Zm7.6 0a3.2 3.2 0 1 0-3.2-3.2 3.2 3.2 0 0 0 3.2 3.2ZM8.2 13c-2.8 0-5.2 1.4-5.2 3.1v2.1h10.4V16.1C13.4 14.4 11 13 8.2 13Zm7.6 0c-.5 0-1 .1-1.5.2 1.2.8 2 1.9 2 3.2v2h5.1V16.1c0-1.7-2.4-3.1-5.6-3.1Z"/></svg>`,
-  heart: `<svg class="map-marker-svg" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 19.4 10.6 18.1C6.2 14.1 3.4 11.5 3.4 8.4A3.9 3.9 0 0 1 7.3 4.5 4.3 4.3 0 0 1 12 6.7a4.3 4.3 0 0 1 4.7-2.2 3.9 3.9 0 0 1 3.9 3.9c0 3.1-2.8 5.7-7.2 9.7Z"/></svg>`,
-  community: `<svg class="map-marker-svg" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 7.2A2.8 2.8 0 1 0 9.2 4.4 2.8 2.8 0 0 0 12 7.2Zm-6.4 2.2A2.4 2.4 0 1 0 3.2 7a2.4 2.4 0 0 0 2.4 2.4Zm12.8 0A2.4 2.4 0 1 0 18.4 7a2.4 2.4 0 0 0 2.4 2.4ZM12 9.4c-2.5 0-4.6 1.3-4.6 2.9v2.1h9.2v-2.1c0-1.6-2.1-2.9-4.6-2.9Zm-6.4 1.2c-.4 0-.8.1-1.2.2.9.7 1.5 1.6 1.5 2.7v1.9h2.8v-1.5c0-.9-.4-1.7-1.1-2.3Zm13.9.2c-.4-.1-.8-.2-1.1-.2-.7.6-1.2 1.4-1.2 2.3v1.5h2.8v-1.9c0-1.1.6-2 1.5-2.7Z"/></svg>`,
-  question: `<svg class="map-marker-svg" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M11 17.4h2v2h-2Zm1-13a5 5 0 0 0-5 5h2a3 3 0 1 1 3.8 2.9c-.9.3-1.8 1.1-1.8 2.3v.8h2v-.7c0-.4.3-.8.9-1A5 5 0 0 0 12 4.4Z"/></svg>`,
+// ---------------------------------------------------------------- mappings
+
+type Spec = { glyph: GlyphName; tone: MarkerTone; pulse?: 'soft' | 'strong'; size?: 'sm' | 'md' | 'lg' };
+
+const CLIENT: Record<ClientType, Spec> = {
+  STANDARD: { glyph: 'user', tone: 'info' },
+  FAMILY_MEMBER: { glyph: 'user', tone: 'violet' },
+  CHILD: { glyph: 'child', tone: 'violet' },
+  ELDERLY: { glyph: 'user', tone: 'info' },
+  VIP: { glyph: 'star', tone: 'warn' },
+  MEDICAL: { glyph: 'medical', tone: 'medical' },
 };
 
-type GlyphSpec = { icon: string; cls: string; size?: number };
-
-const CLIENT_GLYPH: Record<ClientType, GlyphSpec> = {
-  STANDARD: { icon: SVG.person, cls: 'client--standard' },
-  FAMILY_MEMBER: { icon: SVG.person, cls: 'client--family' },
-  CHILD: { icon: SVG.child, cls: 'client--child' },
-  ELDERLY: { icon: SVG.person, cls: 'client--elderly' },
-  VIP: { icon: SVG.star, cls: 'client--vip' },
-  MEDICAL: { icon: SVG.medical, cls: 'client--medical' },
+const OFFICER: Record<OfficerType, Spec> = {
+  ARMED_RESPONSE: { glyph: 'shield', tone: 'ok' },
+  UNDERCOVER: { glyph: 'eye', tone: 'violet' },
+  K9: { glyph: 'paw', tone: 'ok' },
+  SUPERVISOR: { glyph: 'award', tone: 'info' },
+  TACTICAL: { glyph: 'shieldCheck', tone: 'ok' },
+  MEDICAL: { glyph: 'medical', tone: 'medical' },
+  OFF_DUTY: { glyph: 'user', tone: 'offline' },
 };
 
-const OFFICER_GLYPH: Record<OfficerType, GlyphSpec> = {
-  ARMED_RESPONSE: { icon: SVG.shield, cls: 'officer--armed' },
-  UNDERCOVER: { icon: SVG.eye, cls: 'officer--undercover' },
-  K9: { icon: SVG.dog, cls: 'officer--k9' },
-  SUPERVISOR: { icon: SVG.badge, cls: 'officer--supervisor' },
-  TACTICAL: { icon: SVG.tactical, cls: 'officer--tactical' },
-  MEDICAL: { icon: SVG.medical, cls: 'officer--medical' },
-  OFF_DUTY: { icon: SVG.person, cls: 'officer--offduty' },
-};
-
-const OFFICER_TYPE_ALIASES: Record<string, OfficerType> = {
+const OFFICER_ALIAS: Record<string, OfficerType> = {
   PATROL: 'ARMED_RESPONSE',
   MOTORCYCLE: 'TACTICAL',
   TOW: 'ARMED_RESPONSE',
@@ -87,31 +170,26 @@ const OFFICER_TYPE_ALIASES: Record<string, OfficerType> = {
   STOLEN: 'UNDERCOVER',
 };
 
-function resolveOfficerType(type: string): OfficerType {
-  if (type in OFFICER_GLYPH) return type as OfficerType;
-  return OFFICER_TYPE_ALIASES[type] ?? 'ARMED_RESPONSE';
-}
-
-const VEHICLE_GLYPH: Record<VehicleType, GlyphSpec> = {
-  CLIENT: { icon: SVG.car, cls: 'vehicle--client' },
-  STOLEN: { icon: SVG.car, cls: 'vehicle--stolen' },
-  ARMED_RESPONSE: { icon: SVG.car, cls: 'vehicle--armed' },
-  UNDERCOVER: { icon: SVG.car, cls: 'vehicle--undercover' },
-  PATROL: { icon: SVG.car, cls: 'vehicle--patrol' },
-  MOTORCYCLE: { icon: SVG.motorcycle, cls: 'vehicle--moto' },
-  MEDICAL: { icon: SVG.ambulance, cls: 'vehicle--medical' },
-  TOW: { icon: SVG.tow, cls: 'vehicle--tow' },
+const VEHICLE: Record<VehicleType, Spec> = {
+  CLIENT: { glyph: 'car', tone: 'info' },
+  STOLEN: { glyph: 'car', tone: 'panic', pulse: 'strong' },
+  ARMED_RESPONSE: { glyph: 'car', tone: 'ok' },
+  UNDERCOVER: { glyph: 'car', tone: 'violet' },
+  PATROL: { glyph: 'car', tone: 'ok' },
+  MOTORCYCLE: { glyph: 'bike', tone: 'ok' },
+  MEDICAL: { glyph: 'ambulance', tone: 'medical' },
+  TOW: { glyph: 'truck', tone: 'neutral' },
 };
 
-const PROPERTY_GLYPH: Record<PropertyType, GlyphSpec> = {
-  REGISTERED_HOME: { icon: SVG.house, cls: 'property--home' },
-  ALARM_ACTIVE: { icon: SVG.alarm, cls: 'property--alarm' },
-  CCTV: { icon: SVG.camera, cls: 'property--cctv' },
-  PANIC_EVENT: { icon: SVG.alert, cls: 'property--panic' },
-  GUARDED_ESTATE: { icon: SVG.estate, cls: 'property--estate' },
+const PROPERTY: Record<PropertyType, Spec> = {
+  REGISTERED_HOME: { glyph: 'house', tone: 'neutral' },
+  ALARM_ACTIVE: { glyph: 'bell', tone: 'alarm', pulse: 'soft' },
+  CCTV: { glyph: 'video', tone: 'info' },
+  PANIC_EVENT: { glyph: 'siren', tone: 'panic', pulse: 'strong' },
+  GUARDED_ESTATE: { glyph: 'building', tone: 'neutral' },
 };
 
-const PROPERTY_TYPE_ALIASES: Record<string, PropertyType> = {
+const PROPERTY_ALIAS: Record<string, PropertyType> = {
   HOUSE: 'REGISTERED_HOME',
   HOME: 'REGISTERED_HOME',
   APARTMENT: 'REGISTERED_HOME',
@@ -126,119 +204,81 @@ const PROPERTY_TYPE_ALIASES: Record<string, PropertyType> = {
   PANIC: 'PANIC_EVENT',
 };
 
-function resolvePropertyType(type: string): PropertyType {
-  if (type in PROPERTY_GLYPH) return type as PropertyType;
-  return PROPERTY_TYPE_ALIASES[type] ?? 'REGISTERED_HOME';
-}
-
-const INCIDENT_GLYPH: Record<IncidentCategory, GlyphSpec> = {
-  PANIC: { icon: SVG.alert, cls: 'incident--panic', size: 42 },
-  SILENT_PANIC: { icon: SVG.silent, cls: 'incident--silent', size: 34 },
-  THEFT_RECOVERY: { icon: SVG.car, cls: 'incident--theft', size: 34 },
-  MEDICAL: { icon: SVG.medical, cls: 'incident--medical', size: 34 },
-  FIRE: { icon: SVG.fire, cls: 'incident--fire', size: 34 },
-  INTRUSION: { icon: SVG.lock, cls: 'incident--intrusion', size: 34 },
-  ESCORT: { icon: SVG.escort, cls: 'incident--escort', size: 32 },
-  WELLNESS: { icon: SVG.heart, cls: 'incident--wellness', size: 32 },
-  SUSPICIOUS: { icon: SVG.question, cls: 'incident--suspicious', size: 32 },
-  COMMUNITY: { icon: SVG.community, cls: 'incident--community', size: 32 },
+const INCIDENT: Record<IncidentCategory, Spec> = {
+  PANIC: { glyph: 'siren', tone: 'panic', pulse: 'strong', size: 'lg' },
+  SILENT_PANIC: { glyph: 'bellOff', tone: 'panic', pulse: 'soft' },
+  THEFT_RECOVERY: { glyph: 'car', tone: 'panic', pulse: 'strong' },
+  MEDICAL: { glyph: 'medical', tone: 'medical', pulse: 'soft' },
+  FIRE: { glyph: 'flame', tone: 'fire', pulse: 'soft' },
+  INTRUSION: { glyph: 'lock', tone: 'alarm', pulse: 'soft' },
+  ESCORT: { glyph: 'users', tone: 'info' },
+  WELLNESS: { glyph: 'heart', tone: 'info' },
+  SUSPICIOUS: { glyph: 'help', tone: 'warn' },
+  COMMUNITY: { glyph: 'users', tone: 'neutral' },
 };
 
-function markerHtml(kind: string, cls: string, icon: string, extra = '') {
-  return `<div class="map-marker map-marker--${kind} ${cls}${extra}">${icon}</div>`;
-}
-
-export function clientIcon(type: ClientType | string) {
-  const { icon, cls } = CLIENT_GLYPH[(type as ClientType)] ?? CLIENT_GLYPH.STANDARD;
-  return divIcon(markerHtml('client', cls, icon), `map-marker-wrap--client ${cls}`);
+export function clientIcon(type: ClientType | string, opts: { label?: string; selected?: boolean } = {}) {
+  const s = CLIENT[type as ClientType] ?? CLIENT.STANDARD;
+  return tileIcon({ ...s, size: 'sm', kind: 'client', ...opts });
 }
 
 export function officerIcon(type: OfficerType | string, avatarUrl?: string | null) {
-  const { icon, cls } = OFFICER_GLYPH[resolveOfficerType(type)];
-  const hasPhoto = Boolean(avatarUrl);
-  const inner = hasPhoto
-    ? `<img class="map-marker-photo" src="${escapeAttr(avatarUrl!)}" alt="" />`
-    : icon;
-  return divIcon(
-    markerHtml('officer', cls, inner, hasPhoto ? ' map-marker--photo' : ''),
-    `map-marker-wrap--officer ${cls}${hasPhoto ? ' map-marker-wrap--photo' : ''}`,
-    hasPhoto ? 38 : 34,
-  );
+  const t = (type in OFFICER ? type : OFFICER_ALIAS[type] ?? 'ARMED_RESPONSE') as OfficerType;
+  return tileIcon({ ...OFFICER[t], photoUrl: avatarUrl ?? null, kind: 'officer' });
 }
 
-export function vehicleIcon(type: VehicleType | string) {
-  const { icon, cls } = VEHICLE_GLYPH[(type as VehicleType)] ?? VEHICLE_GLYPH.CLIENT;
-  return divIcon(
-    markerHtml('vehicle', cls, icon),
-    `map-marker-wrap--vehicle ${cls}`,
-    type === 'STOLEN' ? 36 : 34,
-    type === 'STOLEN',
-  );
+export function vehicleIcon(type: VehicleType | string, opts: { heading?: number | null; label?: string; selected?: boolean } = {}) {
+  const s = VEHICLE[type as VehicleType] ?? VEHICLE.CLIENT;
+  return tileIcon({ ...s, kind: 'vehicle', ...opts });
 }
 
 export function fleetIcon(vehicleType: string, crewCount: number) {
-  const icon =
-    vehicleType === 'MOTORCYCLE'
-      ? SVG.motorcycle
-      : vehicleType === 'MEDICAL'
-        ? SVG.ambulance
-        : vehicleType === 'FIRE_TRUCK'
-          ? SVG.fire
-          : vehicleType === 'ARMED_RESPONSE' || vehicleType === 'TACTICAL'
-            ? SVG.car
-            : SVG.car;
-  const badge =
-    crewCount > 1
-      ? `<span class="map-marker-crew-badge">${crewCount}</span>`
-      : '';
-  return divIcon(
-    `<div class="map-marker map-marker--fleet">${icon}${badge}</div>`,
-    'map-marker-wrap--fleet',
-    36,
-    vehicleType === 'ARMED_RESPONSE' || vehicleType === 'FIRE_TRUCK',
-  );
+  const glyph: GlyphName =
+    vehicleType === 'MOTORCYCLE' ? 'bike' : vehicleType === 'MEDICAL' ? 'ambulance' : vehicleType === 'FIRE_TRUCK' ? 'flame' : 'car';
+  const tone: MarkerTone = vehicleType === 'MEDICAL' ? 'medical' : vehicleType === 'FIRE_TRUCK' ? 'fire' : 'ok';
+  return tileIcon({ glyph, tone, badge: crewCount > 1 ? crewCount : null, kind: 'fleet' });
 }
 
 export function propertyIcon(type: PropertyType | string) {
-  const resolved = resolvePropertyType(String(type));
-  const { icon, cls } = PROPERTY_GLYPH[resolved];
-  return divIcon(
-    markerHtml('property', cls, icon),
-    `map-marker-wrap--property ${cls}`,
-    32,
-    resolved === 'ALARM_ACTIVE' || resolved === 'PANIC_EVENT',
-  );
+  const t = (type in PROPERTY ? type : PROPERTY_ALIAS[String(type)] ?? 'REGISTERED_HOME') as PropertyType;
+  return tileIcon({ ...PROPERTY[t], kind: 'property' });
 }
 
-export function incidentIcon(category: IncidentCategory | string) {
-  const { icon, cls, size = 32 } =
-    INCIDENT_GLYPH[(category as IncidentCategory)] ?? INCIDENT_GLYPH.SUSPICIOUS;
-  const pulse = category === 'PANIC' || category === 'SILENT_PANIC' || category === 'THEFT_RECOVERY';
-  return divIcon(
-    markerHtml('incident', cls, icon),
-    `map-marker-wrap--incident ${cls}`,
-    size,
-    pulse,
-  );
+export function incidentIcon(category: IncidentCategory | string, opts: { selected?: boolean; label?: string } = {}) {
+  const s = INCIDENT[category as IncidentCategory] ?? INCIDENT.SUSPICIOUS;
+  return tileIcon({ ...s, kind: 'incident', ...opts });
 }
 
-export function clusterCountIcon(count: number) {
-  const size = count >= 25 ? 48 : count >= 8 ? 42 : 36;
-  const tone = count >= 25 ? 'large' : count >= 8 ? 'medium' : 'small';
+export function cameraIcon(opts: { online?: boolean; label?: string } = {}) {
+  return tileIcon({ glyph: 'video', tone: opts.online === false ? 'offline' : 'info', kind: 'camera', label: opts.label });
+}
+
+export function beaconIcon(opts: { indoor?: boolean; lowBattery?: boolean; label?: string } = {}) {
+  return tileIcon({ glyph: opts.indoor ? 'box' : 'beacon', tone: opts.lowBattery ? 'warn' : 'ok', size: 'sm', kind: 'beacon', label: opts.label });
+}
+
+/** Cluster tile: count + ring in the most urgent status among its children. */
+export function clusterCountIcon(count: number, tone: MarkerTone = 'neutral') {
+  const size = count >= 25 ? 46 : count >= 8 ? 42 : 38;
+  const strong = tone === 'panic';
   return L.divIcon({
-    className: `map-cluster-wrap map-cluster-wrap--${tone}`,
-    html: `<div class="map-cluster map-cluster--${tone}"><span>${count}</span></div>`,
-    iconSize: [size, size],
-    iconAnchor: [size / 2, size / 2],
+    className: 'mt-wrap mt-wrap--cluster',
+    html:
+      `<div class="mt mt--${tone} mt--cluster" style="--mt-c:${TONE_COLOR[tone]};--mt-s:${size}px">` +
+      `${strong ? '<span class="mt__pulse mt__pulse--strong"></span>' : ''}<span class="mt__tile"><b>${count}</b></span></div>`,
+    iconSize: [size + 16, size + 16],
+    iconAnchor: [(size + 16) / 2, (size + 16) / 2],
   });
 }
 
+/** Wrap existing tile HTML in a selected state. */
 export function selectedRingIcon(baseHtml: string, className: string, size = 38) {
-  return divIcon(
-    `<div class="map-marker-selected-ring">${baseHtml}</div>`,
-    className,
-    size + 8,
-  );
+  return L.divIcon({
+    className: `mt-wrap ${className}`,
+    html: baseHtml.replace('class="mt ', 'class="mt is-selected '),
+    iconSize: [size + 16, size + 16],
+    iconAnchor: [(size + 16) / 2, (size + 16) / 2],
+  });
 }
 
 /** @deprecated Legacy LiveMap exports */
@@ -246,7 +286,7 @@ export const userIcon = clientIcon('STANDARD');
 /** @deprecated Legacy LiveMap exports */
 export const officerIconLegacy = officerIcon('ARMED_RESPONSE');
 
-/** @deprecated Legacy LiveMap — maps incident type string to icon */
+/** Legacy LiveMap — maps incident type string to icon */
 export function legacyIncidentIcon(type: string) {
   if (type === 'PANIC') return incidentIcon('PANIC');
   if (type === 'THEFT') return incidentIcon('THEFT_RECOVERY');
@@ -254,3 +294,15 @@ export function legacyIncidentIcon(type: string) {
   if (type === 'FIRE') return incidentIcon('FIRE');
   return incidentIcon('SUSPICIOUS');
 }
+
+/** Legend entries shared by both maps. */
+export const MARKER_LEGEND: { label: string; glyph: GlyphName; tone: MarkerTone }[] = [
+  { label: 'Panic', glyph: 'siren', tone: 'panic' },
+  { label: 'Alarm', glyph: 'bell', tone: 'alarm' },
+  { label: 'Fire', glyph: 'flame', tone: 'fire' },
+  { label: 'Medical', glyph: 'medical', tone: 'medical' },
+  { label: 'Response unit', glyph: 'shield', tone: 'ok' },
+  { label: 'Vehicle', glyph: 'car', tone: 'info' },
+  { label: 'Camera', glyph: 'video', tone: 'info' },
+  { label: 'Beacon', glyph: 'beacon', tone: 'ok' },
+];

@@ -15,6 +15,19 @@ import { useApi } from '@/hooks/useApi';
 import { clientApi, type ApiResponse } from '@/lib/api-client';
 import { demoTelemetryFor } from '@/lib/demo-telemetry';
 import { ClientVehicleRemote } from '@/components/vehicle/ClientVehicleRemote';
+import { PortalSosLauncher } from '@/components/portal/PortalSosLauncher';
+import { useRegisterPortalSos } from '@/components/portal/PortalSosContext';
+import { PortalAlertsBell } from '@/components/portal/PortalAlertsBell';
+import { BasemapSwitcher, useBasemapStyle } from '@/components/maps/BasemapSwitcher';
+import { HouseGlyph, PortalHomeSheet } from '@/components/portal/PortalHomeSheet';
+import {
+  HOUSE_STATUS_META,
+  PROPERTY_PLACES,
+  houseStatusFrom,
+  liveProgress,
+  positionOnRoute,
+  routeForRegistration,
+} from '@/lib/nexus-demo/places';
 
 type Overview = {
   user: { firstName: string; trackingEnabled: boolean; address: string | null; lastKnownLat?: number | null; lastKnownLng?: number | null };
@@ -32,6 +45,9 @@ type Overview = {
     doorsLocked?: boolean;
   }[];
   family: { id: string; name: string; trackingEnabled: boolean; lastKnownLat?: number | null; lastKnownLng?: number | null }[];
+  properties?: { id: string; name: string; alarmStatus: string; alarmLinked: boolean }[];
+  recentIncidents?: { id: string; type: string; status: string; title: string; isSilent: boolean; time: string }[];
+  recentActivity?: { title: string; detail: string; time: string }[];
 };
 
 const LiveMap = dynamic(() => import('@/components/portal/PortalLiveMapCanvas'), {
@@ -56,30 +72,66 @@ function LiveContent() {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [commandOpen, setCommandOpen] = useState(false);
   const [pickerOpen, setPickerOpen] = useState(false);
-  const [mapStyle, setMapStyle] = useState<'road' | 'sat'>('road');
+  const [mapStyle, setMapStyle] = useBasemapStyle();
+  const [tick, setTick] = useState(() => Date.now());
+
+  // Demo vehicles advance along road-snapped routes; refresh positions every few seconds.
+  useEffect(() => {
+    const t = window.setInterval(() => setTick(Date.now()), 3000);
+    return () => window.clearInterval(t);
+  }, []);
+  // Keep alarm / panic status live (e.g. after SOS or arm/disarm elsewhere).
+  useEffect(() => {
+    const t = window.setInterval(() => void reload({ silent: true }), 15000);
+    return () => window.clearInterval(t);
+  }, [reload]);
 
   const assets = useMemo<PortalLiveAsset[]>(() => {
     const ov = data?.data;
     if (!ov) return [];
     const list: PortalLiveAsset[] = [];
     const vehicles = ov.vehicles ?? [];
-    for (const v of vehicles) {
-      const lat = v.lastKnownLat ?? -29.8587 + (hash(v.id) % 100) / 2000;
-      const lng = v.lastKnownLng ?? 31.0218 + (hash(v.id + 'x') % 100) / 2000;
-      const speed = v.speed ?? demoTelemetryFor(v.id).speedKph;
+    vehicles.forEach((v, idx) => {
+      const route = v.lastKnownLat == null ? routeForRegistration(v.registration) : null;
+      const pos = route ? positionOnRoute(route, liveProgress(route, idx)) : null;
+      const lat = pos?.lat ?? v.lastKnownLat ?? -29.8587 + (hash(v.id) % 100) / 2000;
+      const lng = pos?.lng ?? v.lastKnownLng ?? 31.0218 + (hash(v.id + 'x') % 100) / 2000;
+      const speed = pos?.speedKph ?? v.speed ?? demoTelemetryFor(v.id).speedKph;
       list.push({
         id: v.id,
         kind: 'vehicle',
         label: `${v.make} ${v.model}`.trim() || v.registration,
         registration: v.registration,
-        address: ov.user.address,
+        address: route ? `En route · ${route.from} → ${route.to}` : ov.user.address,
         lat,
         lng,
         speed,
+        headingDeg: pos?.headingDeg,
         online: true,
         href: `/portal/vehicles/${v.id}`,
       });
-    }
+    });
+    const panicOpen = (ov.recentIncidents ?? []).some((i) => i.status === 'OPEN' && (i.type === 'PANIC' || i.isSilent));
+    // Only emergencies this client raised (SOS sheet) — not unrelated site alarms in the feed.
+    const emergencyOpen = (ov.recentIncidents ?? []).some(
+      (i) => i.status === 'OPEN' && (i.type === 'FIRE' || i.type === 'MEDICAL') && /^(fire|medical) alert$/i.test(i.title),
+    );
+    (ov.properties ?? []).forEach((p, idx) => {
+      const place = PROPERTY_PLACES[p.id];
+      if (!place) return;
+      list.push({
+        id: `home:${p.id}`,
+        kind: 'home',
+        label: idx === 0 ? 'Home' : p.name.split('—')[0].trim(),
+        address: place.alias,
+        lat: place.lat,
+        lng: place.lng,
+        speed: 0,
+        online: p.alarmLinked,
+        houseStatus: houseStatusFrom(idx === 0 && emergencyOpen ? 'ALARM' : p.alarmStatus, { panic: idx === 0 && panicOpen, offline: !p.alarmLinked }),
+        href: '/portal/home',
+      });
+    });
     for (const f of ov.family ?? []) {
       if (f.lastKnownLat == null || f.lastKnownLng == null) continue;
       list.push({
@@ -127,20 +179,42 @@ function LiveContent() {
       });
     }
     return list;
-  }, [data]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [data, tick]);
 
   useEffect(() => {
     if (!selectedId && assets[0]) setSelectedId(assets[0].id);
   }, [assets, selectedId]);
+
+  // SOS context for the tab-bar SOS (phones) and the map SOS (desktop).
+  const sosSel = assets.find((a) => a.id === selectedId) ?? assets[0] ?? null;
+  const sosVehicle = (data?.data?.vehicles ?? []).find((v) => v.id === sosSel?.id);
+  const sosTarget = {
+    vehicleId: sosSel?.kind === 'vehicle' && sosVehicle ? sosVehicle.id : null,
+    location: sosSel ? { lat: sosSel.lat, lng: sosSel.lng } : null,
+    address: sosSel?.address ?? data?.data?.user.address ?? null,
+    onSent: () => void reload({ silent: true }),
+  };
+  useRegisterPortalSos(sosTarget);
 
   if (loading && !data) return <LoadingSpinner label="Loading live map…" fullScreen />;
   if (error) return <ErrorAlert error={error} onRetry={reload} />;
 
   const selected = assets.find((a) => a.id === selectedId) ?? assets[0] ?? null;
   const selectedVehicle = (data?.data?.vehicles ?? []).find((v) => v.id === selected?.id);
+  const vIdx = (data?.data?.vehicles ?? []).findIndex((v) => v.id === selected?.id);
+  const selRoute = selectedVehicle ? routeForRegistration(selectedVehicle.registration) : null;
+  const selPos = selRoute ? positionOnRoute(selRoute, liveProgress(selRoute, Math.max(0, vIdx), tick)) : null;
+  const selectedProperty =
+    selected?.kind === 'home' ? (data?.data?.properties ?? []).find((p) => `home:${p.id}` === selected.id) ?? null : null;
+  const groups: { title: string; items: PortalLiveAsset[] }[] = [
+    { title: 'Vehicles', items: assets.filter((a) => a.kind === 'vehicle') },
+    { title: 'Properties', items: assets.filter((a) => a.kind === 'home') },
+    { title: 'People', items: assets.filter((a) => a.kind === 'family' || a.kind === 'self') },
+  ].filter((g) => g.items.length > 0);
 
   return (
-    <div className="portal-live" data-map-style={mapStyle}>
+    <div className={`portal-live map-style--${mapStyle}`} data-map-style={mapStyle}>
       <div className="portal-live__top">
         <button
           type="button"
@@ -161,35 +235,62 @@ function LiveContent() {
             </small>
           </span>
         </button>
-        <button
-          type="button"
-          className="portal-live-layers"
-          aria-label="Map layers"
-          onClick={() => setMapStyle((s) => (s === 'road' ? 'sat' : 'road'))}
-          title={mapStyle === 'road' ? 'Switch to satellite' : 'Switch to roadmap'}
-        >
-          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden>
-            <path d="M4 7.5 12 4l8 3.5-8 3.5L4 7.5Z" />
-            <path d="M4 12.2 12 15.7l8-3.5" />
-            <path d="M4 16.8 12 20.3l8-3.5" />
-          </svg>
-        </button>
+        <div className="portal-live__tools">
+          <PortalAlertsBell />
+          <BasemapSwitcher value={mapStyle} onChange={setMapStyle} className="portal-live-bm" />
+        </div>
       </div>
+
+      {/* Desktop: raised SOS at the bottom-centre of the map. Phones use the tab-bar SOS. */}
+      <PortalSosLauncher
+        variant="map"
+        vehicleId={sosTarget.vehicleId}
+        location={sosTarget.location}
+        address={sosTarget.address}
+        onSent={sosTarget.onSent}
+      />
 
       {pickerOpen && (
         <div className="portal-live-picker">
-          {assets.map((asset) => (
-            <button
-              key={asset.id}
-              type="button"
-              className={asset.id === selected?.id ? 'is-active' : ''}
-              onClick={() => {
-                setSelectedId(asset.id);
-                setPickerOpen(false);
-              }}
-            >
-              {asset.label}
-            </button>
+          <Link href="/portal/overview" className="portal-live-picker__dash portal-live-picker__home">
+            <HouseGlyph size={16} /> Home overview
+          </Link>
+          {groups.map((g) => (
+            <div key={g.title} style={{ display: 'contents' }}>
+              <div className="portal-live-picker__group">{g.title}</div>
+              {g.items.map((asset) => (
+                <button
+                  key={asset.id}
+                  type="button"
+                  className={`portal-live-picker__row ${asset.id === selected?.id ? 'is-active' : ''}`}
+                  onClick={() => {
+                    setSelectedId(asset.id);
+                    setPickerOpen(false);
+                  }}
+                >
+                  <i
+                    style={{
+                      background:
+                        asset.kind === 'home'
+                          ? HOUSE_STATUS_META[asset.houseStatus ?? 'disarmed'].color
+                          : asset.online === false
+                            ? '#71717a'
+                            : '#22c55e',
+                    }}
+                  />
+                  {asset.label}
+                  <small>
+                    {asset.kind === 'home'
+                      ? HOUSE_STATUS_META[asset.houseStatus ?? 'disarmed'].label
+                      : asset.kind === 'vehicle'
+                        ? `${Math.round(asset.speed ?? 0)} km/h`
+                        : asset.online === false
+                          ? 'Off'
+                          : 'Live'}
+                  </small>
+                </button>
+              ))}
+            </div>
           ))}
           <Link href="/portal?dashboard=1" className="portal-live-picker__dash">
             Open classic dashboard
@@ -203,9 +304,26 @@ function LiveContent() {
           selectedId={selected?.id ?? null}
           onSelect={setSelectedId}
           mapStyle={mapStyle}
+          trail={selPos?.trail ?? null}
+          route={selPos?.full ?? null}
         />
       </div>
 
+      {selectedProperty && selected ? (
+        <PortalHomeSheet
+          propertyId={selectedProperty.id}
+          name={selectedProperty.name}
+          alias={selected.address ?? ''}
+          status={selected.houseStatus ?? 'disarmed'}
+          alarmStatus={selectedProperty.alarmStatus}
+          lastEvent={
+            (data?.data?.recentIncidents ?? []).find((i) => i.status === 'OPEN')?.title ??
+            (data?.data?.recentActivity ?? [])[0]?.title ??
+            null
+          }
+          onChanged={() => void reload({ silent: true })}
+        />
+      ) : (
       <PortalLiveSheet
         asset={selected}
         onCommand={() => {
@@ -213,6 +331,7 @@ function LiveContent() {
           else router.push(selected?.href || '/portal/vehicles');
         }}
       />
+      )}
 
       {commandOpen && selectedVehicle && (
         <div className="portal-live-command">

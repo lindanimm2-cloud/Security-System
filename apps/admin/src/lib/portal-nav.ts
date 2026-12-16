@@ -22,9 +22,11 @@ export const PORTAL_NAV: PortalNavSection[] = [
     title: 'Overview',
     icon: 'overview',
     items: [
+      { href: '/portal/overview', label: 'Home', icon: 'home' },
       { href: '/portal/live', label: 'Live map', icon: 'live-map' },
       { href: '/portal', label: 'Dashboard', icon: 'dashboard', exact: true },
       { href: '/portal/bot', label: '4DS Assistant', icon: 'chat' },
+      { href: '/portal/assistant', label: 'AI reports', icon: 'report' },
       { href: '/portal/chat', label: 'Control Room Chat', icon: 'dispatch-chat' },
     ],
   },
@@ -176,8 +178,7 @@ const PORTAL_MOBILE_PREFERRED: Array<{
   { href: '/portal/live', mobileLabel: 'Live', icon: 'live-map' },
   { href: '/portal/home', mobileLabel: 'Cameras', icon: 'surveillance', requiresAccess: 'home' },
   { href: '/portal/incidents', mobileLabel: 'History', icon: 'history', requiresAccess: 'emergency' },
-  { href: '/portal/updates', mobileLabel: 'Alerts', icon: 'updates' },
-  { href: '/portal/settings', mobileLabel: 'More', icon: 'account' },
+  { href: '/portal/more', mobileLabel: 'More', icon: 'more' },
 ];
 
 const JOB_ONLY_MOBILE: Array<{
@@ -191,7 +192,7 @@ const JOB_ONLY_MOBILE: Array<{
   { href: '/portal/protect', mobileLabel: 'Protect', icon: 'emergency', requiresAccess: 'emergency' },
   { href: '/portal/chat', mobileLabel: 'Chat', icon: 'dispatch-chat' },
   { href: '/portal/contacts', mobileLabel: 'Contacts', icon: 'contacts', requiresAccess: 'emergency' },
-  { href: '/portal/settings', mobileLabel: 'Account', icon: 'account' },
+  { href: '/portal/settings', mobileLabel: 'Account', icon: 'settings' },
 ];
 
 /** Floating mobile bottom bar — up to 5 primary portal destinations. */

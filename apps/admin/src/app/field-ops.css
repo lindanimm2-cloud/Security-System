@@ -1082,7 +1082,7 @@
 }
 
 [data-theme='light'] :is(.shell--ops, .shell--officer) .mobile-bottom-nav__item--active .mobile-bottom-nav__label::before {
-  content: '?';
+  content: '\25CF';
   margin-right: 0.28rem;
   color: var(--field-green);
   font-size: 0.55rem;

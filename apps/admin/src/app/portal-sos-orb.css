@@ -1,0 +1,812 @@
+/* ─────────────────────────────────────────────────────────────
+   Client SOS: raised round SOS button + radial "Emergency type" fan.
+   Original 4DS styling: bevelled graphite ring, soft face gradient,
+   red glow. Works in dark + light. Loaded last so it wins cascade.
+   ───────────────────────────────────────────────────────────── */
+
+:root {
+  --sos-red: #ff2d4a;
+  --sos-red-deep: #b3001f;
+  --sos-ring-a: #44444a;
+  --sos-ring-b: #0b0b0d;
+  --sos-face-a: #2c2c31;
+  --sos-face-b: #0e0e11;
+  --sos-shadow: 0 12px 26px rgba(0, 0, 0, 0.55), 0 3px 6px rgba(0, 0, 0, 0.4);
+}
+html[data-theme='light'] {
+  --sos-ring-a: #ffffff;
+  --sos-ring-b: #c9ccd3;
+  --sos-face-a: #fbfbfc;
+  --sos-face-b: #e3e5ea;
+  --sos-shadow: 0 12px 24px rgba(15, 23, 42, 0.22), 0 2px 5px rgba(15, 23, 42, 0.16);
+}
+
+/* ── The orb ─────────────────────────────────────────────── */
+.sos-orb {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  width: 76px;
+  height: 76px;
+  padding: 5px;
+  border: 0;
+  border-radius: 50%;
+  background: linear-gradient(150deg, var(--sos-ring-a), var(--sos-ring-b));
+  box-shadow:
+    var(--sos-shadow),
+    inset 0 1px 0 rgba(255, 255, 255, 0.12),
+    inset 0 -2px 3px rgba(0, 0, 0, 0.45);
+  cursor: pointer;
+  font: inherit;
+  color: var(--sos-red);
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+  transition: transform 0.15s ease, box-shadow 0.2s ease;
+  isolation: isolate;
+}
+html[data-theme='light'] .sos-orb {
+  box-shadow: var(--sos-shadow), inset 0 1px 0 #fff, inset 0 -2px 3px rgba(15, 23, 42, 0.12);
+}
+.sos-orb__face {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  background: radial-gradient(circle at 34% 28%, var(--sos-face-a), var(--sos-face-b) 72%);
+  box-shadow:
+    inset 0 2px 3px rgba(255, 255, 255, 0.07),
+    inset 0 -4px 9px rgba(0, 0, 0, 0.55),
+    0 0 0 1px rgba(0, 0, 0, 0.55);
+}
+html[data-theme='light'] .sos-orb__face {
+  box-shadow: inset 0 2px 3px #fff, inset 0 -4px 9px rgba(15, 23, 42, 0.12), 0 0 0 1px rgba(15, 23, 42, 0.1);
+}
+/* Glowing arc with a gap at the top (nod to a power glyph, not a copy). */
+.sos-orb__ring {
+  position: absolute;
+  inset: 17%;
+  border-radius: 50%;
+  border: 2px solid var(--sos-red);
+  border-top-color: transparent;
+  transform: rotate(0deg);
+  filter: drop-shadow(0 0 4px rgba(255, 45, 74, 0.85));
+  opacity: 0.9;
+}
+.sos-orb__label {
+  position: relative;
+  font-size: 0.84rem;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+  color: var(--sos-red);
+  text-shadow: 0 0 6px rgba(255, 45, 74, 0.85), 0 0 14px rgba(255, 45, 74, 0.45);
+  line-height: 1;
+}
+.sos-orb__pulse {
+  position: absolute;
+  inset: -3px;
+  border-radius: 50%;
+  pointer-events: none;
+  z-index: -1;
+  animation: sos-orb-pulse 2.6s ease-out infinite;
+}
+@keyframes sos-orb-pulse {
+  0% { box-shadow: 0 0 0 0 rgba(255, 45, 74, 0.42); }
+  70% { box-shadow: 0 0 0 14px rgba(255, 45, 74, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(255, 45, 74, 0); }
+}
+.sos-orb:hover .sos-orb__ring { opacity: 1; filter: drop-shadow(0 0 7px rgba(255, 45, 74, 1)); }
+.sos-orb:active { transform: scale(0.95); }
+.sos-orb:active .sos-orb__face { box-shadow: inset 0 4px 10px rgba(0, 0, 0, 0.65); }
+.sos-orb:focus-visible { outline: 3px solid rgba(255, 45, 74, 0.55); outline-offset: 3px; }
+.sos-orb.is-open .sos-orb__ring { transform: rotate(180deg); transition: transform 0.35s ease; }
+.sos-orb__dot {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #a1a1aa;
+  box-shadow: 0 0 0 2px var(--sos-ring-b);
+}
+.sos-orb--sm { width: 52px; height: 52px; padding: 4px; flex: 0 0 auto; }
+.sos-orb--sm .sos-orb__label { font-size: 0.66rem; }
+.sos-orb--sm .sos-orb__ring { border-width: 1.5px; }
+
+/* Tab bar centre slot (phones) */
+.mobile-bottom-nav--centered .mobile-bottom-nav__pill {
+  display: flex;
+  align-items: stretch;
+  gap: 0;
+  overflow: visible;
+}
+.mobile-bottom-nav__group {
+  flex: 1 1 0;
+  display: flex;
+  min-width: 0;
+}
+.mobile-bottom-nav__center {
+  flex: 0 0 60px;
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  position: relative;
+}
+.mobile-bottom-nav.mobile-bottom-nav--centered .mobile-bottom-nav__item { padding-left: 0 !important; padding-right: 0 !important; }
+.mobile-bottom-nav.mobile-bottom-nav--centered .mobile-bottom-nav__label { font-size: 0.6rem !important; letter-spacing: 0 !important; }
+.sos-orb--dock {
+  width: 70px;
+  height: 70px;
+  margin-top: -31px;
+}
+/* Make room above the raised SOS on the live map sheet. */
+@media (max-width: 900px) {
+  .shell--portal-live:has(.mobile-bottom-nav--centered) .portal-live-sheet.sheet-drag { bottom: 7.1rem; }
+  .shell:has(.mobile-bottom-nav--centered) .portal-main { padding-bottom: calc(6.75rem + env(safe-area-inset-bottom, 0px)); }
+}
+
+/* Map variant (desktop live map) */
+.sos-orb--map {
+  position: absolute;
+  z-index: 27;
+  left: 50%;
+  bottom: 1.25rem;
+  width: 84px;
+  height: 84px;
+  transform: translateX(-50%);
+}
+.sos-orb--map:active { transform: translateX(-50%) scale(0.95); }
+.sos-orb--map .sos-orb__label { font-size: 0.95rem; }
+@media (max-width: 900px) {
+  .sos-orb--map { display: none; }
+}
+
+/* Inline quick-action (Home overview) */
+.portal-sos-inline { position: relative; gap: 0.8rem; }
+.portal-sos-inline .sos-orb { pointer-events: none; }
+
+/* ── Radial emergency selector (opens around the SOS button itself) ── */
+.sos-tone--danger { --tone: #e5484d; }
+.sos-tone--fire { --tone: #ef6a1f; }
+.sos-tone--medical { --tone: #3e63dd; }
+.sos-tone--vehicle { --tone: #e9a416; --tone-ink: #241a02; }
+.sos-tone--home { --tone: #8e4ec6; }
+.sos-tone--muted { --tone: #5f6670; }
+.sos-tone--track { --tone: #12a594; }
+.sos-tone--warn { --tone: #c79a12; --tone-ink: #241a02; }
+.sos-tone--test { --tone: #30a46c; }
+
+.sos-radial {
+  --R: 150px;
+  --B: 52px;
+  --C: 44px;
+  --cx: 64px;
+  --cy: -34px;
+  --glass: rgba(16, 18, 22, 0.74);
+  --glass-line: rgba(255, 255, 255, 0.12);
+  --glass-ink: #f4f4f5;
+  --glass-muted: rgba(244, 244, 245, 0.68);
+  position: fixed;
+  inset: 0;
+  z-index: 400;
+  font-family: inherit;
+}
+html[data-theme='light'] .sos-radial {
+  --glass: rgba(255, 255, 255, 0.84);
+  --glass-line: rgba(15, 23, 42, 0.1);
+  --glass-ink: #0f172a;
+  --glass-muted: rgba(15, 23, 42, 0.62);
+}
+.sos-radial__scrim {
+  position: fixed;
+  inset: 0;
+  border: 0;
+  padding: 0;
+  cursor: default;
+  background: linear-gradient(to top, rgba(5, 7, 10, 0.62) 0, rgba(5, 7, 10, 0.42) 38%, rgba(5, 7, 10, 0.14) 100%);
+  animation: sos-r-fade 0.2s ease both;
+}
+html[data-theme='light'] .sos-radial__scrim {
+  background: linear-gradient(to top, rgba(241, 245, 249, 0.82) 0, rgba(241, 245, 249, 0.55) 38%, rgba(241, 245, 249, 0.12) 100%);
+}
+@keyframes sos-r-fade { from { opacity: 0; } }
+
+.sos-radial__anchor {
+  position: fixed;
+  left: var(--ax);
+  top: var(--ay);
+  width: 0;
+  height: 0;
+}
+
+/* Hint pill */
+.sos-radial__hint {
+  position: absolute;
+  left: 0;
+  top: 0;
+  transform: translate(-50%, calc(-1 * var(--R) - 64px));
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  white-space: nowrap;
+  padding: 0.42rem 0.85rem;
+  border-radius: 999px;
+  background: var(--glass);
+  border: 1px solid var(--glass-line);
+  backdrop-filter: blur(14px) saturate(1.3);
+  -webkit-backdrop-filter: blur(14px) saturate(1.3);
+  color: var(--glass-muted);
+  font-size: 0.76rem;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.22);
+  animation: sos-r-fade 0.25s 0.12s ease both;
+}
+.sos-radial__hint b { color: var(--glass-ink); font-weight: 700; }
+.sos-radial__hint i { width: 8px; height: 8px; border-radius: 50%; background: var(--tone); box-shadow: 0 0 0 3px color-mix(in srgb, var(--tone) 28%, transparent); }
+.sos-radial__hint button {
+  border: 0;
+  background: none;
+  padding: 0;
+  font: inherit;
+  color: var(--glass-ink);
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+/* Five main options */
+.sos-radial__opt {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: var(--B);
+  height: var(--B);
+  padding: 0;
+  border: 0;
+  background: none;
+  border-radius: 50%;
+  cursor: pointer;
+  font: inherit;
+  transform: translate(-50%, -50%) translate(calc(var(--fx) * var(--R)), calc(var(--fy) * var(--R)));
+  animation: sos-r-out 0.34s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  animation-delay: calc(var(--i) * 32ms);
+  transition: opacity 0.18s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+@keyframes sos-r-out {
+  from { transform: translate(-50%, -50%) scale(0.4); opacity: 0; }
+}
+.sos-radial__btn {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  background-color: var(--tone);
+  background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.2), rgba(255, 255, 255, 0) 58%);
+  color: var(--tone-ink, #fff);
+  box-shadow:
+    0 0 0 3px rgba(12, 14, 18, 0.55),
+    0 8px 18px rgba(0, 0, 0, 0.32),
+    inset 0 1px 0 rgba(255, 255, 255, 0.28);
+  transition: transform 0.16s ease, box-shadow 0.16s ease;
+}
+html[data-theme='light'] .sos-radial__btn {
+  box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.9), 0 8px 18px rgba(15, 23, 42, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.3);
+}
+.sos-radial__btn .portal-sos__svg { width: 22px; height: 22px; stroke-width: 1.9; }
+.sos-radial__label {
+  position: absolute;
+  left: 50%;
+  top: calc(100% + 7px);
+  transform: translateX(-50%);
+  white-space: nowrap;
+  padding: 0.12rem 0.5rem;
+  border-radius: 999px;
+  background: var(--glass);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  color: var(--glass-ink);
+  font-size: 0.68rem;
+  font-weight: 650;
+  letter-spacing: 0.02em;
+  line-height: 1.35;
+  pointer-events: none;
+}
+.sos-radial__opt:hover .sos-radial__btn { transform: translateY(-1px); }
+.sos-radial__opt:active .sos-radial__btn { transform: scale(0.94); }
+.sos-radial__opt.is-on .sos-radial__btn {
+  transform: scale(1.1);
+  box-shadow:
+    0 0 0 3px #fff,
+    0 0 0 7px color-mix(in srgb, var(--tone) 42%, transparent),
+    0 10px 22px rgba(0, 0, 0, 0.36);
+}
+.sos-radial__opt.is-on .sos-radial__label { background: var(--tone); color: var(--tone-ink, #fff); }
+.sos-radial.has-pick .sos-radial__opt:not(.is-on) { opacity: 0.5; }
+.sos-radial__opt:focus-visible { outline: none; }
+.sos-radial__opt:focus-visible .sos-radial__btn { box-shadow: 0 0 0 3px #fff, 0 0 0 6px var(--tone); }
+
+/* More + Close (small glass satellites beside the SOS button) */
+.sos-radial__chip {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: var(--C);
+  height: var(--C);
+  padding: 0;
+  border: 0;
+  background: none;
+  border-radius: 50%;
+  cursor: pointer;
+  font: inherit;
+  transform: translate(-50%, -50%) translate(calc(-1 * var(--cx)), var(--cy));
+  animation: sos-r-out 0.3s 0.12s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+.sos-radial__chip--close { transform: translate(-50%, -50%) translate(var(--cx), var(--cy)); }
+.sos-radial__chip-btn {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  background: var(--glass);
+  border: 1px solid var(--glass-line);
+  backdrop-filter: blur(12px) saturate(1.3);
+  -webkit-backdrop-filter: blur(12px) saturate(1.3);
+  color: var(--glass-ink);
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.24);
+}
+.sos-radial__chip-btn .portal-sos__svg { width: 18px; height: 18px; }
+.sos-radial__chip .sos-radial__label { top: calc(100% + 5px); font-size: 0.62rem; }
+.sos-radial__chip.is-on .sos-radial__chip-btn { box-shadow: 0 0 0 2px var(--glass-ink); }
+.sos-radial__chip:focus-visible { outline: none; }
+.sos-radial__chip:focus-visible .sos-radial__chip-btn { box-shadow: 0 0 0 3px #fff, 0 0 0 5px rgba(255, 45, 74, 0.7); }
+.sos-radial.is-status .sos-radial__opt,
+.sos-radial.is-status .sos-radial__chip { display: none; }
+
+/* The SOS button, in place */
+.sos-radial__core {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: var(--os);
+  height: var(--os);
+  padding: 5px;
+  border: 0;
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+  background: linear-gradient(150deg, var(--sos-ring-a), var(--sos-ring-b));
+  box-shadow: var(--sos-shadow), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  cursor: pointer;
+  font: inherit;
+  color: var(--sos-red);
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform 0.12s ease;
+}
+.sos-radial__core:disabled { cursor: progress; }
+.sos-radial__core-prog {
+  position: absolute;
+  inset: -6px;
+  border-radius: 50%;
+  background: conic-gradient(var(--tone, var(--sos-red)) var(--sos-p, 0deg), transparent 0);
+  -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 4px), #000 calc(100% - 3.5px));
+  mask: radial-gradient(farthest-side, transparent calc(100% - 4px), #000 calc(100% - 3.5px));
+  pointer-events: none;
+}
+.sos-radial__core-face {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  background: radial-gradient(circle at 34% 28%, var(--sos-face-a), var(--sos-face-b) 72%);
+  box-shadow: inset 0 2px 3px rgba(255, 255, 255, 0.07), inset 0 -4px 9px rgba(0, 0, 0, 0.5), 0 0 0 1px rgba(0, 0, 0, 0.5);
+  transition: background-color 0.2s ease;
+}
+html[data-theme='light'] .sos-radial__core-face {
+  box-shadow: inset 0 2px 3px #fff, inset 0 -4px 9px rgba(15, 23, 42, 0.12), 0 0 0 1px rgba(15, 23, 42, 0.1);
+}
+.sos-radial__core-label {
+  font-size: 0.84rem;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+  line-height: 1;
+  color: var(--sos-red);
+  text-shadow: 0 0 6px rgba(255, 45, 74, 0.8);
+}
+.sos-radial__core.is-typed .sos-radial__core-face {
+  background: var(--tone);
+  background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.2), rgba(255, 255, 255, 0) 60%);
+  color: var(--tone-ink, #fff);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.3), inset 0 -4px 10px rgba(0, 0, 0, 0.22);
+}
+.sos-radial__core.is-typed .sos-radial__core-face .portal-sos__svg { width: 22px; height: 22px; stroke-width: 2; }
+.sos-radial__core.is-typed .sos-radial__core-label {
+  font-size: 0.56rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: inherit;
+  text-shadow: none;
+  font-weight: 800;
+}
+.sos-radial__core.is-menu.is-typed::after {
+  content: '';
+  position: absolute;
+  inset: -4px;
+  border-radius: 50%;
+  pointer-events: none;
+  animation: sos-r-armed 1.6s ease-out infinite;
+}
+@keyframes sos-r-armed {
+  0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--tone) 55%, transparent); }
+  80%, 100% { box-shadow: 0 0 0 14px color-mix(in srgb, var(--tone) 0%, transparent); }
+}
+.sos-radial__core.is-holding { transform: translate(-50%, -50%) scale(0.96); }
+.sos-radial__core.is-holding::after { animation: none; }
+.sos-radial__core:focus-visible { outline: 3px solid rgba(255, 255, 255, 0.8); outline-offset: 6px; }
+.sos-radial__core.is-sent.sos-tone--danger.is-typed .sos-radial__core-face { background-color: var(--tone); }
+.sos-radial__spin {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: 2.5px solid rgba(255, 255, 255, 0.35);
+  border-top-color: #fff;
+  animation: sos-r-spin 0.8s linear infinite;
+}
+.sos-tone--vehicle .sos-radial__spin,
+.sos-tone--warn .sos-radial__spin { border-color: rgba(36, 26, 2, 0.3); border-top-color: #241a02; }
+@keyframes sos-r-spin { to { transform: rotate(360deg); } }
+
+/* Status card (Sending… / Received) — compact glass above the SOS button */
+.sos-radial__card {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: min(320px, calc(100vw - 24px));
+  transform: translate(-50%, calc(-100% - var(--os) / 2 - 18px));
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  padding: 0.9rem 1rem 0.95rem;
+  border-radius: 18px;
+  background: var(--glass);
+  border: 1px solid var(--glass-line);
+  backdrop-filter: blur(18px) saturate(1.35);
+  -webkit-backdrop-filter: blur(18px) saturate(1.35);
+  color: var(--glass-ink);
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.3);
+  animation: sos-r-card 0.24s ease both;
+}
+@keyframes sos-r-card { from { opacity: 0; transform: translate(-50%, calc(-100% - var(--os) / 2 - 8px)); } }
+.sos-radial__card-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--glass-muted);
+}
+.sos-radial__card-kicker::before {
+  content: '';
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--tone);
+}
+.sos-radial__card strong { font-size: 1rem; font-weight: 700; }
+.sos-radial__card small { font-size: 0.78rem; color: var(--glass-muted); line-height: 1.4; }
+.sos-radial__card.is-error .sos-radial__card-kicker::before { background: #e5484d; }
+.sos-radial__card.is-error strong { color: #ff6369; }
+.sos-radial__test {
+  font-style: normal;
+  padding: 0.05rem 0.45rem;
+  border-radius: 999px;
+  border: 1.5px dashed #30a46c;
+  color: #30a46c;
+  letter-spacing: 0.14em;
+}
+.sos-radial__card-row { display: flex; gap: 0.45rem; margin-top: 0.45rem; }
+.sos-radial__act {
+  flex: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  min-height: 44px;
+  padding: 0 0.7rem;
+  border-radius: 12px;
+  border: 1px solid var(--glass-line);
+  background: color-mix(in srgb, var(--glass-ink) 6%, transparent);
+  color: var(--glass-ink);
+  font: inherit;
+  font-size: 0.82rem;
+  font-weight: 650;
+  text-decoration: none;
+  cursor: pointer;
+}
+.sos-radial__act .portal-sos__svg { width: 16px; height: 16px; }
+.sos-radial__act--safe { border-color: color-mix(in srgb, #e5484d 55%, transparent); color: #ff6369; }
+html[data-theme='light'] .sos-radial__act--safe { color: #c62a2f; }
+.sos-radial__act--done { background: var(--glass-ink); color: var(--glass, #111); border-color: transparent; }
+html:not([data-theme='light']) .sos-radial__act--done { color: #111318; }
+html[data-theme='light'] .sos-radial__act--done { color: #fff; }
+
+/* More sheet */
+.sos-sheet { position: fixed; inset: 0; z-index: 2; }
+.sos-sheet__scrim {
+  position: absolute;
+  inset: 0;
+  border: 0;
+  padding: 0;
+  background: rgba(5, 7, 10, 0.2);
+  cursor: default;
+  animation: sos-r-fade 0.18s ease both;
+}
+.sos-sheet__panel {
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  width: min(440px, 100%);
+  max-height: 78dvh;
+  overflow-y: auto;
+  transform: translateX(-50%);
+  padding: 0.45rem 0.75rem calc(0.9rem + env(safe-area-inset-bottom, 0px));
+  border-radius: 22px 22px 0 0;
+  background: var(--glass);
+  border: 1px solid var(--glass-line);
+  border-bottom: 0;
+  backdrop-filter: blur(22px) saturate(1.4);
+  -webkit-backdrop-filter: blur(22px) saturate(1.4);
+  color: var(--glass-ink);
+  box-shadow: 0 -16px 40px rgba(0, 0, 0, 0.3);
+  animation: sos-sheet-up 0.26s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+@keyframes sos-sheet-up { from { transform: translate(-50%, 24px); opacity: 0; } }
+@media (min-width: 901px) {
+  .sos-sheet__panel { bottom: 1.25rem; border-radius: 22px; border-bottom: 1px solid var(--glass-line); }
+}
+.sos-sheet__grab { width: 38px; height: 4px; margin: 0.15rem auto 0.4rem; border-radius: 999px; background: var(--glass-line); }
+.sos-sheet__head { display: flex; align-items: center; justify-content: space-between; padding: 0 0.25rem 0.35rem; }
+.sos-sheet__head strong { font-size: 0.95rem; font-weight: 700; }
+.sos-sheet__x {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin-right: -0.4rem;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--glass-muted);
+  cursor: pointer;
+}
+.sos-sheet__x .portal-sos__svg { width: 18px; height: 18px; }
+.sos-sheet__list { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+.sos-sheet__row {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  width: 100%;
+  min-height: 56px;
+  padding: 0.45rem 0.4rem;
+  border: 0;
+  border-radius: 14px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+.sos-sheet__row:hover,
+.sos-sheet__row:focus-visible { background: color-mix(in srgb, var(--glass-ink) 7%, transparent); outline: none; }
+.sos-sheet__ico {
+  flex: 0 0 auto;
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--tone) 22%, transparent);
+  color: var(--tone);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--tone) 40%, transparent);
+}
+.sos-tone--vehicle .sos-sheet__ico,
+.sos-tone--warn .sos-sheet__ico { color: color-mix(in srgb, var(--tone) 80%, var(--glass-ink)); }
+.sos-sheet__ico .portal-sos__svg { width: 19px; height: 19px; }
+.sos-sheet__txt { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.sos-sheet__txt b { font-size: 0.88rem; font-weight: 650; }
+.sos-sheet__txt small { font-size: 0.74rem; color: var(--glass-muted); }
+
+/* Small phones */
+@media (max-width: 384px) {
+  .sos-radial { --R: 140px; --B: 48px; --cx: 62px; }
+  .sos-radial__label { font-size: 0.64rem; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sos-radial__scrim,
+  .sos-radial__hint,
+  .sos-radial__opt,
+  .sos-radial__chip,
+  .sos-radial__card,
+  .sos-sheet__scrim,
+  .sos-sheet__panel { animation: none; }
+  .sos-radial__core.is-menu.is-typed::after,
+  .sos-radial__spin { animation: none; }
+  .sos-radial__btn,
+  .sos-radial__opt,
+  .sos-radial__core { transition: none; }
+}
+
+
+
+/* Hold-to-send progress on each option */
+.sos-radial__btn { position: relative; }
+.sos-radial__prog {
+  position: absolute;
+  inset: -7px;
+  border-radius: 50%;
+  background: conic-gradient(var(--tone) var(--sos-p, 0deg), transparent 0);
+  -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 4px), #000 calc(100% - 3.5px));
+  mask: radial-gradient(farthest-side, transparent calc(100% - 4px), #000 calc(100% - 3.5px));
+  pointer-events: none;
+  filter: drop-shadow(0 0 4px color-mix(in srgb, var(--tone) 70%, transparent));
+}
+.sos-radial__opt { touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.sos-radial__opt.is-holding .sos-radial__btn {
+  transform: scale(1.08);
+  box-shadow: 0 0 0 3px #fff, 0 10px 22px rgba(0, 0, 0, 0.36);
+}
+.sos-radial__opt.is-holding .sos-radial__label { background: var(--tone); color: var(--tone-ink, #fff); }
+.sos-radial__hint.is-tip { color: var(--glass-ink); animation: sos-r-tip 0.35s ease; }
+@keyframes sos-r-tip { 0%, 100% { transform: translate(-50%, calc(-1 * var(--R) - 64px)); } 30% { transform: translate(calc(-50% - 5px), calc(-1 * var(--R) - 64px)); } 60% { transform: translate(calc(-50% + 5px), calc(-1 * var(--R) - 64px)); } }
+.sos-radial__core.is-menu.is-typed::after { animation: none; }
+
+/* Hold-to-send on More sheet rows */
+.sos-sheet__row { position: relative; overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+a.sos-sheet__row { touch-action: auto; }
+.sos-sheet__fill {
+  position: absolute;
+  inset: 0;
+  width: var(--sos-pct, 0%);
+  background: color-mix(in srgb, var(--tone) 22%, transparent);
+  pointer-events: none;
+}
+.sos-sheet__row > :not(.sos-sheet__fill) { position: relative; }
+.sos-sheet__row.is-holding .sos-sheet__ico { background: var(--tone); color: var(--tone-ink, #fff); }
+.sos-sheet__tip {
+  margin-left: auto;
+  margin-right: 0.4rem;
+  font-size: 0.7rem;
+  font-weight: 600;
+  color: var(--glass-muted);
+}
+.sos-sheet__tip.is-on { color: var(--glass-ink); animation: sos-r-fade 0.2s ease; }
+@media (prefers-reduced-motion: reduce) {
+  .sos-radial__hint.is-tip, .sos-sheet__tip.is-on { animation: none; }
+}
+
+/* ── Client emergency consoles (Emergency hub / Protect): same raised round style ── */
+.shell--portal .panic-neu .panic-neu__well {
+  background: linear-gradient(150deg, var(--sos-ring-a), var(--sos-ring-b)) !important;
+  box-shadow: var(--sos-shadow), inset 0 1px 0 rgba(255, 255, 255, 0.12), inset 0 -2px 4px rgba(0, 0, 0, 0.4) !important;
+}
+html[data-theme='light'] .shell--portal .panic-neu .panic-neu__well {
+  box-shadow: var(--sos-shadow), inset 0 1px 0 #fff, inset 0 -2px 4px rgba(15, 23, 42, 0.1) !important;
+}
+.shell--portal .panic-neu .panic-neu__well:not(.panic-neu__well--lg) {
+  width: 80px;
+  height: 80px;
+}
+.shell--portal .panic-neu .panic-neu__well:not(.panic-neu__well--lg) .panic-neu__knob { --knob-size: 68px; }
+.shell--portal .panic-neu .panic-neu__well--lg {
+  width: 196px;
+  height: 196px;
+}
+.shell--portal .panic-neu .panic-neu__knob--lg { --knob-size: 176px; }
+.shell--portal .panic-neu .panic-neu__indicator { display: none; }
+
+/* Faces */
+.shell--portal .panic-neu .panic-neu__knob {
+  color: #fff !important;
+  background: radial-gradient(circle at 34% 26%, var(--tone-hi), var(--tone) 52%, var(--tone-lo)) !important;
+  box-shadow: inset 0 2px 2px rgba(255, 255, 255, 0.35), inset 0 -5px 10px rgba(0, 0, 0, 0.35), 0 0 0 1px rgba(0, 0, 0, 0.35) !important;
+}
+.shell--portal .panic-neu .panic-neu__knob .panic-neu__icon {
+  color: #fff !important;
+  opacity: 1;
+  stroke-width: 1.7;
+  filter: drop-shadow(0 0 3px rgba(255, 255, 255, 0.55)) drop-shadow(0 1px 1px rgba(0, 0, 0, 0.35));
+}
+.shell--portal .panic-neu .panic-neu__well--silent { --tone: #475569; --tone-hi: #8b97a8; --tone-lo: #1e293b; }
+.shell--portal .panic-neu .panic-neu__well--medical { --tone: #2563eb; --tone-hi: #74a8ff; --tone-lo: #173a8f; }
+.shell--portal .panic-neu .panic-neu__well--fire { --tone: #f2620f; --tone-hi: #ffad6b; --tone-lo: #9a3708; }
+.shell--portal .panic-neu .panic-neu__well--vehicle { --tone: #e11d2e; --tone-hi: #ff6b77; --tone-lo: #7f0d18; }
+.shell--portal .panic-neu .panic-neu__well--hub { --tone: #3f3f46; --tone-hi: #71717a; --tone-lo: #18181b; }
+
+/* Big panic: dark power-style face with a glowing red arc + icon */
+.shell--portal .panic-neu .panic-neu__well--lg .panic-neu__knob {
+  background: radial-gradient(circle at 34% 28%, var(--sos-face-a), var(--sos-face-b) 72%) !important;
+  box-shadow: inset 0 2px 3px rgba(255, 255, 255, 0.07), inset 0 -6px 14px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(0, 0, 0, 0.55) !important;
+}
+html[data-theme='light'] .shell--portal .panic-neu .panic-neu__well--lg .panic-neu__knob {
+  box-shadow: inset 0 2px 3px #fff, inset 0 -6px 14px rgba(15, 23, 42, 0.12), 0 0 0 1px rgba(15, 23, 42, 0.1) !important;
+}
+.shell--portal .panic-neu .panic-neu__well--lg .panic-neu__knob::before {
+  content: '';
+  position: absolute;
+  inset: 22%;
+  border-radius: 50%;
+  border: 2.5px solid var(--sos-red);
+  border-top-color: transparent;
+  filter: drop-shadow(0 0 5px rgba(255, 45, 74, 0.85));
+  pointer-events: none;
+}
+.shell--portal .panic-neu .panic-neu__well--lg .panic-neu__icon {
+  width: 46px;
+  height: 46px;
+  color: var(--sos-red) !important;
+  filter: drop-shadow(0 0 6px rgba(255, 45, 74, 0.85)) drop-shadow(0 0 14px rgba(255, 45, 74, 0.4));
+}
+.shell--portal .panic-neu .panic-neu__well--lg::after {
+  content: '';
+  position: absolute;
+  inset: -4px;
+  border-radius: 50%;
+  pointer-events: none;
+  animation: sos-orb-pulse 2.6s ease-out infinite;
+}
+.shell--portal .panic-neu .panic-neu__knob.hold-activate--holding { filter: brightness(1.12); }
+@media (prefers-reduced-motion: reduce) {
+  .shell--portal .panic-neu .panic-neu__well--lg::after { animation: none; }
+}
+
+/* ── Live map top bar: alerts bell beside the layers button ── */
+.portal-live__tools {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-shrink: 0;
+}
+.portal-alerts-bell {
+  position: relative;
+  text-decoration: none;
+  flex-shrink: 0;
+}
+.portal-alerts-bell:focus-visible {
+  outline: 2px solid var(--accent, #60a5fa);
+  outline-offset: 2px;
+}
+.portal-alerts-bell__badge {
+  position: absolute;
+  top: -5px;
+  right: -5px;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: #e5484d;
+  color: #fff;
+  font-size: 10.5px;
+  font-weight: 700;
+  line-height: 18px;
+  text-align: center;
+  box-shadow: 0 0 0 2px rgba(10, 10, 12, 0.9);
+  font-variant-numeric: tabular-nums;
+}
+[data-theme='light'] .portal-alerts-bell__badge {
+  box-shadow: 0 0 0 2px #fff;
+}

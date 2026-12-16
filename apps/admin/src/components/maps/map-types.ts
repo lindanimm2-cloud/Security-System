@@ -179,6 +179,8 @@ export type MapIncident = {
   assignedOfficer?: string | null;
   nearestUnitKm?: number | null;
   nearestUnitEta?: string | null;
+  /** Client vehicle involved in this incident (theft / vehicle panic), when the backend links one. */
+  vehicleId?: string | null;
   trail: { lat: number; lng: number }[];
 };
 
@@ -200,6 +202,8 @@ export type MarkerVisibility = {
   incidents: boolean;
   properties: boolean;
   trails: boolean;
+  /** CCTV sites (existing surveillance camera data, drawn at the site's coordinates). */
+  cameras: boolean;
 };
 
 export const DEFAULT_VISIBILITY: MarkerVisibility = {
@@ -210,6 +214,7 @@ export const DEFAULT_VISIBILITY: MarkerVisibility = {
   incidents: true,
   properties: true,
   trails: true,
+  cameras: true,
 };
 
 export type NotificationCategory =

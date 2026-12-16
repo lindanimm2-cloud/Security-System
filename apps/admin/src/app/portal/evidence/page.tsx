@@ -7,6 +7,7 @@ import { ErrorAlert } from '@/components/ErrorAlert';
 
 
 import Link from 'next/link';
+import { NavIcon } from '@/components/nav/NavIcon';
 
 import { LoadingSpinner } from '@/components/LoadingSpinner';
 
@@ -134,7 +135,7 @@ function EvidenceContent() {
 
                     <li key={m.id} className="evidence-item">
 
-                      <span className="evidence-icon">{m.fileType.startsWith('image') ? '🖼️' : '📄'}</span>
+                      <span className="evidence-icon" aria-hidden><NavIcon name={m.fileType.startsWith('image') ? 'surveillance' : 'documents'} size={18} /></span>
 
                       <div>
 

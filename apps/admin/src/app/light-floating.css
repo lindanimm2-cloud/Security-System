@@ -1,0 +1,94 @@
+/* =====================================================================
+   Light theme for the floating map UI (portal live, control-room live
+   map, SOS, basemap switcher, legend, bottom cards, command console).
+   Same shapes as dark — white frosted surfaces, ink text.
+   ===================================================================== */
+html[data-theme='light'] {
+  --lf-surface: rgba(255, 255, 255, 0.94);
+  --lf-surface-2: rgba(15, 23, 42, 0.04);
+  --lf-surface-3: rgba(15, 23, 42, 0.08);
+  --lf-line: rgba(15, 23, 42, 0.1);
+  --lf-line-strong: rgba(15, 23, 42, 0.18);
+  --lf-text: #0f172a;
+  --lf-muted: #475569;
+  --lf-shadow: 0 12px 30px rgba(15, 23, 42, 0.14);
+}
+
+/* surfaces */
+html[data-theme='light'] :is(
+    .portal-live-sheet,
+    .portal-live-picker,
+    .portal-live-pill,
+    .portal-live-layers,
+    .portal-live-command__panel,
+    .bm__btn,
+    .bm__menu,
+    .mt-legend,
+    .portal-sos__panel,
+    .cr-live__assets .command-assets,
+    .cr-live__incidents,
+    .cr-live-sheet,
+    .cr-live-tool,
+    .cr-live-menu-btn,
+    .cr-live-bell
+  ) {
+  background: var(--lf-surface) !important;
+  border-color: var(--lf-line) !important;
+  color: var(--lf-text) !important;
+  box-shadow: var(--lf-shadow) !important;
+}
+
+/* text */
+html[data-theme='light'] :is(.portal-live-sheet, .portal-live-picker, .portal-live-pill, .cr-live__assets, .cr-live__incidents, .cr-live-sheet, .portal-sos__panel, .portal-live-command__panel, .mt-legend, .bm__menu)
+  :is(h1, h2, h3, h4, strong, b, .telemetry-grid__value, .portal-live-pill__text, label) {
+  color: var(--lf-text) !important;
+}
+html[data-theme='light'] :is(.portal-live-sheet, .portal-live-picker, .portal-live-pill, .cr-live__assets, .cr-live__incidents, .cr-live-sheet, .portal-sos__panel, .portal-live-command__panel, .mt-legend, .bm__menu)
+  :is(p, small, span:not([class*='dot']):not([class*='badge']):not([class*='pin']), .text-muted, .telemetry-grid__label, .telemetry-grid__note, li) {
+  color: var(--lf-muted) !important;
+}
+html[data-theme='light'] .portal-live-sheet__address { color: var(--lf-text) !important; }
+
+/* inner chips / buttons */
+html[data-theme='light'] :is(.portal-live-action, .portal-live-sheet__car, .portal-home-sheet__icon, .portal-live-picker button, .bm__opt, .cr-live-sheet .portal-live-action, .cr-live-sheet__close, .cr-live-sheet__links :is(a, button)) {
+  background: var(--lf-surface-2) !important;
+  border-color: var(--lf-line) !important;
+  color: var(--lf-text) !important;
+}
+html[data-theme='light'] :is(.portal-live-action, .bm__opt, .portal-live-picker button):hover { background: var(--lf-surface-3) !important; }
+html[data-theme='light'] .portal-live-action__icon { background: transparent !important; color: var(--lf-text) !important; }
+html[data-theme='light'] :is(.bm__opt[aria-checked='true'], .portal-live-picker button.is-active) { border-color: rgba(16, 185, 129, 0.5) !important; background: rgba(16, 185, 129, 0.08) !important; }
+html[data-theme='light'] :is(.portal-live-sheet__telemetry, .sheet-drag__full) { border-top-color: var(--lf-line) !important; }
+html[data-theme='light'] .sheet-drag__more { color: var(--lf-muted) !important; }
+html[data-theme='light'] .sheet-drag__more:hover { color: var(--lf-text) !important; }
+html[data-theme='light'] .portal-live-sheet__grab.sheet-drag__handle::before { background: rgba(15, 23, 42, 0.22) !important; }
+html[data-theme='light'] .portal-live-sheet .telemetry-grid,
+html[data-theme='light'] .cr-live-sheet .telemetry-grid { background: var(--lf-surface-2) !important; border-color: var(--lf-line) !important; }
+
+/* SOS sheet tiles keep their action colours, softened for white */
+html[data-theme='light'] .portal-sos-tile { background: #fff !important; border-color: var(--lf-line) !important; color: var(--lf-text) !important; }
+html[data-theme='light'] .portal-sos-tile__text :is(strong, b) { color: var(--lf-text) !important; }
+html[data-theme='light'] .portal-sos__scrim { background: rgba(15, 23, 42, 0.32) !important; }
+html[data-theme='light'] .portal-sos__discreet { color: var(--lf-muted) !important; }
+
+/* control-room asset list rows */
+html[data-theme='light'] .cr-live__assets :is(input, .cr-live-badge, button) { background: var(--lf-surface-2) !important; border-color: var(--lf-line) !important; color: var(--lf-text) !important; }
+html[data-theme='light'] .cr-live__assets :is(li:hover, button:hover) { background: var(--lf-surface-3) !important; }
+
+html[data-theme='light'] .cr-live__assets { background: transparent !important; box-shadow: none !important; border: 0 !important; }
+html[data-theme='light'] .cr-live__assets .command-assets :is(.stat-card, [class*='filter'], [class*='tile'], [class*='chip']) { background: var(--lf-surface-2) !important; border-color: var(--lf-line) !important; }
+html[data-theme='light'] .ops-stage .cr-live .cr-live__assets .command-assets,
+html[data-theme='light'] .cr-live .cr-live__assets .command-assets {
+  background: var(--lf-surface) !important;
+  border-color: var(--lf-line) !important;
+  box-shadow: var(--lf-shadow) !important;
+  color: var(--lf-text) !important;
+}
+html[data-theme='light'] .cr-live .cr-live__assets .command-assets :is(strong, b, h2, h3, .command-assets__name) { color: var(--lf-text) !important; }
+html[data-theme='light'] .ops-console--live-map .ops-status {
+  background: var(--lf-surface) !important;
+  border-color: var(--lf-line) !important;
+  color: var(--lf-muted) !important;
+  box-shadow: var(--lf-shadow) !important;
+}
+html[data-theme='light'] .shell--portal-ops .mobile-bottom-nav__item--active .mobile-bottom-nav__label::before { content: none !important; display: none !important; }

@@ -136,7 +136,7 @@ export const demoAlarmSystems: DemoAlarmSystem[] = [
     property: {
       id: 'demo-site-home-1',
       name: 'Morningside Residence',
-      address: '42 Musgrave Road, Morningside, Durban',
+      address: 'Demo Residence · near Musgrave Centre, Berea',
       propertyType: 'HOUSE',
       client: {
         id: 'demo-user-client-demo-local',
@@ -224,7 +224,7 @@ export const demoAlarmSystems: DemoAlarmSystem[] = [
     property: {
       id: 'demo-prop-3',
       name: 'Warehouse — Prospecton',
-      address: '44 Industrial Rd, Prospecton',
+      address: 'Demo Warehouse · Prospecton industrial area',
       propertyType: 'WAREHOUSE',
       client: {
         id: 'demo-user-priya-warehouse-local',

@@ -9,14 +9,15 @@ import { useSearchParams } from 'next/navigation';
 import { io, Socket } from 'socket.io-client';
 import { CallActions, DispatchLineButton } from '@/components/calls/CallActions';
 import { ControlRoomLayout } from '@/components/control-room/ControlRoomLayout';
+import { NotificationCenter } from '@/components/control-room/NotificationCenter';
+import { OPS_OPEN_NAV_EVENT } from '@/components/ControlRoomShell';
+import { ThemeToggle } from '@/components/ThemeToggle';
 import { LoadingSpinner } from '@/components/LoadingSpinner';
 import { OpsMenuDropdown } from '@/components/ops/OpsMenuDropdown';
 import {
-  DEFAULT_VISIBILITY,
   type IncidentCategory,
   type MapCommandData,
   type MapIncident,
-  type MarkerVisibility,
 } from '@/components/maps/map-types';
 
 function normalizeSocketIncident(
@@ -55,6 +56,7 @@ function normalizeSocketIncident(
     assignedOfficer: raw.assignedOfficer ?? null,
     nearestUnitKm: raw.nearestUnitKm ?? null,
     nearestUnitEta: raw.nearestUnitEta ?? null,
+    vehicleId: raw.vehicleId ?? null,
     trail: raw.trail ?? [],
   };
 }
@@ -70,6 +72,17 @@ import {
   type CommandAssetSelection,
 } from '@/components/maps/CommandAssetsPanel';
 import { demoTelemetryFor } from '@/lib/demo-telemetry';
+import { AssetInlineTools, incidentsForAsset } from '@/components/maps/AssetInlineTools';
+import type { IncidentTab } from '@/components/control-room/IncidentCommandPanel';
+import { useOpsResources } from '@/hooks/useOpsResources';
+import { MapLayersMenu, useMapLayerVisibility } from '@/components/maps/MapLayersMenu';
+import { CAMERA_DOCK_EVENT, CameraDock, type CameraDockContext, type DockCam } from '@/components/maps/CameraDock';
+import {
+  ControlRoomLiveSheet,
+  liveSelectionChip,
+  liveSelectionPoint,
+  resolveLiveSelection,
+} from '@/components/control-room/ControlRoomLiveSheet';
 import { CONTROL_ROOM_LINE } from '@/lib/control-room-line';
 import { CONTROL_ROOM_ROUTES } from '@/lib/control-room-routes';
 import { getSocketUrl } from '@/lib/socket';
@@ -113,7 +126,7 @@ function MapContent() {
     () => (rawMapData ? maskMapDataForScreenshot(rawMapData) : null),
     [rawMapData],
   );
-  const [visibility, setVisibility] = useState<MarkerVisibility>(DEFAULT_VISIBILITY);
+  const [visibility, setVisibility] = useMapLayerVisibility();
   const [selectedIncidentId, setSelectedIncidentId] = useState<string | null>(null);
   const [followIncidentId, setFollowIncidentId] = useState<string | null>(null);
   const [theftRecoveryMode, setTheftRecoveryMode] = useState(false);
@@ -168,22 +181,128 @@ function MapContent() {
 
   const [selectedAsset, setSelectedAsset] = useState<CommandAssetSelection | null>(null);
   const [incidentsOpen, setIncidentsOpen] = useState(false);
+  const [assetsOpen, setAssetsOpen] = useState(false);
 
-  const selectIncident = useCallback((incident: MapIncident) => {
-    setSelectedIncidentId(incident.id);
-    setFollowIncidentId(incident.id);
-    setSelectedAsset(null);
-    setFlyTo({ lat: incident.lat, lng: incident.lng, zoom: 16 });
-    setActiveIncidentId(incident.id);
-    setIncidentsOpen(false);
+  useEffect(() => {
+    // Wide desks open the floating asset list by default; phones keep the map clear.
+    if (window.matchMedia('(min-width: 1100px)').matches) setAssetsOpen(true);
   }, []);
 
+  const resources = useOpsResources();
+  // Camera dock (replaces camera popups): follows the shared selection, or a clicked camera site.
+  const [dockHidden, setDockHidden] = useState(false);
+  /** Map-marker clicks show the command panel docked in place of the My Assets column. */
+  const [panelDocked, setPanelDocked] = useState(false);
+  const [dockMin, setDockMin] = useState(false);
+  const [camSiteId, setCamSiteId] = useState<string | null>(null);
+  const [dockCams, setDockCams] = useState<DockCam[]>([]);
+  const lastDockKey = useRef('');
+  useEffect(() => {
+    const open = () => {
+      setDockHidden(false);
+      setDockMin(false);
+    };
+    window.addEventListener(CAMERA_DOCK_EVENT, open);
+    return () => window.removeEventListener(CAMERA_DOCK_EVENT, open);
+  }, []);
+  useEffect(() => {
+    if (!panelDocked) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape' || (e.target as HTMLElement | null)?.closest('input, textarea, [role="dialog"], [role="alertdialog"]')) return;
+      setSelectedIncidentId(null);
+      setFollowIncidentId(null);
+      setSelectedAsset(null);
+      setPanelDocked(false);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [panelDocked]);
+  // Room for the quick popup above a focused marker and the command sheet below it.
+  const [focusOffset, setFocusOffset] = useState(0);
+  useEffect(() => {
+    const calc = () => {
+      const H = window.innerHeight;
+      const sheetTop = H - 58 - Math.min(400, 0.78 * H);
+      const desired = window.innerWidth <= 700 ? sheetTop - 30 : Math.max(320, Math.min(sheetTop - 50, H / 2));
+      setFocusOffset(Math.max(0, Math.round(H / 2 - desired)));
+    };
+    calc();
+    window.addEventListener('resize', calc);
+    return () => window.removeEventListener('resize', calc);
+  }, []);
+  const [incidentTab, setIncidentTab] = useState<IncidentTab>('response');
+  const mapDataRef = useRef<MapCommandData | null>(null);
+  mapDataRef.current = mapData;
+
+  /** Shared context: the incident's linked vehicle becomes the selected (expanded) asset. */
+  const linkedVehicleAsset = useCallback((incident: MapIncident): CommandAssetSelection | null => {
+    if (!incident.vehicleId) return null;
+    const v = mapDataRef.current?.vehicles.find((x) => x.id === incident.vehicleId);
+    return v ? { kind: 'vehicle', id: v.id, lat: v.lat, lng: v.lng, label: `${v.make} ${v.model}`.trim() || v.registration } : null;
+  }, []);
+
+  const selectIncident = useCallback(
+    (incident: MapIncident, opts?: { tab?: IncidentTab; fly?: boolean }) => {
+      setSelectedIncidentId((prev) => {
+        if (prev !== incident.id || opts?.tab) setIncidentTab(opts?.tab ?? 'response');
+        return incident.id;
+      });
+      setFollowIncidentId(incident.id);
+      setCamSiteId(null);
+      setSelectedAsset(linkedVehicleAsset(incident));
+      if (opts?.fly !== false) setFlyTo({ lat: incident.lat, lng: incident.lng, zoom: 16 });
+      setActiveIncidentId(incident.id);
+      setIncidentsOpen(false);
+    },
+    [linkedVehicleAsset],
+  );
+
+  /** Shared context: an asset with an active incident also selects (highlights) that incident. */
   const selectAsset = useCallback((asset: CommandAssetSelection) => {
+    setCamSiteId(null);
     setSelectedAsset(asset);
-    setSelectedIncidentId(null);
+    const data = mapDataRef.current;
+    const incident = data ? incidentsForAsset(data, asset)[0] ?? null : null;
+    setSelectedIncidentId((prev) => {
+      if (incident && prev !== incident.id) setIncidentTab('response');
+      return incident?.id ?? null;
+    });
     setFollowIncidentId(null);
+    if (incident) setActiveIncidentId(incident.id);
     setFlyTo({ lat: asset.lat, lng: asset.lng, zoom: 16 });
   }, []);
+
+  /** Map pin click (client / officer / vehicle / fleet) → show it in the floating bottom card. */
+  const selectPin = useCallback(
+    (pinId: string) => {
+      if (!mapData) return;
+      const dash = pinId.indexOf('-');
+      const prefix = pinId.slice(0, dash);
+      const id = pinId.slice(dash + 1);
+      let next: CommandAssetSelection | null = null;
+      if (prefix === 'client') {
+        const c = mapData.clients.find((x) => x.id === id);
+        if (c) next = { kind: 'client', id, lat: c.lat, lng: c.lng, label: c.name };
+      } else if (prefix === 'officer') {
+        const o = mapData.officers.find((x) => x.id === id);
+        if (o) next = { kind: 'officer', id, lat: o.lat, lng: o.lng, label: o.name };
+      } else if (prefix === 'fleet') {
+        const v = mapData.fleet?.find((x) => x.id === id);
+        if (v) next = { kind: 'fleet', id, lat: v.lat, lng: v.lng, label: v.callSign || v.registration };
+      } else if (prefix === 'vehicle' || prefix === 'stolen') {
+        const v = mapData.vehicles.find((x) => x.id === id);
+        if (v) next = { kind: 'vehicle', id, lat: v.lat, lng: v.lng, label: `${v.make} ${v.model}`.trim() };
+      }
+      if (!next) return;
+      setCamSiteId(null);
+      setSelectedAsset(next);
+      const incident = incidentsForAsset(mapData, next)[0] ?? null;
+      setSelectedIncidentId(incident?.id ?? null);
+      if (incident) setIncidentTab('response');
+      setFollowIncidentId(null);
+    },
+    [mapData],
+  );
 
   useEffect(() => {
     if (!mapData) return;
@@ -377,9 +496,6 @@ function MapContent() {
     setOverviewTrigger((n) => n + 1);
   }
 
-  function toggleVisibility(key: keyof MarkerVisibility) {
-    setVisibility((v) => ({ ...v, [key]: !v[key] }));
-  }
 
   function toggleFullscreen() {
     const el = mapWrapRef.current;
@@ -436,23 +552,6 @@ function MapContent() {
   if (error) return <ErrorAlert error={error} onRetry={reload} />;
   if (!mapData) return null;
 
-  const layerItems = (
-    [
-      ['clients', 'Clients'],
-      ['officers', 'Officers'],
-      ['fleet', 'Fleet'],
-      ['vehicles', 'Client vehicles'],
-      ['incidents', 'Incidents'],
-      ['properties', 'Properties'],
-      ['trails', 'Trails'],
-    ] as const
-  ).map(([key, label]) => ({
-    id: key,
-    label,
-    active: visibility[key],
-    onClick: () => toggleVisibility(key),
-  }));
-
   const actionItems = [
     {
       id: 'theft',
@@ -484,138 +583,338 @@ function MapContent() {
     },
   ];
 
-  const layersOn = layerItems.filter((i) => i.active).length;
+
+  const selection = resolveLiveSelection(mapData, selectedIncidentId, selectedAsset);
+  const chip = liveSelectionChip(selection);
+  const point = liveSelectionPoint(selection);
+  const selectedLabel =
+    point && chip && selection?.kind !== 'incident' ? { ...point, label: chip.title } : null;
+  function closePanel() {
+    setSelectedIncidentId(null);
+    setFollowIncidentId(null);
+    setSelectedAsset(null);
+    setPanelDocked(false);
+  }
+  const camSite = camSiteId ? mapData.properties.find((p) => p.id === camSiteId) ?? null : null;
+  const dockCtx: CameraDockContext | null = camSite
+    ? { key: `site:${camSite.id}`, kind: 'site', title: camSite.name, sub: `Site cameras · ${camSite.alarmStatus.replace(/_/g, ' ').toLowerCase()}`, tone: /TRIGGER|ALARM|PANIC/i.test(camSite.alarmStatus) ? 'critical' : 'ok', point: { lat: camSite.lat, lng: camSite.lng }, siteId: camSite.id }
+    : selection?.kind === 'incident'
+      ? {
+          key: `incident:${selection.incident.id}`,
+          kind: 'incident',
+          title: selection.incident.name,
+          sub: `${selection.incident.priority} priority · ${selection.incident.address ?? 'location on map'}`,
+          tone: /CRIT|HIGH/i.test(selection.incident.priority) ? 'critical' : 'warn',
+          point: { lat: selection.incident.lat, lng: selection.incident.lng },
+          vehicleId: selection.incident.vehicleId ?? null,
+        }
+      : selection && point && chip
+        ? {
+            key: `${selection.kind}:${selectedAsset?.id ?? ''}`,
+            kind: selection.kind,
+            title: chip.title,
+            sub: selection.kind === 'vehicle' || selection.kind === 'fleet' ? 'Coverage at current position' : 'Cameras near this location',
+            tone: 'ok',
+            point,
+            vehicleId: selection.kind === 'vehicle' ? selection.vehicle.id : null,
+            fleetId: selection.kind === 'fleet' ? selection.vehicle.id : null,
+          }
+        : null;
+  const dockOpen = Boolean(dockCtx) && !dockHidden;
+  const dockKey = dockCtx?.key ?? '';
+  if (dockKey !== lastDockKey.current) {
+    lastDockKey.current = dockKey;
+    if (dockHidden && dockKey) queueMicrotask(() => setDockHidden(false));
+  }
+  const cameraSites = resources.sites
+    .map((s) => {
+      const p = mapData.properties.find((x) => x.id === s.id);
+      const cams = (s.cameras ?? []).filter((c) => !c.isInterior);
+      if (!p || !cams.length) return null;
+      return {
+        id: s.id,
+        lat: p.lat,
+        lng: p.lng,
+        count: cams.length,
+        online: cams.filter((c) => !/OFF|FAULT|LOST/i.test(c.status || '')).length,
+        selected: dockOpen && dockCams[0]?.siteId === s.id,
+        near: dockOpen && dockCams.some((c) => c.siteId === s.id),
+      };
+    })
+    .filter((x): x is NonNullable<typeof x> => Boolean(x));
+  const assetCount =
+    mapData.clients.length + mapData.officers.length + mapData.vehicles.length + (mapData.fleet?.length ?? 0);
 
   return (
-    <div className={`command-centre command-centre--tracker ${fullscreen ? 'command-centre--fullscreen' : ''}`}>
-      <div className="command-centre__body command-centre__body--tracker">
-        <div className="command-map-wrap" ref={mapWrapRef}>
-          <div className="command-centre__float-bar" aria-label="Map controls">
-            <div className="command-centre__float-pills">
-              <span className={`badge ${liveConnected ? 'badge--live' : ''}`}>
-                {liveConnected ? 'LIVE' : 'Connecting'}
-              </span>
-              <OpsMenuDropdown
-                label="Layers"
-                summary={`${layersOn}/${layerItems.length}`}
-                items={layerItems}
-              />
-              <OpsMenuDropdown label="Actions" align="right" items={actionItems} />
-              <button
-                type="button"
-                className={`command-pill ${incidentsOpen ? 'command-pill--on' : ''}`}
-                onClick={() => setIncidentsOpen((v) => !v)}
-              >
-                Incidents · {filteredIncidents.length}
-              </button>
-              <DispatchLineButton phone={CONTROL_ROOM_LINE.phone} name={CONTROL_ROOM_LINE.name} />
-            </div>
-          </div>
-
-          <CommandCentreMap
-            data={mapData}
-            visibility={visibility}
-            selectedIncidentId={selectedIncidentId}
-            followIncidentId={followIncidentId}
-            flyTo={flyTo}
-            returnToOverview={overviewTrigger}
-            replayProgress={replayProgress}
-            theftRecoveryFocusId={theftFocusId}
-            onSelectIncident={(id) => {
-              const incident = mapData.incidents.find((i) => i.id === id);
-              if (incident) selectIncident(incident);
-            }}
-            onDispatchAssigned={() => void reload({ silent: true })}
-            onVehicleRemote={(vehicleId, action) => sendVehicleRemote(vehicleId, action)}
-          />
-
-          {incidentsOpen && (
-            <div className="command-incident-drawer">
-              <div className="command-incident-drawer__header">
-                <h2>Active incidents</h2>
-                <div className="command-incident-drawer__actions">
-                  <Link href={CONTROL_ROOM_ROUTES.incidents} className="link-sm">View all</Link>
-                  <button type="button" className="btn-ghost" onClick={() => setIncidentsOpen(false)}>
-                    Close
-                  </button>
-                </div>
-              </div>
-              {searchMatches && search.trim() && (
-                <div className="command-search-results">
-                  {searchMatches.clients.length > 0 && (
-                    <p>{searchMatches.clients.length} client match(es)</p>
-                  )}
-                  {searchMatches.officers.length > 0 && (
-                    <p>{searchMatches.officers.length} officer match(es)</p>
-                  )}
-                  {searchMatches.vehicles.length > 0 && (
-                    <p>{searchMatches.vehicles.length} vehicle match(es)</p>
-                  )}
-                </div>
-              )}
-              <ul className="command-incident-list">
-                {filteredIncidents.length === 0 && (
-                  <li className="command-incident-empty">No active incidents</li>
-                )}
-                {filteredIncidents.map((incident) => (
-                  <li
-                    key={incident.id}
-                    className={`command-incident-item ${
-                      selectedIncidentId === incident.id ? 'command-incident-item--selected' : ''
-                    }`}
-                  >
-                    <button
-                      type="button"
-                      className="command-incident-item__body"
-                      onClick={() => selectIncident(incident)}
-                    >
-                      <div className="command-incident-item__row">
-                        <span className={`incident-type incident-type--${(incident.priority ?? 'medium').toLowerCase()}`}>
-                          {(incident.category ?? incident.type ?? 'ALERT').replaceAll('_', ' ')}
-                        </span>
-                        <span className="command-incident-status">{(incident.status ?? '').replaceAll('_', ' ')}</span>
-                      </div>
-                      <strong className="command-incident-item__name">{incident.name}</strong>
-                      <span className="command-incident-item__meta text-muted">
-                        {incident.address ?? 'Unknown'}
-                        {incident.nearestUnitKm != null && ` · ${incident.nearestUnitKm.toFixed(1)} km`}
-                      </span>
-                    </button>
-                    <div className="command-incident-item__actions">
-                      <DispatchMenuButton
-                        incidentId={incident.id}
-                        onAssigned={() => void reload({ silent: true })}
-                      />
-                      <IncidentDetailsMenu
-                        incident={incident}
-                        onFocusMap={() => selectIncident(incident)}
-                      />
-                      <CallActions
-                        compact
-                        target={{
-                          name: incident.name,
-                          phone: incident.clientPhone ?? undefined,
-                          userId: incident.clientUserId,
-                          incidentId: incident.id,
-                          role: 'CLIENT',
-                        }}
-                      />
-                    </div>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          )}
-        </div>
-
-        <CommandAssetsPanel
+    <div
+      ref={mapWrapRef}
+      className={`cr-live command-centre command-centre--tracker ${fullscreen ? 'command-centre--fullscreen' : ''} ${
+        assetsOpen ? 'cr-live--assets' : ''
+      } ${selection ? 'cr-live--sheet' : ''} ${panelDocked && selection ? 'cr-live--panel-docked' : ''} ${dockOpen ? (dockMin ? 'cr-live--dock-min' : 'cr-live--dock') : ''}`}
+    >
+      <div className="cr-live__map command-map-wrap">
+        <CommandCentreMap
           data={mapData}
-          selected={selectedAsset}
-          onSelect={selectAsset}
-          query={search}
-          onQueryChange={setSearch}
+          visibility={visibility}
+          selectedIncidentId={selectedIncidentId}
+          followIncidentId={followIncidentId}
+          flyTo={flyTo}
+          returnToOverview={overviewTrigger}
+          replayProgress={replayProgress}
+          theftRecoveryFocusId={theftFocusId}
+          onSelectIncident={(id) => {
+            const incident = mapData.incidents.find((i) => i.id === id);
+            if (incident) {
+              setPanelDocked(true);
+              selectIncident(incident);
+            }
+          }}
+          onSelectPin={(pinId) => {
+            setPanelDocked(true);
+            selectPin(pinId);
+          }}
+          selectedLabel={selectedLabel}
+          onDispatchAssigned={() => void reload({ silent: true })}
+          onVehicleRemote={async (vehicleId, action) => {
+            await sendVehicleRemote(vehicleId, action);
+          }}
+          focusOffsetY={selection ? focusOffset : 0}
+          onIncidentAction={(id, action) => {
+            const incident = mapData.incidents.find((i) => i.id === id);
+            if (!incident) return;
+            if (action === 'cameras') {
+              selectIncident(incident, { fly: false });
+              setDockHidden(false);
+              setDockMin(false);
+            } else selectIncident(incident, { tab: action, fly: false });
+          }}
+          cameraSites={cameraSites}
+          onSelectCameraSite={(id) => {
+            const p = mapData.properties.find((x) => x.id === id);
+            setSelectedIncidentId(null);
+            setFollowIncidentId(null);
+            setSelectedAsset(null);
+            setCamSiteId(id);
+            setDockHidden(false);
+            setDockMin(false);
+            if (p) setFlyTo({ lat: p.lat, lng: p.lng, zoom: 16 });
+          }}
         />
       </div>
+
+      <div className="portal-live__top cr-live__top" aria-label="Map controls">
+        <button
+          type="button"
+          className="portal-live-layers cr-live-menu-btn"
+          aria-label="Open menu"
+          onClick={() => window.dispatchEvent(new Event(OPS_OPEN_NAV_EVENT))}
+        >
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden>
+            <path d="M4 7h16M4 12h16M4 17h16" strokeLinecap="round" />
+          </svg>
+        </button>
+        <button
+          type="button"
+          className={`portal-live-pill cr-live-pill ${assetsOpen ? 'is-open' : ''}`}
+          onClick={() => setAssetsOpen((v) => !v)}
+          aria-expanded={assetsOpen}
+          aria-controls="cr-live-assets"
+          title={assetsOpen ? 'Hide assets' : 'Show assets'}
+        >
+          <span className="portal-live-pill__icon" aria-hidden>
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor">
+              <path d="M5 11.5 6.2 7.8A2 2 0 0 1 8.1 6.5h7.8a2 2 0 0 1 1.9 1.3L19 11.5h.5a1.5 1.5 0 0 1 0 3H19v1.2a1.3 1.3 0 0 1-2.6 0V14.5H7.6v1.2a1.3 1.3 0 0 1-2.6 0V14.5H4.5a1.5 1.5 0 0 1 0-3H5Zm2.1-3.2-.7 2.2h11.2l-.7-2.2a.5.5 0 0 0-.5-.3H7.6a.5.5 0 0 0-.5.3Z" />
+            </svg>
+          </span>
+          <span className="portal-live-pill__text">
+            <strong>{chip?.title ?? 'Live operations'}</strong>
+            <small>
+              {chip?.sub ??
+                `${liveConnected ? 'Online' : 'Connecting'} · ${assetCount} assets · ${filteredIncidents.length} incidents`}
+            </small>
+          </span>
+        </button>
+
+        <div className="cr-live__tools">
+          <span className={`cr-live-badge ${liveConnected ? 'cr-live-badge--on' : ''}`}>
+            <span aria-hidden />
+            {liveConnected ? 'LIVE' : 'Connecting'}
+          </span>
+          <button
+            type="button"
+            className={`cr-live-tool ${incidentsOpen ? 'cr-live-tool--on' : ''}`}
+            onClick={() => setIncidentsOpen((v) => !v)}
+            aria-expanded={incidentsOpen}
+          >
+            Incidents · {filteredIncidents.length}
+          </button>
+          <DispatchLineButton phone={CONTROL_ROOM_LINE.phone} name={CONTROL_ROOM_LINE.name} />
+          <OpsMenuDropdown
+            label={
+              <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden>
+                <circle cx="5" cy="12" r="1.4" fill="currentColor" stroke="none" />
+                <circle cx="12" cy="12" r="1.4" fill="currentColor" stroke="none" />
+                <circle cx="19" cy="12" r="1.4" fill="currentColor" stroke="none" />
+              </svg>
+            }
+            ariaLabel="Map actions"
+            hideCaret
+            align="right"
+            className="cr-live-menu"
+            triggerClassName="portal-live-layers cr-live-iconbtn"
+            items={actionItems}
+          />
+          <MapLayersMenu
+            visibility={visibility}
+            onChange={setVisibility}
+            triggerClassName="portal-live-layers cr-live-iconbtn"
+          />
+          <span className="cr-live-bell">
+            <NotificationCenter />
+          </span>
+          <ThemeToggle className="theme-toggle--compact cr-live-theme" />
+        </div>
+      </div>
+
+      {assetsOpen && !(panelDocked && selection) ? (
+        <div className="cr-live__assets" id="cr-live-assets">
+          <CommandAssetsPanel
+            data={mapData}
+            selected={selectedAsset}
+            onSelect={(asset) => {
+              setPanelDocked(false);
+              selectAsset(asset);
+              if (window.matchMedia('(max-width: 820px)').matches) setAssetsOpen(false);
+            }}
+            query={search}
+            onQueryChange={setSearch}
+            renderExpanded={(asset) => (
+              <AssetInlineTools
+                asset={asset}
+                data={mapData}
+                resources={resources}
+                onSelectIncident={(incident) => selectIncident(incident)}
+                onFocus={(lat, lng) => setFlyTo({ lat, lng, zoom: 16 })}
+                onToggleReplay={() => setReplayActive((v) => !v)}
+                replayActive={replayActive}
+                onChanged={() => void reload({ silent: true })}
+              />
+            )}
+          />
+        </div>
+      ) : null}
+
+      {incidentsOpen && (
+        <div className="command-incident-drawer cr-live__incidents">
+          <div className="command-incident-drawer__header">
+            <h2>Active incidents</h2>
+            <div className="command-incident-drawer__actions">
+              <Link href={CONTROL_ROOM_ROUTES.incidents} className="link-sm">View all</Link>
+              <button type="button" className="btn-ghost" onClick={() => setIncidentsOpen(false)}>
+                Close
+              </button>
+            </div>
+          </div>
+          {searchMatches && search.trim() && (
+            <div className="command-search-results">
+              {searchMatches.clients.length > 0 && (
+                <p>{searchMatches.clients.length} client match(es)</p>
+              )}
+              {searchMatches.officers.length > 0 && (
+                <p>{searchMatches.officers.length} officer match(es)</p>
+              )}
+              {searchMatches.vehicles.length > 0 && (
+                <p>{searchMatches.vehicles.length} vehicle match(es)</p>
+              )}
+            </div>
+          )}
+          <ul className="command-incident-list">
+            {filteredIncidents.length === 0 && (
+              <li className="command-incident-empty">No active incidents</li>
+            )}
+            {filteredIncidents.map((incident) => (
+              <li
+                key={incident.id}
+                className={`command-incident-item ${
+                  selectedIncidentId === incident.id ? 'command-incident-item--selected' : ''
+                }`}
+              >
+                <button
+                  type="button"
+                  className="command-incident-item__body"
+                  onClick={() => selectIncident(incident)}
+                >
+                  <div className="command-incident-item__row">
+                    <span className={`incident-type incident-type--${(incident.priority ?? 'medium').toLowerCase()}`}>
+                      {(incident.category ?? incident.type ?? 'ALERT').replaceAll('_', ' ')}
+                    </span>
+                    <span className="command-incident-status">{(incident.status ?? '').replaceAll('_', ' ')}</span>
+                  </div>
+                  <strong className="command-incident-item__name">{incident.name}</strong>
+                  <span className="command-incident-item__meta text-muted">
+                    {incident.address ?? 'Unknown'}
+                    {incident.nearestUnitKm != null && ` · ${incident.nearestUnitKm.toFixed(1)} km`}
+                  </span>
+                </button>
+                <div className="command-incident-item__actions">
+                  <DispatchMenuButton
+                    incidentId={incident.id}
+                    onAssigned={() => void reload({ silent: true })}
+                  />
+                  <IncidentDetailsMenu
+                    incident={incident}
+                    onFocusMap={() => selectIncident(incident)}
+                  />
+                  <CallActions
+                    compact
+                    target={{
+                      name: incident.name,
+                      phone: incident.clientPhone ?? undefined,
+                      userId: incident.clientUserId,
+                      incidentId: incident.id,
+                      role: 'CLIENT',
+                    }}
+                  />
+                </div>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+
+      {dockOpen && dockCtx ? (
+        <CameraDock
+          ctx={dockCtx}
+          data={mapData}
+          resources={resources}
+          minimised={dockMin}
+          onMinimise={setDockMin}
+          onClose={() => {
+            setDockHidden(true);
+            setCamSiteId(null);
+          }}
+          onFocusCamera={(c) => {
+            if (c.at && c.siteId) setFlyTo({ lat: c.at.lat, lng: c.at.lng, zoom: 16 });
+          }}
+          onSelectedChange={setDockCams}
+        />
+      ) : null}
+
+      <ControlRoomLiveSheet
+        selection={selection}
+        replayActive={replayActive}
+        onToggleReplay={() => setReplayActive((v) => !v)}
+        onFocus={(lat, lng) => setFlyTo({ lat, lng, zoom: 16 })}
+        onClose={closePanel}
+        docked={panelDocked}
+        onDispatchAssigned={() => void reload({ silent: true })}
+        onVehicleRemote={sendVehicleRemote}
+        data={mapData}
+        raw={rawMapData}
+        resources={resources}
+        incidentTab={incidentTab}
+        onIncidentTab={setIncidentTab}
+      />
     </div>
   );
 }

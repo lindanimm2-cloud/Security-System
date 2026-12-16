@@ -1,0 +1,358 @@
+/* =====================================================================
+   Client portal · every page — floating dark-card language shared with
+   /portal/live and the control room. Visual tokens only; no layout or
+   behaviour changes. Dark theme only (light theme keeps its own look).
+   The live map keeps its full-bleed styles in portal-ambient.css.
+   ===================================================================== */
+
+html:not([data-theme='light']) .shell--portal-ops {
+  --pp-surface: rgba(22, 22, 25, 0.94);
+  --pp-surface-solid: #161619;
+  --pp-surface-2: rgba(255, 255, 255, 0.04);
+  --pp-surface-3: rgba(255, 255, 255, 0.07);
+  --pp-line: rgba(255, 255, 255, 0.08);
+  --pp-line-strong: rgba(255, 255, 255, 0.14);
+  --pp-text: #f4f4f5;
+  --pp-muted: #a1a1aa;
+  --pp-radius: 18px;
+  --pp-radius-sm: 12px;
+  --pp-shadow: 0 14px 32px rgba(0, 0, 0, 0.35);
+  --pp-accent: #34d399;
+}
+
+/* ----- Canvas ----- */
+html:not([data-theme='light']) .shell--portal-ops:not(.shell--portal-live) .portal-shell-main,
+html:not([data-theme='light']) .shell--portal-ops:not(.shell--portal-live) .portal-main {
+  background: #0b0b0d;
+}
+
+/* ----- Desktop header → floating pill ----- */
+html:not([data-theme='light']) .shell--portal-ops:not(.shell--portal-live) .topbar--portal {
+  position: sticky;
+  top: 12px;
+  z-index: 40;
+  margin: 12px 16px 4px;
+  min-height: 60px;
+  padding: 8px 10px 8px 14px;
+  border-radius: var(--pp-radius);
+  border: 1px solid var(--pp-line);
+  background: var(--pp-surface);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  box-shadow: var(--pp-shadow);
+}
+html:not([data-theme='light']) .shell--portal-ops:not(.shell--portal-live) .topbar--portal .topbar-brand {
+  gap: 12px;
+}
+html:not([data-theme='light']) .shell--portal-ops:not(.shell--portal-live) .topbar--portal h1 {
+  font-size: 0.86rem;
+  letter-spacing: 0.01em;
+  text-transform: none;
+  font-weight: 650;
+  color: var(--pp-text);
+  margin: 0;
+}
+html:not([data-theme='light']) .shell--portal-ops:not(.shell--portal-live) .topbar--portal p {
+  font-size: 0.74rem;
+  color: var(--pp-muted);
+  margin: 1px 0 0;
+}
+html:not([data-theme='light']) .shell--portal-ops:not(.shell--portal-live) .topbar--portal .topbar-actions {
+  gap: 6px;
+  align-items: center;
+}
+
+/* Header controls share one pill shape */
+html:not([data-theme='light']) .shell--portal-ops :is(.topbar--portal, .mobile-shell-header--portal) :is(
+    .shell-route-action,
+    .nav-clock,
+    .theme-toggle,
+    .notification-bell--portal,
+    .protection-badge--topbar
+  ) {
+  height: 36px;
+  min-height: 36px;
+  border-radius: var(--pp-radius-sm) !important;
+  border: 1px solid var(--pp-line) !important;
+  background: var(--pp-surface-2) !important;
+  color: var(--pp-text) !important;
+  box-shadow: none !important;
+}
+html:not([data-theme='light']) .shell--portal-ops :is(.topbar--portal, .mobile-shell-header--portal) .shell-route-action {
+  padding: 0 12px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  gap: 6px;
+}
+html:not([data-theme='light']) .shell--portal-ops :is(.topbar--portal, .mobile-shell-header--portal) .shell-route-action:hover,
+html:not([data-theme='light']) .shell--portal-ops :is(.topbar--portal, .mobile-shell-header--portal) .notification-bell--portal:hover {
+  background: var(--pp-surface-3) !important;
+  border-color: var(--pp-line-strong) !important;
+}
+html:not([data-theme='light']) .shell--portal-ops .topbar--portal .theme-toggle,
+html:not([data-theme='light']) .shell--portal-ops .topbar--portal .notification-bell--portal {
+  width: 36px;
+  min-width: 36px;
+  padding: 0;
+  display: inline-grid;
+  place-items: center;
+}
+html:not([data-theme='light']) .shell--portal-ops .topbar--portal .nav-clock {
+  padding: 0 12px;
+  display: inline-flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+  overflow: hidden;
+}
+html:not([data-theme='light']) .shell--portal-ops .topbar--portal .nav-clock__scan {
+  display: none;
+}
+html:not([data-theme='light']) .shell--portal-ops .topbar--portal .nav-clock__digits {
+  font-size: 0.86rem;
+  text-shadow: none;
+  color: var(--pp-text);
+}
+html:not([data-theme='light']) .shell--portal-ops .topbar--portal .nav-clock__date {
+  font-size: 0.66rem;
+  color: var(--pp-muted);
+  margin: 0;
+}
+html:not([data-theme='light']) .shell--portal-ops .topbar--portal .nav-clock::before,
+html:not([data-theme='light']) .shell--portal-ops .topbar--portal .nav-clock::after {
+  display: none;
+}
+html:not([data-theme='light']) .shell--portal-ops .topbar--portal .portal-status-light {
+  min-height: 36px;
+  border-radius: var(--pp-radius-sm);
+  box-shadow: none;
+}
+html:not([data-theme='light']) .shell--portal-ops .topbar--portal .protection-badge--topbar {
+  padding: 0 12px;
+  gap: 7px;
+  font-size: 0.76rem;
+  font-weight: 650;
+  color: var(--pp-accent) !important;
+  background: rgba(52, 211, 153, 0.1) !important;
+  border-color: rgba(52, 211, 153, 0.22) !important;
+  display: inline-flex;
+  align-items: center;
+}
+
+/* ----- Mobile header → floating pill ----- */
+@media (max-width: 899px) {
+  html:not([data-theme='light']) .shell--portal-ops:not(.shell--portal-live) .mobile-shell-header--portal {
+    margin: 8px 8px 0;
+    top: 8px;
+    border-radius: var(--pp-radius);
+    border: 1px solid var(--pp-line);
+    background: var(--pp-surface);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    box-shadow: var(--pp-shadow);
+  }
+  html:not([data-theme='light']) .shell--portal-ops .mobile-shell-header--portal :is(.shell-route-action, .theme-toggle, .notification-bell--portal) {
+    height: 34px;
+    min-height: 34px;
+  }
+}
+
+/* ----- Page header ----- */
+html:not([data-theme='light']) .shell--portal-ops:not(.shell--portal-live) .page-header h1,
+html:not([data-theme='light']) .shell--portal-ops:not(.shell--portal-live) .page-content > h1 {
+  font-weight: 650;
+  letter-spacing: -0.01em;
+  color: var(--pp-text);
+}
+html:not([data-theme='light']) .shell--portal-ops:not(.shell--portal-live) :is(.ec-kicker, .settings-hub__heading) {
+  color: var(--pp-muted);
+  letter-spacing: 0.08em;
+}
+
+/* ----- Floating card surfaces ----- */
+html:not([data-theme='light']) .shell--portal-ops:not(.shell--portal-live) :is(
+    .portal-card,
+    .card,
+    .panel,
+    .feature-card,
+    .status-list,
+    .profile-section,
+    .profile-link-card,
+    .action-tile,
+    .settings-hub__section,
+    .settings-hub__profile,
+    .temp-engagement-banner,
+    .portal-permissions-banner,
+    .emergency-mode-banner,
+    .sec-card,
+    .sec-article,
+    .svc-req,
+    .register-review__section,
+    .panic-tray
+  ) {
+  background: var(--pp-surface) !important;
+  border: 1px solid var(--pp-line) !important;
+  border-radius: var(--pp-radius) !important;
+  box-shadow: var(--pp-shadow) !important;
+}
+html:not([data-theme='light']) .shell--portal-ops:not(.shell--portal-live) :is(.feature-card, .profile-link-card, .action-tile):hover {
+  border-color: var(--pp-line-strong) !important;
+  background: rgba(30, 30, 34, 0.96) !important;
+}
+html:not([data-theme='light']) .shell--portal-ops:not(.shell--portal-live) :is(.portal-card, .card, .panel) :is(.portal-card, .card, .panel) {
+  background: var(--pp-surface-2) !important;
+  box-shadow: none !important;
+  border-radius: var(--pp-radius-sm) !important;
+}
+
+/* ----- Settings hub: grouped rounded cards ----- */
+html:not([data-theme='light']) .shell--portal-ops:not(.shell--portal-live) .settings-hub__section {
+  padding: 10px 8px 6px;
+}
+html:not([data-theme='light']) .shell--portal-ops:not(.shell--portal-live) .settings-hub__section + .settings-hub__section {
+  margin-top: 14px;
+}
+html:not([data-theme='light']) .shell--portal-ops:not(.shell--portal-live) .settings-hub__heading {
+  padding: 4px 10px 6px;
+  margin: 0;
+}
+html:not([data-theme='light']) .shell--portal-ops:not(.shell--portal-live) .settings-hub__row {
+  border-radius: var(--pp-radius-sm);
+  border-bottom-color: transparent !important;
+  padding-left: 10px;
+  padding-right: 10px;
+}
+html:not([data-theme='light']) .shell--portal-ops:not(.shell--portal-live) .settings-hub__row:hover {
+  background: var(--pp-surface-2);
+}
+html:not([data-theme='light']) .shell--portal-ops:not(.shell--portal-live) .settings-hub__list > li + li .settings-hub__row,
+html:not([data-theme='light']) .shell--portal-ops:not(.shell--portal-live) .settings-hub__row + .settings-hub__row {
+  box-shadow: inset 0 1px 0 var(--pp-line);
+}
+html:not([data-theme='light']) .shell--portal-ops:not(.shell--portal-live) .settings-hub__icon {
+  width: 32px;
+  height: 32px;
+  border-radius: 10px;
+  display: inline-grid;
+  place-items: center;
+  background: var(--pp-surface-3);
+  border: 1px solid var(--pp-line);
+  flex: none;
+}
+html:not([data-theme='light']) .shell--portal-ops:not(.shell--portal-live) .settings-hub__profile {
+  padding: 18px;
+}
+html:not([data-theme='light']) .shell--portal-ops:not(.shell--portal-live) .settings-hub__signout {
+  border-radius: 14px !important;
+  border: 1px solid rgba(248, 113, 113, 0.28) !important;
+  background: rgba(248, 113, 113, 0.08) !important;
+  color: #fca5a5 !important;
+}
+
+/* ----- Lists inside cards ----- */
+html:not([data-theme='light']) .shell--portal-ops:not(.shell--portal-live) :is(.status-list-item, .status-list-link) {
+  border-radius: var(--pp-radius-sm);
+}
+html:not([data-theme='light']) .shell--portal-ops:not(.shell--portal-live) .status-list-link:hover {
+  background: var(--pp-surface-2);
+}
+
+/* ----- Buttons ----- */
+html:not([data-theme='light']) .shell--portal-ops:not(.shell--portal-live) .portal-main :is(.btn-primary, .login-submit) {
+  border-radius: 12px !important;
+  background: #f4f4f5 !important;
+  color: #111113 !important;
+  border: 1px solid transparent !important;
+  box-shadow: none !important;
+  font-weight: 650;
+}
+html:not([data-theme='light']) .shell--portal-ops:not(.shell--portal-live) .portal-main :is(.btn-primary, .login-submit):hover {
+  background: #ffffff !important;
+}
+html:not([data-theme='light']) .shell--portal-ops:not(.shell--portal-live) .portal-main .btn-secondary {
+  border-radius: 12px !important;
+  background: var(--pp-surface-2) !important;
+  border: 1px solid var(--pp-line-strong) !important;
+  color: var(--pp-text) !important;
+  box-shadow: none !important;
+}
+html:not([data-theme='light']) .shell--portal-ops:not(.shell--portal-live) .portal-main .btn-secondary:hover {
+  background: var(--pp-surface-3) !important;
+}
+html:not([data-theme='light']) .shell--portal-ops:not(.shell--portal-live) .portal-main .btn-ghost {
+  border-radius: 12px !important;
+}
+
+/* ----- Inputs ----- */
+html:not([data-theme='light']) .shell--portal-ops:not(.shell--portal-live) .portal-main :is(
+    input[type='text'],
+    input[type='email'],
+    input[type='tel'],
+    input[type='password'],
+    input[type='search'],
+    input[type='number'],
+    input[type='date'],
+    select,
+    textarea
+  ) {
+  border-radius: 12px !important;
+  background: var(--pp-surface-2) !important;
+  border: 1px solid var(--pp-line-strong) !important;
+  color: var(--pp-text) !important;
+}
+html:not([data-theme='light']) .shell--portal-ops:not(.shell--portal-live) .portal-main :is(input, select, textarea):focus {
+  border-color: rgba(255, 255, 255, 0.32) !important;
+  outline: none;
+  box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.06) !important;
+}
+
+/* ----- Pills / chips / alerts ----- */
+html:not([data-theme='light']) .shell--portal-ops:not(.shell--portal-live) :is(.status-pill, .feature-status, .badge) {
+  border-radius: 999px !important;
+}
+html:not([data-theme='light']) .shell--portal-ops:not(.shell--portal-live) .portal-main .alert {
+  border-radius: 14px;
+}
+
+/* ----- Tables ----- */
+html:not([data-theme='light']) .shell--portal-ops:not(.shell--portal-live) .portal-main table {
+  border-collapse: separate;
+  border-spacing: 0;
+}
+html:not([data-theme='light']) .shell--portal-ops:not(.shell--portal-live) .portal-main th {
+  font-size: 0.68rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--pp-muted);
+  background: transparent;
+}
+html:not([data-theme='light']) .shell--portal-ops:not(.shell--portal-live) .portal-main :is(th, td) {
+  border-color: var(--pp-line) !important;
+}
+
+/* ----- Floating dock (support + call) ----- */
+html:not([data-theme='light']) .shell--portal-ops:not(.shell--portal-live) .portal-floating-actions :is(button, a) {
+  border-radius: 14px;
+}
+
+/* ----- Mobile: tighter floating gutters ----- */
+@media (max-width: 899px) {
+  html:not([data-theme='light']) .shell--portal-ops:not(.shell--portal-live) :is(
+      .portal-card,
+      .feature-card,
+      .settings-hub__section,
+      .settings-hub__profile,
+      .status-list,
+      .profile-section
+    ) {
+    border-radius: 16px !important;
+  }
+}
+
+html:not([data-theme='light']) .shell--portal-ops .topbar--portal :is(.nav-clock__digit, .nav-clock__sep) {
+  color: var(--pp-text) !important;
+  text-shadow: none !important;
+}
+html:not([data-theme='light']) .shell--portal-ops .topbar--portal .nav-clock__digit--sec {
+  color: var(--pp-muted) !important;
+}

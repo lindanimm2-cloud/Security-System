@@ -286,7 +286,7 @@ export let demoCctvSystems: DemoCctvSystem[] = [
     property: {
       id: 'demo-site-home-1',
       name: 'Morningside Residence',
-      address: '42 Musgrave Road, Morningside, Durban',
+      address: 'Demo Residence · near Musgrave Centre, Berea',
       propertyType: 'HOUSE',
       client: {
         id: 'demo-user-client-demo-local',

@@ -3,6 +3,7 @@
 import { ErrorAlert } from '@/components/ErrorAlert';
 
 import Link from 'next/link';
+import { NavIcon } from '@/components/nav/NavIcon';
 import { useState, useEffect, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import { LoadingSpinner } from '@/components/LoadingSpinner';
@@ -706,22 +707,22 @@ function OverviewDashboard() {
             <h2>Job tools</h2>
             <div className="action-grid">
               <Link href="/portal/protect" className="action-tile">
-                <span className="action-icon">🛡</span>
+                <span className="action-icon" aria-hidden><NavIcon name="emergency" size={18} /></span>
                 <span className="action-label">Protect</span>
                 <span className="action-desc">Panic & silent alert</span>
               </Link>
               <Link href="/portal/chat" className="action-tile">
-                <span className="action-icon">💬</span>
+                <span className="action-icon" aria-hidden><NavIcon name="chat" size={18} /></span>
                 <span className="action-label">Control room</span>
                 <span className="action-desc">Live chat</span>
               </Link>
               <Link href="/portal/incidents" className="action-tile">
-                <span className="action-icon">📋</span>
+                <span className="action-icon" aria-hidden><NavIcon name="incidents" size={18} /></span>
                 <span className="action-label">Response</span>
                 <span className="action-desc">{d.stats.activeIncidents} active</span>
               </Link>
               <Link href="/portal/job-details" className="action-tile">
-                <span className="action-icon">✎</span>
+                <span className="action-icon" aria-hidden><NavIcon name="report" size={18} /></span>
                 <span className="action-label">Job details</span>
                 <span className="action-desc">Route & notes</span>
               </Link>
@@ -734,24 +735,24 @@ function OverviewDashboard() {
             </Link>
             <div className="action-grid">
               <Link href="/portal/location" className="action-tile">
-                <span className="action-icon">📍</span>
+                <span className="action-icon" aria-hidden><NavIcon name="location" size={18} /></span>
                 <span className="action-label">Share Location</span>
                 <span className="action-desc">
                   {d.user.trackingEnabled ? 'Live GPS active' : 'Enable tracking'}
                 </span>
               </Link>
               <Link href="/portal/theft" className="action-tile">
-                <span className="action-icon">🚗</span>
+                <span className="action-icon" aria-hidden><NavIcon name="vehicle" size={18} /></span>
                 <span className="action-label">Report Theft</span>
                 <span className="action-desc">Vehicle recovery</span>
               </Link>
               <Link href="/portal/incidents" className="action-tile">
-                <span className="action-icon">📋</span>
+                <span className="action-icon" aria-hidden><NavIcon name="incidents" size={18} /></span>
                 <span className="action-label">Alerts</span>
                 <span className="action-desc">{d.stats.activeIncidents} active</span>
               </Link>
               <Link href="/portal/emergency" className="action-tile">
-                <span className="action-icon">🚨</span>
+                <span className="action-icon" aria-hidden><NavIcon name="emergency" size={18} /></span>
                 <span className="action-label">Emergency Hub</span>
               </Link>
             </div>

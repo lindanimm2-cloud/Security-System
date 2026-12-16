@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import {
   motionStatusFromSpeed,
   type AssetMotionStatus,
@@ -111,15 +111,33 @@ export function CommandAssetsPanel({
   onSelect,
   query,
   onQueryChange,
+  renderExpanded,
 }: {
   data: MapCommandData;
   selected: CommandAssetSelection | null;
   onSelect: (asset: CommandAssetSelection) => void;
   query: string;
   onQueryChange: (q: string) => void;
+  /** Inline action toolbar shown inside the selected list item only. */
+  renderExpanded?: (asset: CommandAssetSelection) => ReactNode;
 }) {
   const [statusFilter, setStatusFilter] = useState<AssetMotionStatus | 'all'>('all');
   const rows = useMemo(() => buildRows(data), [data]);
+  const listRef = useRef<HTMLUListElement>(null);
+  const selectedKey = selected ? `${selected.kind}:${selected.id}` : null;
+
+  // Shared context: when the selection is set from elsewhere (map incident), make sure it is
+  // visible in the list — clear a status filter that hides it and scroll it into view.
+  useEffect(() => {
+    if (!selectedKey) return;
+    const row = rows.find((r) => `${r.kind}:${r.id}` === selectedKey);
+    if (row && statusFilter !== 'all' && row.status !== statusFilter) setStatusFilter('all');
+    const t = window.setTimeout(() => {
+      const el = listRef.current?.querySelector<HTMLElement>(`[data-asset-key="${CSS.escape(selectedKey)}"]`);
+      el?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    }, 60);
+    return () => window.clearTimeout(t);
+  }, [selectedKey]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const counts = useMemo(() => {
     const base: Record<AssetMotionStatus, number> = {
@@ -192,14 +210,18 @@ export function CommandAssetsPanel({
         />
       </label>
 
-      <ul className="command-assets__list">
+      <ul className="command-assets__list" ref={listRef}>
         {filtered.length === 0 && (
           <li className="command-assets__empty">No assets match</li>
         )}
         {filtered.map((row) => {
           const active = selected?.kind === row.kind && selected.id === row.id;
           return (
-            <li key={`${row.kind}:${row.id}`}>
+            <li
+              key={`${row.kind}:${row.id}`}
+              data-asset-key={`${row.kind}:${row.id}`}
+              className={active && renderExpanded ? 'command-assets__li--open' : undefined}
+            >
               <button
                 type="button"
                 className={`command-assets__item ${active ? 'command-assets__item--active' : ''}`}
@@ -222,6 +244,11 @@ export function CommandAssetsPanel({
                   </span>
                 </span>
               </button>
+              {active && renderExpanded ? (
+                <div className="command-assets__tools">
+                  {renderExpanded({ kind: row.kind, id: row.id, lat: row.lat, lng: row.lng, label: row.label })}
+                </div>
+              ) : null}
             </li>
           );
         })}

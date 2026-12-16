@@ -3,6 +3,8 @@ import '../ops-control.css';
 import '../ops-stage-light.css';
 import '../vms.css';
 import '../settings-hub-desk.css';
+import '../control-room-live.css';
+import '../control-room-pages.css';
 
 export const metadata: Metadata = {
   title: 'Control Panel',

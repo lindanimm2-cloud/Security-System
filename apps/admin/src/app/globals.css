@@ -7378,18 +7378,6 @@ button.status-dot--link {
   font-size: 0.85rem;
 }
 
-.map-marker-wrap {
-  background: transparent !important;
-  border: none !important;
-  transition: transform 0.15s ease, filter 0.15s ease;
-}
-
-.leaflet-marker-icon.map-marker-wrap:hover {
-  transform: scale(1.12);
-  z-index: 1200 !important;
-  filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.55));
-}
-
 .map-overlap-picker {
   position: absolute;
   z-index: 2000;
@@ -7456,75 +7444,6 @@ button.status-dot--link {
 .map-overlap-picker__kind--incident { color: var(--accent-text); }
 .map-overlap-picker__kind--client { color: #2563eb; }
 .map-overlap-picker__kind--property { color: #d97706; }
-
-.map-marker {
-  width: 100%;
-  height: 100%;
-  border-radius: 50%;
-  border: 2px solid white;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-weight: 800;
-  font-size: 0.85rem;
-  color: white;
-}
-
-.map-marker-svg {
-  width: 62%;
-  height: 62%;
-  display: block;
-  flex-shrink: 0;
-  pointer-events: none;
-}
-
-.map-marker--property .map-marker-svg,
-.map-marker--vehicle .map-marker-svg,
-.map-marker--fleet .map-marker-svg {
-  width: 66%;
-  height: 66%;
-}
-
-.map-marker--incident .map-marker-svg {
-  width: 58%;
-  height: 58%;
-}
-
-.map-marker--user {
-  background: #2563eb;
-}
-
-.map-marker--officer {
-  background: var(--success);
-}
-
-.map-marker--photo {
-  overflow: hidden;
-  padding: 0;
-  background: #111827;
-}
-
-.map-marker--photo .map-marker-photo {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  display: block;
-}
-
-.map-marker-wrap--photo {
-  filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.45));
-}
-
-.map-marker--panic {
-  background: var(--accent);
-  animation: panic-pulse 1.5s ease-in-out infinite;
-  font-size: 1.1rem;
-}
-
-.map-marker--theft {
-  background: var(--warning);
-}
 
 @keyframes panic-pulse {
   0%,
@@ -7874,84 +7793,9 @@ button.status-dot--link {
   font-size: 0.8rem;
 }
 
-/* Map marker variants */
-.map-marker--client.client--standard { background: #2563eb; }
-.map-marker--client.client--family { background: #0ea5e9; }
-.map-marker--client.client--child { background: #06b6d4; font-size: 0.7rem; }
-.map-marker--client.client--elderly { background: #6366f1; }
-.map-marker--client.client--vip { background: #eab308; color: #1a1a1a; }
-.map-marker--client.client--medical { background: #ec4899; }
-
-.map-marker--officer.officer--armed { background: #15803d; }
-.map-marker--officer.officer--undercover { background: #374151; }
-.map-marker--officer.officer--k9 { background: #78350f; }
-.map-marker--officer.officer--supervisor { background: #1d4ed8; }
-.map-marker--officer.officer--tactical { background: #7c2d12; }
-.map-marker--officer.officer--medical { background: #be185d; }
-.map-marker--officer.officer--offduty { background: #6b7280; opacity: 0.75; }
-
-.map-marker--vehicle.vehicle--client { background: #7c3aed; }
-.map-marker--vehicle.vehicle--stolen { background: #dc2626; animation: panic-pulse 1.2s ease-in-out infinite; }
-.map-marker--vehicle.vehicle--armed { background: #166534; }
-.map-marker--vehicle.vehicle--undercover { background: #4b5563; }
-.map-marker--vehicle.vehicle--patrol { background: #0891b2; }
-.map-marker--vehicle.vehicle--moto { background: #ca8a04; }
-.map-marker--vehicle.vehicle--medical { background: #db2777; }
-.map-marker--vehicle.vehicle--tow { background: #57534e; }
-
-.map-marker--fleet {
-  background: linear-gradient(135deg, #ea580c, #c2410c);
-  border: 2px solid rgba(255, 255, 255, 0.35);
-  position: relative;
-  font-size: 0.62rem;
-  font-weight: 800;
-}
-
-.map-marker-crew-badge {
-  position: absolute;
-  top: -6px;
-  right: -6px;
-  min-width: 14px;
-  height: 14px;
-  padding: 0 3px;
-  border-radius: 999px;
-  background: #fff;
-  color: #c2410c;
-  font-size: 0.55rem;
-  font-weight: 800;
-  line-height: 14px;
-  text-align: center;
-}
-
 .map-popup-tag--fleet {
   background: rgba(234, 88, 12, 0.15);
   color: #c2410c;
-}
-
-.map-marker--property.property--home { background: #0284c7; border-radius: 6px; }
-.map-marker--property.property--alarm { background: #dc2626; border-radius: 6px; }
-.map-marker--property.property--cctv { background: #4f46e5; border-radius: 6px; }
-.map-marker--property.property--panic { background: #b91c1c; border-radius: 6px; }
-.map-marker--property.property--estate { background: #0f766e; border-radius: 6px; }
-
-.map-marker--vehicle,
-.map-marker--fleet {
-  border-radius: 10px;
-}
-
-.map-marker--incident.incident--panic { background: #dc2626; }
-.map-marker--incident.incident--silent { background: #991b1b; }
-.map-marker--incident.incident--theft { background: #d97706; }
-.map-marker--incident.incident--medical { background: #db2777; }
-.map-marker--incident.incident--fire { background: #ea580c; }
-.map-marker--incident.incident--intrusion { background: #7c3aed; }
-.map-marker--incident.incident--escort { background: #2563eb; }
-.map-marker--incident.incident--wellness { background: #059669; }
-.map-marker--incident.incident--suspicious { background: #ca8a04; }
-.map-marker--incident.incident--community { background: #64748b; }
-
-.map-marker-wrap--pulse .map-marker {
-  animation: panic-pulse 1.5s ease-in-out infinite;
 }
 
 .map-popup--compact .leaflet-popup-content {
@@ -8207,50 +8051,9 @@ html[data-theme='dark'] .map-popup-panel--incident .call-action-btn--whatsapp {
 
 .map-popup-tag--vehicle { background: rgba(124,58,237,0.15); color: #7c3aed; }
 .map-popup-tag--property { background: rgba(14,165,233,0.15); color: #0ea5e9; }
-
-.leaflet-container .leaflet-div-icon.map-cluster-wrap,
 .leaflet-container .leaflet-div-icon.marker-cluster {
   background: transparent !important;
   border: none !important;
-}
-
-.map-cluster-wrap {
-  background: transparent !important;
-  border: none !important;
-}
-
-.map-cluster {
-  width: 100%;
-  height: 100%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: 50%;
-  border: 2px solid rgba(255, 255, 255, 0.92);
-  color: #fff;
-  font-weight: 800;
-  font-size: 0.82rem;
-  line-height: 1;
-  box-shadow:
-    0 2px 10px rgba(0, 0, 0, 0.5),
-    0 0 0 3px rgba(220, 38, 38, 0.28);
-  background: #dc2626;
-}
-
-.map-cluster--medium {
-  background: #b91c1c;
-  font-size: 0.9rem;
-  box-shadow:
-    0 2px 10px rgba(0, 0, 0, 0.5),
-    0 0 0 3px rgba(185, 28, 28, 0.32);
-}
-
-.map-cluster--large {
-  background: #991b1b;
-  font-size: 1rem;
-  box-shadow:
-    0 2px 12px rgba(0, 0, 0, 0.55),
-    0 0 0 4px rgba(153, 27, 27, 0.34);
 }
 
 .marker-cluster-small,
@@ -16676,7 +16479,7 @@ html[data-theme='light'] .inc-hud-page {
 }
 
 .billing-doc-list__meta span + span::before {
-  content: 'Â·';
+  content: '\00B7';
   margin-right: 0.65rem;
   opacity: 0.55;
 }
@@ -35834,7 +35637,7 @@ html[data-theme='light'] .nx-site .loyalty-promo__input {
 }
 
 .ops-shift__sub-go::after {
-  content: ' â†’';
+  content: ' \2192';
 }
 
 .ops-shift__section {
@@ -45164,7 +44967,7 @@ html[data-theme='light'] body,
 }
 
 .slide-carousel__action::after {
-  content: ' â†’';
+  content: ' \2192';
 }
 
 .slide-carousel__dots {
@@ -48966,7 +48769,7 @@ html[data-theme='light'] .layout-view-toggle__btn--on {
 }
 
 .sec-flow li:not(:last-child)::after {
-  content: 'â†’';
+  content: '\2192';
   margin-left: 0.45rem;
   opacity: 0.55;
 }

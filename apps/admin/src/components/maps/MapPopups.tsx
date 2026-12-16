@@ -2,12 +2,10 @@
 
 import Link from 'next/link';
 import { CallActions } from '@/components/calls/CallActions';
-import { IncidentDetailsMenu } from '@/components/control-room/IncidentDetailsMenu';
-import { QuickDispatchPanel } from '@/components/control-room/QuickDispatchPanel';
-import { isAwaitingDispatch } from '@/lib/incident-status';
+import { IncidentQuickPopup, type IncidentQuickAction } from './IncidentQuickPopup';
 import { VehicleRemotePad } from '@/components/vehicle/VehicleRemotePad';
 import type { VehicleRemoteAction } from '@/lib/vehicle-remote';
-import type { MapClient, MapFleetVehicle, MapIncident, MapOfficer, MapProperty, MapVehicle } from './map-types';
+import type { MapClient, MapCommandData, MapFleetVehicle, MapIncident, MapOfficer, MapProperty, MapVehicle } from './map-types';
 import { customerHref } from '@/lib/control-room-routes';
 import { SubscriptionBadge } from '@/components/control-room/SubscriptionBadge';
 import { fleetTeamLabel } from '@/lib/fleet-teams';
@@ -279,53 +277,14 @@ export function PropertyPopup({ property }: { property: MapProperty }) {
 
 export function IncidentPopup({
   incident,
-  onDispatchAssigned,
+  data,
+  onAction,
 }: {
   incident: MapIncident;
+  /** Kept for callers that still pass it; dispatching now lives in the bottom command panel. */
   onDispatchAssigned?: () => void;
+  data?: MapCommandData | null;
+  onAction?: (incidentId: string, action: IncidentQuickAction) => void;
 }) {
-  const canQuickDispatch = isAwaitingDispatch(incident.status, incident.assignedOfficer);
-
-  return (
-    <div className="map-popup-panel map-popup-panel--incident">
-      <div className="map-popup-panel__header">
-        <strong>{incident.category.replace('_', ' ')}</strong>
-        <span className={`map-popup-priority map-popup-priority--${incident.priority.toLowerCase()}`}>
-          {incident.priority}
-        </span>
-      </div>
-      <div className="map-popup-summary">
-        <span className="map-popup-summary__name">{incident.name}</span>
-        <span className="map-popup-summary__line">{incident.address ?? 'Unknown location'}</span>
-        <span className="map-popup-summary__line">
-          {incident.status.replace('_', ' ')}
-          {' · '}
-          {incident.assignedOfficer ?? 'Pending dispatch'}
-          {incident.nearestUnitKm != null &&
-            ` · ${incident.nearestUnitKm.toFixed(1)} km · ETA ${incident.nearestUnitEta ?? '—'}`}
-        </span>
-      </div>
-      <QuickDispatchPanel
-        incidentId={incident.id}
-        compact
-        hideContext
-        defaultExpanded={canQuickDispatch}
-        onAssigned={onDispatchAssigned}
-        showDetailsLink={false}
-      />
-      <div className="map-popup-actions map-popup-actions--compact">
-        <IncidentDetailsMenu incident={incident} triggerClassName="btn-sm" />
-        <CallActions
-          compact
-          target={{
-            name: incident.name,
-            phone: incident.clientPhone ?? undefined,
-            userId: incident.clientUserId,
-            incidentId: incident.id,
-            role: 'CLIENT',
-          }}
-        />
-      </div>
-    </div>
-  );
+  return <IncidentQuickPopup incident={incident} data={data} onAction={onAction} />;
 }

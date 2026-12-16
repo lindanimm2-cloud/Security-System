@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { HoldToActivate } from '@/components/ops/EmergencyMode';
-import { OpsCommandTile } from '@/components/ops/OpsUi';
+import { RemoteCommandTile, RemoteStateStrip, type RemotePhase } from '@/components/vehicle/RemoteCommandTile';
 import type { VehicleRemoteAction, VehicleRemoteState } from '@/lib/vehicle-remote';
 import { vehicleEmergencyMeta } from '@/lib/vehicle-emergency-status';
 import { VehicleEmergencyStatusPicker } from '@/components/vehicle/VehicleEmergencyStatusPicker';
@@ -136,16 +136,8 @@ export function VehicleRemotePad({
     [busyAction, feedback],
   );
 
-  const stateLabel = useCallback(
-    (action: VehicleRemoteAction, idle: string) => {
-      const phase = feedback[action] ?? (busyAction === action ? 'loading' : null);
-      if (phase === 'loading') return 'Working…';
-      if (phase === 'success') return 'Done';
-      if (phase === 'error') return 'Failed';
-      return idle;
-    },
-    [busyAction, feedback],
-  );
+  const phaseOf = (action: VehicleRemoteAction): RemotePhase =>
+    feedback[action] ?? (busyAction === action ? 'loading' : 'idle');
 
   const btnClass = useCallback(
     (action: VehicleRemoteAction, extra = '') => {
@@ -171,71 +163,95 @@ export function VehicleRemotePad({
 
   if (layout === 'command') {
     return (
-      <section className={`vehicle-remote vehicle-remote--command vehicle-remote--console ${ops ? 'vehicle-remote--ops' : ''}`}>
-        <div className="ops-cmd-group">
-          <p className="ops-cmd-group__label">Vehicle access</p>
-          <div className="ops-cmd-grid ops-cmd-grid--pair" role="group" aria-label="Vehicle access">
-            <OpsCommandTile
-              title="Lock all doors"
-              description="Secure vehicle"
-              stateLabel={stateLabel('lock', locked ? 'Locked' : 'Ready')}
-              tone="ok"
-              active={locked}
-              icon={<LockIcon />}
-              disabled={disabled || anyBusy || locked || isBusy('lock')}
-              onClick={() => void runCommand('lock')}
+      <section
+        className={`vehicle-remote vehicle-remote--command vehicle-remote--console rc-console ${children ? 'rc-console--media' : ''} ${ops ? 'vehicle-remote--ops' : ''}`}
+      >
+        <div className="rc-console__inner">
+        <div className="rc-console__controls">
+        <div className="rc-group">
+          <div className="rc-group__head">
+            <p className="ops-cmd-group__label">Vehicle access</p>
+            <RemoteStateStrip
+              label="Doors"
+              value={locked ? 'Locked' : 'Unlocked'}
+              tone={locked ? 'secure' : 'caution'}
+              icon={locked ? <LockIcon /> : <UnlockIcon />}
             />
-            <OpsCommandTile
-              title="Unlock all doors"
-              description="Grant access"
-              stateLabel={stateLabel('unlock', !locked ? 'Unlocked' : 'Ready')}
-              tone="warn"
-              active={!locked}
+          </div>
+          <div className="rc-grid rc-grid--2" role="group" aria-label="Vehicle access">
+            <RemoteCommandTile
+              action="Lock doors"
+              detail="Secure all doors"
+              tone="secure"
+              icon={<LockIcon />}
+              phase={phaseOf('lock')}
+              current={locked && phaseOf('lock') === 'idle'}
+              currentLabel="Doors locked"
+              disabled={disabled || (anyBusy && phaseOf('lock') === 'idle')}
+              onActivate={() => void runCommand('lock')}
+            />
+            <RemoteCommandTile
+              action="Unlock doors"
+              detail="Grant access to the cabin"
+              tone="caution"
               icon={<UnlockIcon />}
-              disabled={disabled || anyBusy || !locked || isBusy('unlock')}
-              onClick={() => void runCommand('unlock')}
+              phase={phaseOf('unlock')}
+              current={!locked && phaseOf('unlock') === 'idle'}
+              currentLabel="Doors unlocked"
+              disabled={disabled || (anyBusy && phaseOf('unlock') === 'idle')}
+              onActivate={() => void runCommand('unlock')}
             />
           </div>
         </div>
 
-        <div className="ops-cmd-group">
-          <p className="ops-cmd-group__label">Vehicle control</p>
-          <div className="ops-cmd-grid ops-cmd-grid--triple" role="group" aria-label="Vehicle control">
-            <OpsCommandTile
-              title="Disable ignition"
-              description="Prevent vehicle from starting"
-              stateLabel={stateLabel('immobilise', cut ? 'Disabled' : 'Armed')}
-              tone={cut ? 'danger' : 'muted'}
-              active={cut}
-              holdMs={1600}
+        <div className="rc-group">
+          <div className="rc-group__head">
+            <p className="ops-cmd-group__label">Vehicle control</p>
+            <RemoteStateStrip
+              label="Ignition"
+              value={cut ? 'Disabled' : 'Enabled'}
+              tone={cut ? 'danger' : 'start'}
+              icon={cut ? <CutIcon /> : <KeyIcon />}
+            />
+          </div>
+          <div className="rc-grid rc-grid--3" role="group" aria-label="Vehicle control">
+            <RemoteCommandTile
+              action="Disable ignition"
+              detail="Starter cut when parked"
+              tone="danger"
               icon={<CutIcon />}
-              disabled={disabled || anyBusy || cut || isBusy('immobilise')}
-              onClick={() => {
+              holdMs={1600}
+              phase={phaseOf('immobilise')}
+              current={cut && phaseOf('immobilise') === 'idle'}
+              currentLabel="Ignition disabled"
+              disabled={disabled || (anyBusy && phaseOf('immobilise') === 'idle')}
+              onActivate={() => {
                 setKillOpen(true);
                 setKillAck(false);
               }}
             />
-            <OpsCommandTile
-              title="Authorise start"
-              description="Release immobiliser"
-              stateLabel={stateLabel('release', cut ? 'Ready' : 'Live')}
-              tone="info"
-              active={!cut}
-              holdMs={1400}
+            <RemoteCommandTile
+              action="Authorise start"
+              detail="Release immobiliser"
+              tone="start"
               icon={<KeyIcon />}
-              disabled={disabled || anyBusy || !cut || isBusy('release')}
-              onClick={() => void runCommand('release')}
+              holdMs={1400}
+              phase={phaseOf('release')}
+              current={!cut && phaseOf('release') === 'idle'}
+              currentLabel="Start authorised"
+              disabled={disabled || (anyBusy && phaseOf('release') === 'idle')}
+              onActivate={() => void runCommand('release')}
             />
-            <OpsCommandTile
-              title="Horn / lights"
-              description="Pulse horn and hazards"
-              stateLabel={stateLabel('horn', state.hornActive ? 'Active' : 'Ready')}
-              tone="muted"
-              active={Boolean(state.hornActive)}
-              holdMs={1200}
+            <RemoteCommandTile
+              action="Horn & lights"
+              detail={state.hornActive ? 'Pulsing now' : 'Pulse horn and hazards'}
+              tone="neutral"
               icon={<HornIcon />}
-              disabled={disabled || anyBusy || isBusy('horn')}
-              onClick={() => void runCommand('horn')}
+              holdMs={1200}
+              pulse={Boolean(state.hornActive)}
+              phase={phaseOf('horn')}
+              disabled={disabled || (anyBusy && phaseOf('horn') === 'idle')}
+              onActivate={() => void runCommand('horn')}
             />
           </div>
         </div>
@@ -363,8 +379,10 @@ export function VehicleRemotePad({
               document.body,
             )
           : null}
+        </div>
 
-        {children}
+        {children ? <div className="rc-console__media">{children}</div> : null}
+        </div>
       </section>
     );
   }

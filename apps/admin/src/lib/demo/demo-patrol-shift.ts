@@ -115,7 +115,7 @@ export const demoOfficerPatrolShift: OfficerPatrolShift = {
     {
       id: 'stop-5',
       siteName: 'Ridge Clinic',
-      address: '8 Ridge Rd, Berea',
+      address: 'Demo Residence · near Musgrave Centre, Berea',
       zone: 'Zone A',
       required: true,
       instruction: 'Ambulance bay and staff entrance.',

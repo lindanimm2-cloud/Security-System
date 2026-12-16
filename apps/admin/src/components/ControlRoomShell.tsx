@@ -21,6 +21,9 @@ import type { OpsIncident } from '@/lib/ops-incident';
 
 const PROPERTY_KEY = '4ds-ops-property';
 
+/** Dispatched by pages without the top nav (live map) to open the mobile side rail. */
+export const OPS_OPEN_NAV_EVENT = '4ds-ops-open-nav';
+
 type Dashboard = {
   stats?: {
     activeIncidents?: number;
@@ -285,22 +288,36 @@ export function ControlRoomShell({
   );
 
   const groups = useMemo(() => opsRailForRole(session.user.role), [session.user.role]);
+  /** Live map is full-bleed: no top nav (its floating controls cover bell / theme / menu). */
+  const liveMap = pathname === '/control-room/map' || pathname.startsWith('/control-room/map/');
+
+  useEffect(() => {
+    // Floating map controls (no top nav there) ask the shell to open the mobile rail.
+    function onOpenNav() {
+      setNavOpen(true);
+      setExpanded(false);
+    }
+    window.addEventListener(OPS_OPEN_NAV_EVENT, onOpenNav);
+    return () => window.removeEventListener(OPS_OPEN_NAV_EVENT, onOpenNav);
+  }, []);
   const railExpanded = expanded || navOpen;
 
   return (
     <OpsDeskProvider value={desk}>
       {handoff.overlay}
-      <div className={`ops-console ${navOpen ? 'ops-console--nav' : ''}`}>
+      <div className={`ops-console ${navOpen ? 'ops-console--nav' : ''} ${liveMap ? 'ops-console--live-map' : ''}`}>
         <h1 className="ops-sr">{title}</h1>
-        <OpsTopBar
-          session={session}
-          onLogout={logout}
-          onOpenNav={() => {
-            setNavOpen(true);
-            setExpanded(false);
-          }}
-          networkOnline={networkOnline}
-        />
+        {liveMap ? null : (
+          <OpsTopBar
+            session={session}
+            onLogout={logout}
+            onOpenNav={() => {
+              setNavOpen(true);
+              setExpanded(false);
+            }}
+            networkOnline={networkOnline}
+          />
+        )}
         <div className="ops-body">
           {navOpen ? (
             <button type="button" className="ops-scrim" aria-label="Close menu" onClick={closeMobileNav} />

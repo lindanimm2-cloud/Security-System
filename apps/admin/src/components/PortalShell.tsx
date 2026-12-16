@@ -22,6 +22,13 @@ import { ShellRouteActions } from './nav/ShellRouteActions';
 import { PortalAmbientProvider, usePortalAmbient } from './portal/PortalAmbientProvider';
 import { PortalHomeStatusLight } from './portal/PortalHomeStatusLight';
 import { PortalOpsRail } from './portal/PortalOpsRail';
+import { PortalSosLauncher } from './portal/PortalSosLauncher';
+import { PortalSosProvider } from './portal/PortalSosContext';
+
+/** Pages reached from the More tab (no tab of their own). */
+function isMoreRoute(pathname: string) {
+  return /^\/portal\/(?:more|updates|settings|profile|subscription|billing|security|personal|requests|documents|messages|communications|family|safe-zones|location|vehicles|theft|medical|contacts|evidence|bot|assistant|ai|chat|protect|emergency)(?:\/|$)/.test(pathname);
+}
 
 export function PortalShell({
   session,
@@ -32,7 +39,9 @@ export function PortalShell({
 }) {
   return (
     <PortalAmbientProvider>
-      <PortalShellInner session={session}>{children}</PortalShellInner>
+      <PortalSosProvider>
+        <PortalShellInner session={session}>{children}</PortalShellInner>
+      </PortalSosProvider>
     </PortalAmbientProvider>
   );
 }
@@ -60,6 +69,8 @@ function PortalShellInner({
     pathname === '/portal/live' ||
     pathname === '/portal/protect' ||
     pathname === '/portal/emergency';
+  // Raised SOS in the centre of the phone tab bar (client emergency access).
+  const showSosDock = !accessLoading && Boolean(access?.emergency);
   const showSilentFab =
     !hasPanicConsole && /^\/portal\/security(?:\/|$)/.test(pathname);
 
@@ -72,6 +83,25 @@ function PortalShellInner({
     }));
   }, [access, accessLoading, tierCode, jobOnly]);
 
+  // Unread count for the Alerts tab badge (refreshes when notifications change).
+  const [unreadAlerts, setUnreadAlerts] = useState(0);
+  useEffect(() => {
+    let alive = true;
+    const load = () =>
+      clientApi
+        .get<{ data?: { notifications?: { isRead?: boolean }[] } }>('/client/notifications')
+        .then((r) => {
+          if (alive) setUnreadAlerts((r?.data?.notifications ?? []).filter((n) => !n.isRead).length);
+        })
+        .catch(() => undefined);
+    void load();
+    window.addEventListener('4ds-notifications-changed', load);
+    return () => {
+      alive = false;
+      window.removeEventListener('4ds-notifications-changed', load);
+    };
+  }, []);
+
   const mobileNavItems = useMemo(
     () =>
       portalMobileNav(access, accessLoading, { jobOnly }).map((item) => ({
@@ -79,8 +109,11 @@ function PortalShellInner({
         label: item.mobileLabel,
         icon: item.icon,
         exact: item.exact,
+        badge: item.href === '/portal/updates' && unreadAlerts > 0 ? (unreadAlerts > 9 ? '9+' : unreadAlerts) : undefined,
+        // More hosts Settings, profile and every secondary page — keep it lit there.
+        active: item.href === '/portal/more' ? isMoreRoute(pathname) : undefined,
       })),
-    [access, accessLoading, jobOnly],
+    [access, accessLoading, jobOnly, unreadAlerts, pathname],
   );
 
   useEffect(() => {
@@ -250,7 +283,11 @@ function PortalShellInner({
             {!showSilentFab ? null : <MiniCallSafetyBar variant="docked" />}
           </div>
         )}
-        <MobileBottomNav items={mobileNavItems} ariaLabel="Client Portal" />
+        <MobileBottomNav
+          items={mobileNavItems}
+          ariaLabel="Client Portal"
+          center={showSosDock ? <PortalSosLauncher variant="dock" useRegistered /> : undefined}
+        />
       </div>
     </>
   );

@@ -1,4 +1,5 @@
 /** Seed data: mixed demo sites, clients, CCTV, and vehicles for control room + portal. */
+import { PROPERTY_PLACES } from '@/lib/nexus-demo/places';
 
 export type DemoClientRecord = {
   id: string;
@@ -304,7 +305,7 @@ export const demoSurveillanceSites: DemoSurveillanceSite[] = [
   {
     id: 'demo-prop-1',
     name: 'Home — Umhlanga',
-    address: '12 Lagoon Dr, Umhlanga',
+    address: 'Client Home (demo) · near Gateway Mall',
     propertyType: 'HOUSE',
     alarmStatus: 'ARMED',
     alarmLinked: true,
@@ -509,7 +510,7 @@ export const demoSurveillanceSites: DemoSurveillanceSite[] = [
   {
     id: 'demo-prop-3',
     name: 'Warehouse — Prospecton',
-    address: '44 Industrial Rd, Prospecton',
+    address: 'Demo Warehouse · Prospecton industrial area',
     propertyType: 'WAREHOUSE',
     alarmStatus: 'ARMED',
     alarmLinked: true,
@@ -909,7 +910,7 @@ export const demoSurveillanceSites: DemoSurveillanceSite[] = [
   {
     id: 'demo-prop-7',
     name: 'Guest house — Morningside',
-    address: '19 Ridge Rd, Morningside',
+    address: 'Demo Residence · near Mitchell Park, Morningside',
     propertyType: 'HOSPITALITY',
     alarmStatus: 'DISARMED',
     alarmLinked: true,
@@ -1266,14 +1267,16 @@ export function demoMapProperties() {
     else if (siteKind === 'WAREHOUSE' || siteKind === 'MALL' || siteKind === 'ESTATE') propertyType = 'GUARDED_ESTATE';
     else if (siteKind === 'HOUSE' || siteKind === 'APARTMENT' || siteKind === 'FLAT') propertyType = 'REGISTERED_HOME';
     else if (alarm === 'ALARM_OK' || alarm === 'ALARM_STAY') propertyType = 'REGISTERED_HOME';
+    const place = PROPERTY_PLACES[s.id];
+    const live = demoProperties.find((p) => p.id === s.id);
     return {
       id: s.id,
-      lat: s.lat,
-      lng: s.lng,
+      lat: place?.lat ?? s.lat,
+      lng: place?.lng ?? s.lng,
       propertyType,
       name: s.name,
-      address: s.address,
-      alarmStatus: s.alarmStatus,
+      address: place?.alias ?? s.address,
+      alarmStatus: live?.alarmStatus ?? s.alarmStatus,
       owner: s.owner.name,
     };
   });
