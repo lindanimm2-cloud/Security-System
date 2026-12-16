@@ -11,6 +11,8 @@ import type { MapClient, MapFleetVehicle, MapIncident, MapOfficer, MapProperty, 
 import { customerHref } from '@/lib/control-room-routes';
 import { SubscriptionBadge } from '@/components/control-room/SubscriptionBadge';
 import { fleetTeamLabel } from '@/lib/fleet-teams';
+import { TelemetryGrid } from './TelemetryGrid';
+import { motionStatusFromSpeed } from '@/lib/demo-telemetry';
 
 function formatTime(iso: string | null | undefined) {
   if (!iso) return '—';
@@ -156,23 +158,23 @@ export function OfficerPopup({ officer }: { officer: MapOfficer }) {
 }
 
 export function FleetVehiclePopup({ vehicle }: { vehicle: MapFleetVehicle }) {
+  const motion = motionStatusFromSpeed(vehicle.speed, vehicle.trackerStatus);
   return (
-    <div className="map-popup-panel map-popup-panel--fleet">
+    <div className="map-popup-panel map-popup-panel--fleet map-popup-panel--glass">
       <div className="map-popup-panel__header">
         <strong>{vehicle.callSign}</strong>
-        <span className="map-popup-tag map-popup-tag--fleet">{fleetTeamLabel(vehicle.vehicleType, vehicle.teamName)}</span>
+        <span className={`map-popup-motion map-popup-motion--${motion}`}>
+          {motion === 'moving' ? 'Moving' : motion === 'idling' ? 'Idling' : motion}
+        </span>
       </div>
+      <p className="map-popup-summary__line">
+        {vehicle.speed} km/h · {vehicle.address || `${vehicle.make} ${vehicle.model}`}
+      </p>
+      <span className="map-popup-tag map-popup-tag--fleet">{fleetTeamLabel(vehicle.vehicleType, vehicle.teamName)}</span>
+      <TelemetryGrid assetId={vehicle.id} speed={vehicle.speed} telemetry={vehicle.telemetry} compact />
       <dl className="map-popup-dl">
         <dt>Registration</dt>
         <dd>{vehicle.registration}</dd>
-        <dt>Vehicle</dt>
-        <dd>{vehicle.make} {vehicle.model}{vehicle.color ? ` · ${vehicle.color}` : ''}</dd>
-        <dt>Status</dt>
-        <dd>{vehicle.status.replace('_', ' ')}</dd>
-        <dt>Tracker</dt>
-        <dd>{vehicle.trackerStatus}</dd>
-        <dt>Speed</dt>
-        <dd>{vehicle.speed} km/h</dd>
         <dt>Crew ({vehicle.crewCount})</dt>
         <dd>
           {vehicle.crew.length === 0 ? (
@@ -211,26 +213,35 @@ export function VehiclePopup({
       (vehicle.theftRecovery || vehicle.vehicleType === 'STOLEN' ? 'STOLEN' : null),
   };
 
+  const motion = motionStatusFromSpeed(
+    vehicle.speed,
+    vehicle.trackerStatus,
+    Boolean(vehicle.theftRecovery || vehicle.vehicleType === 'STOLEN'),
+  );
+
   return (
-    <div className={`map-popup-panel ${onRemote ? 'map-popup-panel--vehicle' : ''}`.trim()}>
+    <div className={`map-popup-panel map-popup-panel--glass ${onRemote ? 'map-popup-panel--vehicle' : ''}`.trim()}>
       <div className="map-popup-panel__header">
-        <strong>{vehicle.registration}</strong>
-        <span className="map-popup-tag map-popup-tag--vehicle">{vehicle.vehicleType.replace('_', ' ')}</span>
+        <strong>{modelLabel}</strong>
+        <span className={`map-popup-motion map-popup-motion--${motion}`}>
+          {motion === 'moving' ? 'Moving' : motion === 'alert' ? 'Alert' : motion}
+        </span>
       </div>
       <div className="map-popup-vehicle-meta" aria-label="Vehicle summary">
-        <span>{modelLabel}</span>
+        <span>{vehicle.registration}</span>
         <span>{vehicle.color || '—'}</span>
         <span>{vehicle.speed} km/h</span>
         <span>{vehicle.trackerStatus}</span>
       </div>
       <p className="map-popup-vehicle-sub">
-        {vehicle.owner}
+        {vehicle.address || vehicle.owner}
         {vehicle.updatedAt ? ` · ${formatTime(vehicle.updatedAt)}` : ''}
         {' · '}
         {vehicle.doorsLocked === false ? 'Unlocked' : 'Locked'}
         {' · '}
         {vehicle.immobiliserOn ? 'Immobiliser on' : 'Ignition live'}
       </p>
+      <TelemetryGrid assetId={vehicle.id} speed={vehicle.speed} telemetry={vehicle.telemetry} compact />
       {onRemote ? (
         <VehicleRemotePad
           variant="ops"

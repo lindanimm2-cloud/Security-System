@@ -82,7 +82,7 @@ function IncidentsContent() {
   const selected = filtered.find((i) => i.id === openId) ?? incidents.find((i) => i.id === openId) ?? null;
 
   return (
-    <div className="page-content">
+    <div className="page-content tracker-dark-cards">
       <div className="page-header">
         <div>
           <h1>Response history</h1>

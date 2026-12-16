@@ -97,6 +97,17 @@ export type MapOfficer = {
   crewMates?: VehicleCrewMember[];
 };
 
+/** Optional demo / device telematics attached to map assets. */
+export type MapTelemetry = {
+  fuelPct?: number | null;
+  odoKm?: number | null;
+  engineHours?: number | null;
+  voltage?: number | null;
+  satellites?: number | null;
+  headingDeg?: number | null;
+  altitudeM?: number | null;
+};
+
 export type MapFleetVehicle = {
   id: string;
   lat: number;
@@ -115,6 +126,8 @@ export type MapFleetVehicle = {
   crewCount: number;
   isCompanyFleet: true;
   updatedAt: string | null;
+  address?: string | null;
+  telemetry?: MapTelemetry | null;
 };
 
 export type MapVehicle = {
@@ -134,6 +147,8 @@ export type MapVehicle = {
   immobiliserOn?: boolean;
   theftRecovery?: boolean;
   emergencyStatus?: string | null;
+  address?: string | null;
+  telemetry?: MapTelemetry | null;
 };
 
 export type MapProperty = {

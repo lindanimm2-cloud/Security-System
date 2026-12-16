@@ -22,7 +22,9 @@ export const PORTAL_NAV: PortalNavSection[] = [
     title: 'Overview',
     icon: 'overview',
     items: [
+      { href: '/portal/live', label: 'Live map', icon: 'live-map' },
       { href: '/portal', label: 'Dashboard', icon: 'dashboard', exact: true },
+      { href: '/portal/bot', label: '4DS Assistant', icon: 'chat' },
       { href: '/portal/chat', label: 'Control Room Chat', icon: 'dispatch-chat' },
     ],
   },
@@ -171,11 +173,11 @@ const PORTAL_MOBILE_PREFERRED: Array<{
   exact?: boolean;
   requiresAccess?: keyof AccessMap;
 }> = [
-  { href: '/portal', mobileLabel: 'Home', icon: 'home', exact: true },
-  { href: '/portal/protect', mobileLabel: 'Protect', icon: 'emergency', requiresAccess: 'emergency' },
-  { href: '/portal/family', mobileLabel: 'Family', icon: 'family', requiresAccess: 'family' },
-  { href: '/portal/home', mobileLabel: 'Security', icon: 'safe-zones', requiresAccess: 'home' },
-  { href: '/portal/settings', mobileLabel: 'Account', icon: 'account' },
+  { href: '/portal/live', mobileLabel: 'Live', icon: 'live-map' },
+  { href: '/portal/home', mobileLabel: 'Cameras', icon: 'surveillance', requiresAccess: 'home' },
+  { href: '/portal/incidents', mobileLabel: 'History', icon: 'history', requiresAccess: 'emergency' },
+  { href: '/portal/updates', mobileLabel: 'Alerts', icon: 'updates' },
+  { href: '/portal/settings', mobileLabel: 'More', icon: 'account' },
 ];
 
 const JOB_ONLY_MOBILE: Array<{
@@ -263,12 +265,17 @@ export function portalRailDock(
   }
 
   return [
-    byHref('/portal') && {
-      id: 'dashboard',
-      href: '/portal',
-      label: 'Dashboard',
-      icon: 'dashboard' as NavIconName,
-      exact: true,
+    byHref('/portal/live') && {
+      id: 'live',
+      href: '/portal/live',
+      label: 'Live',
+      icon: 'live-map' as NavIconName,
+    },
+    byHref('/portal/bot') && {
+      id: 'bot',
+      href: '/portal/bot',
+      label: 'Assistant',
+      icon: 'chat' as NavIconName,
     },
     byHref('/portal/protect') && {
       id: 'protect',
@@ -276,29 +283,18 @@ export function portalRailDock(
       label: 'Protect',
       icon: 'emergency' as NavIconName,
     },
-    byHref('/portal/chat') && {
-      id: 'chat',
-      href: '/portal/chat',
-      label: 'Chat',
-      icon: 'dispatch-chat' as NavIconName,
-    },
     byHref('/portal/home') && {
       id: 'home',
       href: '/portal/home',
-      label: 'Home',
-      icon: 'home' as NavIconName,
+      label: 'Cameras',
+      icon: 'surveillance' as NavIconName,
     },
-    byHref('/portal/family') && {
-      id: 'family',
-      href: '/portal/family',
-      label: 'Family',
-      icon: 'family' as NavIconName,
-    },
-    byHref('/portal/vehicles') && {
-      id: 'vehicle',
-      href: '/portal/vehicles',
-      label: 'Vehicles',
-      icon: 'vehicle' as NavIconName,
+    byHref('/portal') && {
+      id: 'dashboard',
+      href: '/portal',
+      label: 'Dashboard',
+      icon: 'dashboard' as NavIconName,
+      exact: true,
     },
   ]
     .filter(Boolean)

@@ -493,7 +493,7 @@ export default function CommandCentreMap({
         zoomControl={false}
         className="command-map leaflet-map"
       >
-        <MapBasemap />
+        <MapBasemap light />
 
         <ZoomControl position="topright" />
         <ScaleControl position="bottomleft" imperial={false} />

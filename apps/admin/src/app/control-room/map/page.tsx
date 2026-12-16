@@ -65,6 +65,11 @@ import { setActiveIncidentId } from '@/lib/dispatch-context';
 import { maskMapDataForScreenshot } from '@/lib/map-screenshot';
 import { DispatchMenuButton } from '@/components/control-room/DispatchMenuButton';
 import { IncidentDetailsMenu } from '@/components/control-room/IncidentDetailsMenu';
+import {
+  CommandAssetsPanel,
+  type CommandAssetSelection,
+} from '@/components/maps/CommandAssetsPanel';
+import { demoTelemetryFor } from '@/lib/demo-telemetry';
 import { CONTROL_ROOM_LINE } from '@/lib/control-room-line';
 import { CONTROL_ROOM_ROUTES } from '@/lib/control-room-routes';
 import { getSocketUrl } from '@/lib/socket';
@@ -124,14 +129,60 @@ function MapContent() {
   const replayRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
   useEffect(() => {
-    if (data?.data) setRawMapData(data.data);
+    if (!data?.data) return;
+    const next = data.data;
+    setRawMapData({
+      ...next,
+      vehicles: next.vehicles.map((v) => {
+        const t = demoTelemetryFor(v.id, v.speed);
+        return {
+          ...v,
+          telemetry: v.telemetry ?? {
+            fuelPct: t.fuelPct,
+            odoKm: t.odoKm,
+            engineHours: t.engineHours,
+            voltage: t.voltage,
+            satellites: t.satellites,
+            headingDeg: t.headingDeg,
+            altitudeM: t.altitudeM,
+          },
+        };
+      }),
+      fleet: (next.fleet ?? []).map((v) => {
+        const t = demoTelemetryFor(v.id, v.speed);
+        return {
+          ...v,
+          telemetry: v.telemetry ?? {
+            fuelPct: t.fuelPct,
+            odoKm: t.odoKm,
+            engineHours: t.engineHours,
+            voltage: t.voltage,
+            satellites: t.satellites,
+            headingDeg: t.headingDeg,
+            altitudeM: t.altitudeM,
+          },
+        };
+      }),
+    });
   }, [data]);
+
+  const [selectedAsset, setSelectedAsset] = useState<CommandAssetSelection | null>(null);
+  const [incidentsOpen, setIncidentsOpen] = useState(false);
 
   const selectIncident = useCallback((incident: MapIncident) => {
     setSelectedIncidentId(incident.id);
     setFollowIncidentId(incident.id);
+    setSelectedAsset(null);
     setFlyTo({ lat: incident.lat, lng: incident.lng, zoom: 16 });
     setActiveIncidentId(incident.id);
+    setIncidentsOpen(false);
+  }, []);
+
+  const selectAsset = useCallback((asset: CommandAssetSelection) => {
+    setSelectedAsset(asset);
+    setSelectedIncidentId(null);
+    setFollowIncidentId(null);
+    setFlyTo({ lat: asset.lat, lng: asset.lng, zoom: 16 });
   }, []);
 
   useEffect(() => {
@@ -319,6 +370,7 @@ function MapContent() {
   function returnToOverview() {
     setSelectedIncidentId(null);
     setFollowIncidentId(null);
+    setSelectedAsset(null);
     setTheftRecoveryMode(false);
     setTheftFocusId(null);
     setFlyTo(null);
@@ -435,184 +487,31 @@ function MapContent() {
   const layersOn = layerItems.filter((i) => i.active).length;
 
   return (
-    <div className={`command-centre ${fullscreen ? 'command-centre--fullscreen' : ''}`}>
-      <div className="command-centre__toolbar">
-        <div className="command-centre__toolbar-left">
-          <input
-            type="search"
-            className="command-search"
-            placeholder="Search map…"
-            aria-label="Search clients, officers, vehicles, incidents"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-          />
-          <div className="command-filters command-filters--desktop">
-            {layerItems.map((item) => (
-              <button
-                key={item.id}
-                type="button"
-                className={`command-filter ${item.active ? 'command-filter--on' : ''}`}
-                onClick={item.onClick}
-              >
-                {item.label}
-              </button>
-            ))}
-          </div>
-          <div className="command-filters-mobile">
-            <OpsMenuDropdown
-              label="Layers"
-              summary={`${layersOn}/${layerItems.length}`}
-              items={layerItems}
-            />
-          </div>
-        </div>
-        <div className="command-centre__toolbar-right">
-          <DispatchLineButton phone={CONTROL_ROOM_LINE.phone} name={CONTROL_ROOM_LINE.name} />
-          <div className="command-actions--desktop">
-            <button
-              type="button"
-              className={`command-btn ${theftRecoveryMode ? 'command-btn--active' : ''}`}
-              onClick={() => setTheftRecoveryMode((v) => !v)}
-            >
-              Theft Recovery
-            </button>
-            <button
-              type="button"
-              className={`command-btn ${replayActive ? 'command-btn--active' : ''}`}
-              onClick={() => setReplayActive((v) => !v)}
-            >
-              Replay Trail
-            </button>
-            <button type="button" className="command-btn" onClick={returnToOverview}>
-              Return to Overview
-            </button>
-            <button type="button" className="command-btn" onClick={toggleFullscreen}>
-              {fullscreen ? 'Exit Fullscreen' : 'Fullscreen'}
-            </button>
-            <button type="button" className="btn-ghost" onClick={() => void reload({ silent: true })}>
-              Refresh
-            </button>
-          </div>
-          <div className="command-actions-mobile">
-            <OpsMenuDropdown label="Actions" align="right" items={actionItems} />
-          </div>
-          <span className={`badge ${liveConnected ? 'badge--live' : ''}`}>
-            {liveConnected ? 'LIVE' : 'Connecting'}
-          </span>
-        </div>
-      </div>
-
-      <div className="command-centre__body">
-        <aside className="command-sidebar">
-          <div className="command-sidebar__header">
-            <h2>Active Incidents</h2>
-            <Link href={CONTROL_ROOM_ROUTES.incidents} className="link-sm">View all</Link>
-          </div>
-
-          {searchMatches && search.trim() && (
-            <div className="command-search-results">
-              {searchMatches.clients.length > 0 && (
-                <p>{searchMatches.clients.length} client match(es)</p>
-              )}
-              {searchMatches.officers.length > 0 && (
-                <p>{searchMatches.officers.length} officer match(es)</p>
-              )}
-              {searchMatches.vehicles.length > 0 && (
-                <p>{searchMatches.vehicles.length} vehicle match(es)</p>
-              )}
-            </div>
-          )}
-
-          <ul className="command-incident-list">
-            {filteredIncidents.length === 0 && (
-              <li className="command-incident-empty">No active incidents</li>
-            )}
-            {filteredIncidents.map((incident) => (
-              <li
-                key={incident.id}
-                className={`command-incident-item ${
-                  selectedIncidentId === incident.id ? 'command-incident-item--selected' : ''
-                }`}
-              >
-                <button
-                  type="button"
-                  className="command-incident-item__body"
-                  onClick={() => selectIncident(incident)}
-                >
-                  <div className="command-incident-item__row">
-                    <span className={`incident-type incident-type--${(incident.priority ?? 'medium').toLowerCase()}`}>
-                      {(incident.category ?? incident.type ?? 'ALERT').replaceAll('_', ' ')}
-                    </span>
-                    <span className="command-incident-status">{(incident.status ?? '').replaceAll('_', ' ')}</span>
-                  </div>
-                  <strong className="command-incident-item__name">{incident.name}</strong>
-                  <span className="command-incident-item__meta text-muted">
-                    {incident.address ?? 'Unknown'}
-                    {incident.nearestUnitKm != null && ` · ${incident.nearestUnitKm.toFixed(1)} km`}
-                  </span>
-                </button>
-                <div className="command-incident-item__actions">
-                  <DispatchMenuButton
-                    incidentId={incident.id}
-                    onAssigned={() => void reload({ silent: true })}
-                  />
-                  <IncidentDetailsMenu
-                    incident={incident}
-                    onFocusMap={() => selectIncident(incident)}
-                  />
-                  <CallActions
-                    compact
-                    target={{
-                      name: incident.name,
-                      phone: incident.clientPhone ?? undefined,
-                      userId: incident.clientUserId,
-                      incidentId: incident.id,
-                      role: 'CLIENT',
-                    }}
-                  />
-                </div>
-              </li>
-            ))}
-          </ul>
-
-          <div className="command-sidebar__legend">
-            <h3>Map Legend</h3>
-            <div className="command-legend-grid">
-              <span className="legend-chip legend-chip--panic">
-                <span className="legend-chip__icon" aria-hidden>
-                  !
-                </span>
-                Panic
-              </span>
-              <span className="legend-chip legend-chip--theft">
-                <span className="legend-chip__icon legend-chip__icon--car" aria-hidden />
-                Theft Recovery
-              </span>
-              <span className="legend-chip legend-chip--officer">
-                <span className="legend-chip__icon legend-chip__icon--shield" aria-hidden />
-                Officers
-              </span>
-              <span className="legend-chip legend-chip--fleet">
-                <span className="legend-chip__icon legend-chip__icon--car" aria-hidden />
-                Fleet
-              </span>
-              <span className="legend-chip legend-chip--client">
-                <span className="legend-chip__icon legend-chip__icon--person" aria-hidden />
-                Clients
-              </span>
-              <span className="legend-chip legend-chip--vehicle">
-                <span className="legend-chip__icon legend-chip__icon--car" aria-hidden />
-                Client vehicles
-              </span>
-              <span className="legend-chip legend-chip--property">
-                <span className="legend-chip__icon legend-chip__icon--house" aria-hidden />
-                Properties
-              </span>
-            </div>
-          </div>
-        </aside>
-
+    <div className={`command-centre command-centre--tracker ${fullscreen ? 'command-centre--fullscreen' : ''}`}>
+      <div className="command-centre__body command-centre__body--tracker">
         <div className="command-map-wrap" ref={mapWrapRef}>
+          <div className="command-centre__float-bar" aria-label="Map controls">
+            <div className="command-centre__float-pills">
+              <span className={`badge ${liveConnected ? 'badge--live' : ''}`}>
+                {liveConnected ? 'LIVE' : 'Connecting'}
+              </span>
+              <OpsMenuDropdown
+                label="Layers"
+                summary={`${layersOn}/${layerItems.length}`}
+                items={layerItems}
+              />
+              <OpsMenuDropdown label="Actions" align="right" items={actionItems} />
+              <button
+                type="button"
+                className={`command-pill ${incidentsOpen ? 'command-pill--on' : ''}`}
+                onClick={() => setIncidentsOpen((v) => !v)}
+              >
+                Incidents · {filteredIncidents.length}
+              </button>
+              <DispatchLineButton phone={CONTROL_ROOM_LINE.phone} name={CONTROL_ROOM_LINE.name} />
+            </div>
+          </div>
+
           <CommandCentreMap
             data={mapData}
             visibility={visibility}
@@ -629,14 +528,94 @@ function MapContent() {
             onDispatchAssigned={() => void reload({ silent: true })}
             onVehicleRemote={(vehicleId, action) => sendVehicleRemote(vehicleId, action)}
           />
-        </div>
-      </div>
 
-      <p className="command-centre__hint text-muted">
-        Durban metro operations view · Control room live map ·
-        {' '}
-        <Link href={CONTROL_ROOM_ROUTES.analytics} className="interactive-text">Analytics</Link>
-      </p>
+          {incidentsOpen && (
+            <div className="command-incident-drawer">
+              <div className="command-incident-drawer__header">
+                <h2>Active incidents</h2>
+                <div className="command-incident-drawer__actions">
+                  <Link href={CONTROL_ROOM_ROUTES.incidents} className="link-sm">View all</Link>
+                  <button type="button" className="btn-ghost" onClick={() => setIncidentsOpen(false)}>
+                    Close
+                  </button>
+                </div>
+              </div>
+              {searchMatches && search.trim() && (
+                <div className="command-search-results">
+                  {searchMatches.clients.length > 0 && (
+                    <p>{searchMatches.clients.length} client match(es)</p>
+                  )}
+                  {searchMatches.officers.length > 0 && (
+                    <p>{searchMatches.officers.length} officer match(es)</p>
+                  )}
+                  {searchMatches.vehicles.length > 0 && (
+                    <p>{searchMatches.vehicles.length} vehicle match(es)</p>
+                  )}
+                </div>
+              )}
+              <ul className="command-incident-list">
+                {filteredIncidents.length === 0 && (
+                  <li className="command-incident-empty">No active incidents</li>
+                )}
+                {filteredIncidents.map((incident) => (
+                  <li
+                    key={incident.id}
+                    className={`command-incident-item ${
+                      selectedIncidentId === incident.id ? 'command-incident-item--selected' : ''
+                    }`}
+                  >
+                    <button
+                      type="button"
+                      className="command-incident-item__body"
+                      onClick={() => selectIncident(incident)}
+                    >
+                      <div className="command-incident-item__row">
+                        <span className={`incident-type incident-type--${(incident.priority ?? 'medium').toLowerCase()}`}>
+                          {(incident.category ?? incident.type ?? 'ALERT').replaceAll('_', ' ')}
+                        </span>
+                        <span className="command-incident-status">{(incident.status ?? '').replaceAll('_', ' ')}</span>
+                      </div>
+                      <strong className="command-incident-item__name">{incident.name}</strong>
+                      <span className="command-incident-item__meta text-muted">
+                        {incident.address ?? 'Unknown'}
+                        {incident.nearestUnitKm != null && ` · ${incident.nearestUnitKm.toFixed(1)} km`}
+                      </span>
+                    </button>
+                    <div className="command-incident-item__actions">
+                      <DispatchMenuButton
+                        incidentId={incident.id}
+                        onAssigned={() => void reload({ silent: true })}
+                      />
+                      <IncidentDetailsMenu
+                        incident={incident}
+                        onFocusMap={() => selectIncident(incident)}
+                      />
+                      <CallActions
+                        compact
+                        target={{
+                          name: incident.name,
+                          phone: incident.clientPhone ?? undefined,
+                          userId: incident.clientUserId,
+                          incidentId: incident.id,
+                          role: 'CLIENT',
+                        }}
+                      />
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+        </div>
+
+        <CommandAssetsPanel
+          data={mapData}
+          selected={selectedAsset}
+          onSelect={selectAsset}
+          query={search}
+          onQueryChange={setSearch}
+        />
+      </div>
     </div>
   );
 }

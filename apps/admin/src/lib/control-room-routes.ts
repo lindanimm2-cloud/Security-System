@@ -16,6 +16,7 @@ export const CONTROL_ROOM_ROUTES = {
   surveillance: '/control-room/surveillance',
   cctvSystems: '/control-room/cctv-systems',
   emap: '/control-room/emap',
+  mesh: '/control-room/mesh',
   alarmSystems: '/control-room/alarm-systems',
   alertHistory: '/control-room/alert-history',
   settings: '/control-room/settings',

@@ -101,6 +101,13 @@ export default function ClientPortalPage() {
 function OverviewDashboard() {
   const router = useRouter();
   const calls = useCallsOptional();
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('dashboard') === '1') return;
+    if (params.get('stay') === '1') return;
+    router.replace('/portal/live');
+  }, [router]);
   const [panicLoading, setPanicLoading] = useState(false);
   const [silentLoading, setSilentLoading] = useState(false);
   const [medicalLoading, setMedicalLoading] = useState(false);

@@ -124,6 +124,7 @@ function HomeContent() {
   const primaryVehicle = vehiclesPayload?.data?.[0];
 
   return (
+    <div className="tracker-dark-cards">
     <FeatureHub
       title="Home Security"
       subtitle="Property monitoring, alarms, CCTV, and smart device integration."
@@ -380,5 +381,6 @@ function HomeContent() {
         </>
       )}
     </FeatureHub>
+    </div>
   );
 }

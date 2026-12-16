@@ -927,3 +927,37 @@ html[data-theme='light'] .ops-stage .settings-desk .settings-nav-item--active {
   color: #ffffff !important;
   box-shadow: none !important;
 }
+
+/* Portal Live — dark glass bottom nav (beats neu soft chrome) */
+html[data-theme='light'] .shell--portal-live .mobile-bottom-nav__pill,
+.shell--portal-live .mobile-bottom-nav__pill {
+  background: rgba(18, 18, 20, 0.92) !important;
+  border: 1px solid rgba(255, 255, 255, 0.1) !important;
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.35) !important;
+  color: #f4f4f5 !important;
+}
+
+html[data-theme='light'] .shell--portal-live .mobile-bottom-nav__item,
+.shell--portal-live .mobile-bottom-nav__item {
+  color: #a1a1aa !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+
+html[data-theme='light'] .shell--portal-live .mobile-bottom-nav__item--active,
+html[data-theme='light'] .shell--portal-live .mobile-bottom-nav__item--active:not(.login-submit),
+.shell--portal-live .mobile-bottom-nav__item--active {
+  background: rgba(255, 255, 255, 0.12) !important;
+  color: #ffffff !important;
+  box-shadow: none !important;
+  border-radius: 14px !important;
+}
+
+html[data-theme='light'] .shell.shell--portal.shell--portal-live .mobile-bottom-nav .mobile-bottom-nav__item.mobile-bottom-nav__item--active,
+html[data-theme='light'] .shell.shell--portal.shell--portal-live .mobile-bottom-nav .mobile-bottom-nav__item.mobile-bottom-nav__item--active:not(.login-submit) {
+  background: rgba(255, 255, 255, 0.12) !important;
+  color: #ffffff !important;
+  box-shadow: none !important;
+  border-radius: 14px !important;
+  border: 0 !important;
+}

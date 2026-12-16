@@ -53,6 +53,7 @@ export const OPS_RAIL: OpsRailGroup[] = [
       { href: '/control-room/surveillance?view=recordings', label: 'Playback' },
       { href: '/control-room/surveillance?view=exports', label: 'Backup & Export' },
       { href: '/control-room/emap', label: 'E-map' },
+      { href: '/control-room/mesh', label: 'InSight Mesh' },
       { href: '/control-room/command?tab=intelligence', label: 'AI Detection' },
     ],
   },
