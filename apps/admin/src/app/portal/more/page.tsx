@@ -51,7 +51,8 @@ function PortalMoreContent() {
           .map((item) => ({ id: item.href, label: item.label, icon: item.icon, href: item.href })),
       }))
       .filter((section) => section.items.length > 0);
-    return [top, ...nav];
+    // Account & preferences goes last, after Overview … Account.
+    return [...nav, top];
   }, [access, loading, tierCode, jobOnly, setAppearanceOpen]);
 
   if (!user) return <p className="text-muted">Sign in to see more.</p>;

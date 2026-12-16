@@ -110,8 +110,27 @@ function PortalShellInner({
 
   const navSections = useMemo(() => {
     const sections = filterPortalNav(access, accessLoading, undefined, { jobOnly });
-    if (tierCode !== 'PREMIUM') return sections;
-    return sections.map((section) => ({
+    // Side drawer: Settings / Profile / Alerts live in a final "Account & preferences" section.
+    const prefHrefs = new Set(['/portal/settings', '/portal/profile', '/portal/updates']);
+    const prefs = sections.flatMap((section) => section.items).filter((item) => prefHrefs.has(item.href));
+    const trimmed = sections
+      .map((section) => ({ ...section, items: section.items.filter((item) => !prefHrefs.has(item.href)) }))
+      .filter((section) => section.items.length > 0);
+    const withPrefs = prefs.length
+      ? [
+          ...trimmed,
+          {
+            title: 'Account & preferences',
+            icon: 'account' as (typeof sections)[number]['icon'],
+            items: ['/portal/settings', '/portal/profile', '/portal/updates']
+              .map((href) => prefs.find((item) => item.href === href))
+              .filter((item): item is (typeof prefs)[number] => Boolean(item))
+              .map((item) => (item.href === '/portal/updates' ? { ...item, label: 'Alerts' } : item)),
+          },
+        ]
+      : trimmed;
+    if (tierCode !== 'PREMIUM') return withPrefs;
+    return withPrefs.map((section) => ({
       ...section,
       items: section.items.filter((item) => item.href !== '/portal/subscription/upgrade'),
     }));

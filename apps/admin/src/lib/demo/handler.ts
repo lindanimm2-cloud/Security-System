@@ -3646,6 +3646,30 @@ export async function handleDemoRequest<T>({
     });
     return ok({ id, test: true, received: true, dispatched: false }) as T;
   }
+  if (clean === '/client/panic/classify' && m === 'POST') {
+    // Classify an already-raised panic: update the SAME incident, never create a second one.
+    const wanted = typeof payload.incidentId === 'string' ? payload.incidentId : null;
+    const inc =
+      (wanted ? demoIncidents.find((i) => i.id === wanted) : undefined) ??
+      demoIncidents.find((i) => i.status === 'OPEN' && (i.type === 'PANIC' || i.type === 'MEDICAL' || i.type === 'FIRE' || i.isSilent));
+    if (!inc) return ok({ updated: false }) as T;
+    const key = String(payload.type ?? 'OTHER').toUpperCase();
+    const labels: Record<string, { type: string; label: string }> = {
+      MEDICAL: { type: 'MEDICAL', label: 'Medical' },
+      HIJACK: { type: 'PANIC', label: 'Hijack / Armed robbery' },
+      BREAK_IN: { type: 'PANIC', label: 'Break-in' },
+      FIRE: { type: 'FIRE', label: 'Fire' },
+      OTHER: { type: 'PANIC', label: 'Other' },
+    };
+    const pick = labels[key] ?? labels.OTHER;
+    inc.type = pick.type;
+    inc.title = `Panic alert · ${pick.label}`;
+    // Events list shows the location line, so surface the chosen type there too.
+    const base = ((inc as { baseLocation?: string }).baseLocation ??= inc.location);
+    inc.location = `${base} · ${pick.label}`;
+    (inc as { category?: string }).category = key;
+    return ok({ updated: true, id: inc.id, type: inc.type, title: inc.title, category: key }) as T;
+  }
   if (clean === '/client/panic/cancel' && m === 'POST') {
     const open = demoIncidents.find((i) => i.status === 'OPEN' && (i.type === 'PANIC' || i.isSilent));
     if (open) open.status = 'CANCELLED';
@@ -4304,8 +4328,17 @@ export async function handleDemoRequest<T>({
       isSilent: Boolean(payload.silent),
       time: 'Just now',
       priority: 'CRITICAL',
-      user: 'Demo Client',
-      location: 'Client Home (demo) · near Gateway Mall',
+      user:
+        user?.email?.toLowerCase() === 'owner@demo.local'
+          ? `${user.firstName ?? 'Demo'} ${user.lastName ?? 'Owner'}`.trim()
+          : user?.firstName || user?.lastName
+            ? `${user?.firstName ?? ''} ${user?.lastName ?? ''}`.trim()
+            : 'Demo Client',
+      location:
+        user?.email?.toLowerCase() === 'owner@demo.local'
+          ? 'Owner home · 7 Protea Lane, Hillview Estate'
+          : 'Client Home (demo) · 12 Jacaranda Close, Sunnyvale Estate',
+      asset: user?.email?.toLowerCase() === 'owner@demo.local' ? 'Home · Personal Sedan / Work Bakkie' : 'Home · Sedan',
     };
     demoIncidents.unshift(created);
     demoIncidentLocations[created.id] = { ...demoClientLocation };
@@ -7501,6 +7534,8 @@ export async function handleDemoRequest<T>({
         time: i.time,
         officer: demoIncidentAssignments[i.id] ?? null,
         title: i.title,
+        category: (i as { category?: string }).category ?? null,
+        asset: (i as { asset?: string }).asset ?? null,
       })),
     ) as T;
   }

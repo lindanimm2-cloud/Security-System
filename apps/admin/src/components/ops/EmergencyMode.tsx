@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { createHoldPress, type HoldPress } from '@/lib/hold-press';
 
 type HoldToActivateProps = {
   label: string;
@@ -68,6 +69,20 @@ export function HoldToActivate({
     rafRef.current = requestAnimationFrame(tick);
   }, [clear, holdMs, onActivate]);
 
+  const pressRef = useRef<HoldPress | null>(null);
+  if (!pressRef.current) {
+    pressRef.current = createHoldPress({
+      begin: () => startHoldRef.current(),
+      finish: () => clearRef.current(),
+      isActive: () => startRef.current != null,
+    });
+  }
+  const press = pressRef.current;
+  const startHoldRef = useRef<() => void>(() => {});
+  const clearRef = useRef<() => void>(() => {});
+  startHoldRef.current = startHold;
+  clearRef.current = clear;
+
   function startHold() {
     if (disabled || loading) return;
     firedRef.current = false;
@@ -89,14 +104,11 @@ export function HoldToActivate({
       disabled={disabled || loading}
       aria-label={`${label}. Hold for ${Math.round(holdMs / 1000)} seconds to activate.`}
       style={{ ['--hold-progress' as string]: String(progress) }}
-      onPointerDown={(e) => {
-        e.preventDefault();
-        (e.currentTarget as HTMLButtonElement).setPointerCapture(e.pointerId);
-        startHold();
-      }}
-      onPointerUp={clear}
-      onPointerCancel={clear}
-      onPointerLeave={clear}
+      onPointerDown={press.down}
+      onPointerUp={press.up}
+      onPointerCancel={press.cancel}
+      onLostPointerCapture={press.lost}
+      onPointerLeave={press.leave}
       onContextMenu={(e) => e.preventDefault()}
     >
       <span

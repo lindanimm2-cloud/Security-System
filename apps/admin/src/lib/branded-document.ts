@@ -391,6 +391,7 @@ export function buildBrandedDocumentHtml(data: BrandedDocumentData, options?: { 
       .bd-letterhead, .bd-title-row, .bd-parties, .bd-meta, .bd-footer { grid-template-columns: 1fr; display: grid; }
       .bd-letterhead__meta, .bd-ref { text-align: left; }
     }
+    @page { size: A4 portrait; margin: 12mm; }
     @media print {
       body { background: #fff; }
       .bd-toolbar { display: none !important; }
@@ -539,17 +540,12 @@ function printHtmlViaIframe(html: string): boolean {
   }
 }
 
-/** Download the branded template as an HTML file the user can open/print. */
-export function downloadBrandedDocument(data: BrandedDocumentData) {
+/** Download the branded document as an A4 PDF (e.g. INV-2026-0714.pdf). */
+export async function downloadBrandedDocument(data: BrandedDocumentData) {
   const html = buildBrandedDocumentHtml(data);
-  const blob = new Blob([html], { type: 'text/html;charset=utf-8' });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
   const safeRef = data.reference.replace(/[^\w.-]+/g, '_');
-  a.href = url;
-  a.download = `${data.kind.toLowerCase()}-${safeRef}.html`;
-  a.click();
-  URL.revokeObjectURL(url);
+  const { downloadHtmlAsA4Pdf } = await import('@/lib/document-pdf');
+  await downloadHtmlAsA4Pdf(html, `${safeRef}.pdf`);
 }
 
 export function demoClientBillTo() {
@@ -640,7 +636,7 @@ export function openBrandedSpecSheet(input: SpecSheetInput) {
   );
 }
 
-/** Download the same spec sheet as an HTML file (open locally → Print → Save as PDF). */
+/** Download the same spec sheet as an A4 PDF. */
 export function downloadBrandedSpecSheet(input: SpecSheetInput) {
   const stamp = new Date().toISOString();
   const stem = (input.referenceStem || 'panel').toUpperCase().replace(/[^\w.-]+/g, '_');

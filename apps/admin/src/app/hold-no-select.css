@@ -1,0 +1,86 @@
+/* Hold-to-confirm controls and tab bars: no text selection, no long-press callout, no tap flash */
+:is(.sos-orb, .portal-sos-inline, .sos-radial, .sos-radial *, .hold-activate, .hold-activate *,
+  .cimm-hold, .cimm-immob, .cimm-release, .cimm-hold *, .cimm-immob *, .cimm-release *,
+  .hsec__mode--disarm, .hsec__btn--gate, .hsec__btn--panic, .panic-neu__knob, .panic-orbit-btn, .panic-orb,
+  [data-hold], .mobile-bottom-nav, .mobile-bottom-nav *) {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+
+/* Hold buttons: the browser must not take the gesture over (scroll/selection) mid-hold */
+:is(.sos-orb, .portal-sos-inline, .sos-radial__opt, .sos-radial__core, .hold-activate, .cimm-hold,
+  .cimm-immob, .cimm-release, .hsec__mode--disarm, .hsec__btn--gate, .hsec__btn--panic,
+  .panic-neu__knob, .panic-orbit-btn, .panic-orb, [data-hold]) {
+  touch-action: none;
+}
+
+/* While a hold is active, the surrounding page text can't be selected either */
+body.hold-select-lock,
+body.hold-select-lock * {
+  -webkit-user-select: none !important;
+  user-select: none !important;
+  -webkit-touch-callout: none !important;
+}
+
+/* SOS hold progress + tap hint */
+.sos-orb.is-holding { --sos-orb-p: 0deg; }
+.sos-orb.is-holding .sos-orb__ring {
+  background: conic-gradient(#fff var(--sos-orb-p, 0deg), rgba(255, 255, 255, 0.25) 0);
+  -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 4px), #000 calc(100% - 3px));
+  mask: radial-gradient(farthest-side, transparent calc(100% - 4px), #000 calc(100% - 3px));
+  opacity: 1;
+}
+.sos-orb-hint {
+  position: fixed;
+  left: 50%;
+  bottom: calc(6.4rem + env(safe-area-inset-bottom, 0px));
+  transform: translateX(-50%);
+  z-index: 1250;
+  padding: 7px 12px;
+  border-radius: 999px;
+  background: rgba(17, 24, 39, 0.92);
+  color: #fff;
+  font-size: 12.5px;
+  font-weight: 600;
+  white-space: nowrap;
+  pointer-events: none;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.25);
+}
+.sos-classify { display: flex; flex-direction: column; gap: 6px; margin: 8px 0 4px; text-align: left; }
+.sos-classify__q { font-size: 12px; font-weight: 600; opacity: 0.85; }
+.sos-classify__opts { display: flex; flex-wrap: wrap; gap: 6px; }
+.sos-classify__opt {
+  border: 1px solid rgba(15, 23, 42, 0.16);
+  background: rgba(255, 255, 255, 0.75);
+  color: #111827;
+  border-radius: 999px;
+  padding: 6px 10px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.sos-classify__opt.is-on { background: #dc2626; border-color: #dc2626; color: #fff; }
+.sos-classify__err { color: #b91c1c; }
+
+/* Payment setup sections: compact button first */
+.billing-setup-collapsed { padding: 0 !important; overflow: hidden; }
+.billing-setup-collapsed__btn {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  padding: 14px 18px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.billing-setup-collapsed__text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.billing-setup-collapsed__text strong { font-size: 15px; }
+.billing-setup-collapsed__text small { font-size: 12.5px; opacity: 0.7; }
+.billing-setup-collapsed__chev { font-size: 22px; opacity: 0.5; line-height: 1; }

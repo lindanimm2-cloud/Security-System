@@ -79,7 +79,7 @@ export default function AccountReceiptPage() {
               className="nx-btn nx-btn--ghost nx-btn--sm"
               onClick={() => downloadBrandedDocument(branded)}
             >
-              Download template
+              Download PDF
             </button>
             <Link href="/account" className="nx-btn nx-btn--ghost nx-btn--sm">
               Back to account

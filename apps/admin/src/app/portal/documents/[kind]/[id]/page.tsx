@@ -92,7 +92,7 @@ function DocumentContent() {
               Print / Save as PDF
             </button>
             <button type="button" className="btn-secondary" onClick={() => downloadBrandedDocument(branded)}>
-              Download template
+              Download PDF
             </button>
             <Link href="/portal/billing" className="btn-secondary">
               Back to billing

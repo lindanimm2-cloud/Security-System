@@ -9,11 +9,13 @@ import {
   useState,
   type CSSProperties,
   type KeyboardEvent as RKeyboardEvent,
+  type MouseEvent as RMouseEvent,
   type PointerEvent as RPointerEvent,
   type ReactNode,
   type Ref,
 } from 'react';
 import { createPortal } from 'react-dom';
+import { createHoldPress, type HoldPress } from '@/lib/hold-press';
 import { clientApi, type ApiResponse } from '@/lib/api-client';
 import { CONTROL_ROOM_LINE } from '@/lib/control-room-line';
 import { startControlRoomVoiceCall } from '@/lib/voice-call/signal';
@@ -248,6 +250,11 @@ export function PortalSosLauncher(props: {
   const tapTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [sheet, setSheet] = useState(false);
   const [discreet, setDiscreet] = useState<Date | null>(null);
+  /** SOS button hold (hold the SOS itself to raise a generic Panic straight away). */
+  const [orbP, setOrbP] = useState(0);
+  const [orbHint, setOrbHint] = useState(false);
+  const orbHintTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const [classify, setClassify] = useState<{ picked: string | null; busy: string | null; error: string | null }>({ picked: null, busy: null, error: null });
   const [anchor, setAnchor] = useState<Anchor | null>(null);
   const [mounted, setMounted] = useState(false);
   const orbRef = useRef<HTMLButtonElement | null>(null);
@@ -368,6 +375,7 @@ export function PortalSosLauncher(props: {
         onSentProp?.(def.kind);
         onSentReg?.(def.kind);
       }
+      if (def.kind === 'panic') setClassify({ picked: null, busy: null, error: null });
       if (def.kind === 'silent' && !error) {
         setDiscreet(new Date());
         return;
@@ -390,7 +398,106 @@ export function PortalSosLauncher(props: {
     close();
   };
 
+  const classifyPanic = async (incidentId: string | null | undefined, t: (typeof PANIC_TYPES)[number]) => {
+    setClassify((c) => ({ ...c, busy: t.key, error: null }));
+    try {
+      await clientApi.post('/client/panic/classify', { incidentId: incidentId ?? null, type: t.key });
+      setClassify({ picked: t.key, busy: null, error: null });
+    } catch (err) {
+      setClassify((c) => ({ ...c, busy: null, error: err instanceof Error ? err.message : 'Could not update the alert' }));
+    }
+  };
+
+  // SOS button: press and hold to send a generic Panic immediately; a quick tap shows the hold hint.
+  const orbHold = useRef<{ active: boolean; done: boolean; start: number; raf: number | null }>({ active: false, done: false, start: 0, raf: null });
+  const orbBegin = () => {
+    const h = orbHold.current;
+    if (h.active || open) return;
+    h.active = true;
+    h.done = false;
+    h.start = performance.now();
+    const tick = (t: number) => {
+      if (!h.active) return;
+      const v = Math.min(1, (t - h.start) / DEF.panic.holdMs);
+      setOrbP(v);
+      if (v >= 1) {
+        h.active = false;
+        h.done = true;
+        h.raf = null;
+        setOrbP(0);
+        buzz(60);
+        setOpen(true);
+        setSheet(false);
+        void send(DEF.panic);
+        return;
+      }
+      h.raf = requestAnimationFrame(tick);
+    };
+    h.raf = requestAnimationFrame(tick);
+  };
+  const orbEnd = (cancelled: boolean) => {
+    const h = orbHold.current;
+    if (h.done) {
+      h.done = false;
+      return;
+    }
+    if (!h.active) return;
+    h.active = false;
+    if (h.raf) cancelAnimationFrame(h.raf);
+    h.raf = null;
+    setOrbP(0);
+    if (!cancelled) {
+      setOrbHint(true);
+      if (orbHintTimer.current) clearTimeout(orbHintTimer.current);
+      orbHintTimer.current = setTimeout(() => setOrbHint(false), 2000);
+    }
+  };
+  const orbBeginRef = useRef(orbBegin);
+  const orbEndRef = useRef(orbEnd);
+  orbBeginRef.current = orbBegin;
+  orbEndRef.current = orbEnd;
+  const orbOpenRef = useRef(open);
+  orbOpenRef.current = open;
+  const orbPressRef = useRef<HoldPress | null>(null);
+  if (!orbPressRef.current) {
+    orbPressRef.current = createHoldPress({
+      begin: () => {
+        if (orbOpenRef.current) return;
+        orbBeginRef.current();
+      },
+      finish: (c) => {
+        if (orbOpenRef.current && !orbHold.current.active && !orbHold.current.done) {
+          close();
+          return;
+        }
+        orbEndRef.current(c);
+      },
+      isActive: () => orbHold.current.active,
+    });
+  }
+  const orbPress = orbPressRef.current;
+  useEffect(() => () => { if (orbHintTimer.current) clearTimeout(orbHintTimer.current); }, []);
+
   const toggle = () => (open ? close() : setOpen(true));
+  const orbHoldProps = {
+    onPointerDown: orbPress.down,
+    onPointerUp: orbPress.up,
+    onPointerCancel: orbPress.cancel,
+    onLostPointerCapture: orbPress.lost,
+    onPointerLeave: orbPress.leave,
+    onContextMenu: (e: RMouseEvent) => e.preventDefault(),
+    onKeyDown: (e: RKeyboardEvent) => {
+      if ((e.key === 'Enter' || e.key === ' ') && !e.repeat) {
+        e.preventDefault();
+        if (open) close();
+        else {
+          setOpen(true);
+          setSheet(false);
+          void send(DEF.panic);
+        }
+      }
+    },
+  };
 
   const orbFace = (
     <span className="sos-orb__face">
@@ -408,7 +515,7 @@ export function PortalSosLauncher(props: {
         aria-haspopup="dialog"
         aria-expanded={open}
         aria-label="Emergency SOS. Opens emergency types."
-        onClick={toggle}
+        {...orbHoldProps}
       >
         <span className="sos-orb sos-orb--sm" aria-hidden>
           {orbFace}
@@ -423,11 +530,12 @@ export function PortalSosLauncher(props: {
       <button
         ref={orbRef}
         type="button"
-        className={`sos-orb sos-orb--${variant}${open ? ' is-open' : ''}`}
+        className={`sos-orb sos-orb--${variant}${open ? ' is-open' : ''}${orbP > 0 ? ' is-holding' : ''}`}
+        style={{ ['--sos-orb-p' as string]: `${orbP * 360}deg` } as CSSProperties}
         aria-haspopup="dialog"
         aria-expanded={open}
         aria-label="Emergency SOS. Opens emergency types."
-        onClick={toggle}
+        {...orbHoldProps}
       >
         <span className="sos-orb__pulse" aria-hidden />
         {orbFace}
@@ -552,6 +660,31 @@ export function PortalSosLauncher(props: {
                     {phase.error ??
                       `${SENT_COPY[phase.def.kind].detail} ${phase.at.toLocaleTimeString('en-ZA', { hour: '2-digit', minute: '2-digit' })}${phase.ref ? ` · Ref ${phase.ref}` : ''}${phase.def.kind !== 'test' && !phase.located ? ' · last known location' : ''}`}
                   </small>
+                  {phase.step === 'sent' && !phase.error && phase.def.kind === 'panic' ? (
+                    <div className="sos-classify" role="group" aria-label="What is happening? Optional">
+                      <span className="sos-classify__q">
+                        {classify.picked
+                          ? `Control room updated: ${PANIC_TYPES.find((t) => t.key === classify.picked)?.label}`
+                          : 'What is happening? (optional, help is already on the way)'}
+                      </span>
+                      <div className="sos-classify__opts">
+                        {PANIC_TYPES.map((t) => (
+                          <button
+                            key={t.key}
+                            type="button"
+                            className={`sos-classify__opt${classify.picked === t.key ? ' is-on' : ''}`}
+                            aria-pressed={classify.picked === t.key}
+                            disabled={Boolean(classify.busy)}
+                            data-panic-type={t.key}
+                            onClick={() => void classifyPanic(phase.incidentId, t)}
+                          >
+                            {classify.busy === t.key ? 'Updating…' : t.label}
+                          </button>
+                        ))}
+                      </div>
+                      {classify.error ? <small className="sos-classify__err">{classify.error}</small> : null}
+                    </div>
+                  ) : null}
                   <div className="sos-radial__card-row">
                     <button
                       type="button"
@@ -659,10 +792,24 @@ export function PortalSosLauncher(props: {
   return (
     <>
       {trigger}
+      {orbHint && !open ? (
+        <span className="sos-orb-hint" role="status">
+          Press and hold SOS to send Panic
+        </span>
+      ) : null}
       {mounted && overlay ? createPortal(overlay, document.body) : null}
     </>
   );
 }
+
+/** Optional classification offered on the panic screen after the generic Panic was sent. */
+const PANIC_TYPES = [
+  { key: 'MEDICAL', label: 'Medical' },
+  { key: 'HIJACK', label: 'Hijack / Armed robbery' },
+  { key: 'BREAK_IN', label: 'Break-in' },
+  { key: 'FIRE', label: 'Fire' },
+  { key: 'OTHER', label: 'Other' },
+] as const;
 
 /** A tap shorter than this (that never completed) shows "Press and hold to send". */
 const TAP_MS = 350;
@@ -719,6 +866,18 @@ function HoldControl({
     }
     raf.current = requestAnimationFrame(tick);
   };
+  const pressRef = useRef<HoldPress | null>(null);
+  const endRef = useRef<(c: boolean) => void>(() => {});
+  const beginRef = useRef<() => void>(() => {});
+  if (!pressRef.current) {
+    pressRef.current = createHoldPress({
+      begin: () => beginRef.current(),
+      finish: (c) => endRef.current(c),
+      isActive: () => active.current,
+    });
+  }
+  const press = pressRef.current;
+
   const begin = () => {
     if (active.current) return;
     active.current = true;
@@ -736,6 +895,8 @@ function HoldControl({
     onProgress(def, 0);
     if (!cancelled && held < TAP_MS) onTap();
   };
+  beginRef.current = begin;
+  endRef.current = end;
   useEffect(() => () => { if (raf.current) cancelAnimationFrame(raf.current); }, []);
 
   return (
@@ -744,14 +905,11 @@ function HoldControl({
       className={`${className}${p > 0 ? ' is-holding' : ''}`}
       style={{ ...style, ['--sos-p' as string]: `${p * 360}deg`, ['--sos-pct' as string]: `${p * 100}%` } as CSSProperties}
       aria-label={`${def.label}. Press and hold ${Math.round(def.holdMs / 100) / 10} seconds to send. ${def.hint}`}
-      onPointerDown={(e: RPointerEvent<HTMLButtonElement>) => {
-        if (e.button !== 0) return;
-        e.currentTarget.setPointerCapture?.(e.pointerId);
-        begin();
-      }}
-      onPointerUp={() => end(false)}
-      onPointerCancel={() => end(true)}
-      onLostPointerCapture={() => end(true)}
+      onPointerDown={press.down}
+      onPointerUp={press.up}
+      onPointerCancel={press.cancel}
+      onLostPointerCapture={press.lost}
+      onPointerLeave={press.leave}
       onContextMenu={(e) => e.preventDefault()}
       onKeyDown={(e: RKeyboardEvent) => {
         if ((e.key === ' ' || e.key === 'Enter') && !e.repeat) {

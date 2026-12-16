@@ -64,7 +64,7 @@ function ReceiptContent() {
               Print / Save as PDF
             </button>
             <button type="button" className="btn-secondary" onClick={() => downloadBrandedDocument(branded)}>
-              Download template
+              Download PDF
             </button>
             <Link href="/portal/subscription" className="btn-secondary">
               Back to subscription

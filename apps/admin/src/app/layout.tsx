@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { ThemeProvider } from '@/components/ThemeProvider';
 import { CallShell } from '@/components/calls/CallShell';
 import { TabSessionBoot } from '@/components/TabSessionBoot';
+import { HoldSelectionGuard } from '@/components/HoldSelectionGuard';
 import './globals.css';
 import './control-room-polish.css';
 import './field-ops.css';
@@ -24,6 +25,7 @@ import './portal-float-header.css';
 import './ops-wall-demo.css';
 import './owner-personal.css';
 import './home-security.css';
+import './hold-no-select.css';
 import './control-room-ops.css';
 
 export const metadata: Metadata = {
@@ -108,6 +110,7 @@ export default function RootLayout({
       <body>
         <ThemeProvider>
           <TabSessionBoot />
+          <HoldSelectionGuard />
           <CallShell>{children}</CallShell>
         </ThemeProvider>
       </body>

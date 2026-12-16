@@ -117,6 +117,28 @@ export function DebitOrderSetup() {
     }
   }
 
+  const [expanded, setExpanded] = useState(false);
+
+  if (!active && !pending && !expanded) {
+    return (
+      <section className="portal-card billing-debit billing-setup-collapsed" aria-label="Debit order">
+        <button
+          type="button"
+          className="billing-setup-collapsed__btn"
+          aria-expanded={false}
+          data-setup-toggle="debit"
+          onClick={() => setExpanded(true)}
+        >
+          <span className="billing-setup-collapsed__text">
+            <strong>Set up debit order</strong>
+            <small>Monthly collection from your bank account</small>
+          </span>
+          <span className="billing-setup-collapsed__chev" aria-hidden>›</span>
+        </button>
+      </section>
+    );
+  }
+
   return (
     <section className="portal-card billing-debit" aria-label="Debit order">
       <div className="card-header-row">
@@ -263,9 +285,14 @@ export function DebitOrderSetup() {
             </label>
           </div>
           {error ? <div className="alert alert--error">{error}</div> : null}
-          <button type="submit" className="btn-primary" disabled={busy}>
-            {busy ? <LoadingSpinner label="" size="sm" /> : 'Submit debit order'}
-          </button>
+          <div className="btn-row">
+            <button type="submit" className="btn-primary" disabled={busy}>
+              {busy ? <LoadingSpinner label="" size="sm" /> : 'Submit debit order'}
+            </button>
+            <button type="button" className="btn-secondary" onClick={() => setExpanded(false)} disabled={busy}>
+              Cancel
+            </button>
+          </div>
         </form>
       )}
     </section>

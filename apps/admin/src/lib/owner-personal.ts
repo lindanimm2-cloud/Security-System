@@ -7,15 +7,25 @@ export const OWNER_DEMO_EMAIL = 'owner@demo.local';
 export const OWNER_HOME_ALIAS = '7 Protea Lane, Hillview Estate';
 
 
-/** Owner/admin roles allowed to use the personal owner section. */
+/**
+ * The Control Panel demo login is an admin profile, not the owner: it gets the plain
+ * control room (no owner tab bar, no SOS/panic, no personal owner section).
+ */
+export const CONTROL_PANEL_DEMO_EMAIL = 'admin@demo.local';
+
+/** Only the OWNER role may use the owner phone tab bar, SOS/panic and the personal owner section. */
 export function isOwnerRole(role: string | null | undefined): boolean {
-  const r = String(role ?? '').toUpperCase();
-  return r === 'OWNER' || r === 'ADMIN';
+  return String(role ?? '').toUpperCase() === 'OWNER';
+}
+
+export function isOwnerAccount(user: { role?: string | null; email?: string | null } | null | undefined): boolean {
+  if (!user || !isOwnerRole(user.role)) return false;
+  return String(user.email ?? '').toLowerCase() !== CONTROL_PANEL_DEMO_EMAIL;
 }
 
 export function isOwnerAdminSession(): boolean {
   const s = getSession('admin');
-  return Boolean(s && isOwnerRole(s.user.role));
+  return Boolean(s && isOwnerAccount(s.user));
 }
 
 /** True when the client-portal session in this tab is the owner's own personal profile. */

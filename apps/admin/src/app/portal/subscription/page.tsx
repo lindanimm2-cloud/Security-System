@@ -13,6 +13,7 @@ import {
 } from '@/components/loyalty/LoyaltySummaryCard';
 import { BillingDocuments } from '@/components/portal/BillingDocuments';
 import { DebitOrderSetup } from '@/components/portal/DebitOrderSetup';
+import { CardDetailsSetup } from '@/components/portal/CardDetailsSetup';
 import { PortalLayout } from '@/components/portal/PortalLayout';
 import { useApi } from '@/hooks/useApi';
 import { clientApi, type ApiResponse } from '@/lib/api-client';
@@ -167,6 +168,7 @@ function SubscriptionContent() {
       )}
 
       <DebitOrderSetup />
+      <CardDetailsSetup />
       <BillingDocuments />
 
       <div className="portal-card">

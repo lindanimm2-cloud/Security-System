@@ -16759,6 +16759,13 @@ html[data-theme='light'] .inc-hud-page {
   }
 }
 
+/* Printable documents use A4 (210 x 297 mm) */
+@page {
+  size: A4 portrait;
+  margin: 12mm;
+}
+.branded-doc__sheet { max-width: 210mm; margin-left: auto; margin-right: auto; }
+
 @media print {
   body.branded-doc-page .no-print,
   body.branded-doc-page nav,

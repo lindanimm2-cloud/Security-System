@@ -6,6 +6,7 @@ import { Suspense } from 'react';
 import { PortalLayout } from '@/components/portal/PortalLayout';
 import { BillingDocuments } from '@/components/portal/BillingDocuments';
 import { DebitOrderSetup } from '@/components/portal/DebitOrderSetup';
+import { CardDetailsSetup } from '@/components/portal/CardDetailsSetup';
 
 function BillingContent() {
   const params = useSearchParams();
@@ -32,6 +33,7 @@ function BillingContent() {
       )}
 
       <DebitOrderSetup />
+      <CardDetailsSetup />
       <BillingDocuments />
     </div>
   );

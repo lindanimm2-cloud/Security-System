@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { createHoldPress, type HoldPress } from '@/lib/hold-press';
 import { CameraStaticFeed } from '@/components/portal/CameraStaticFeed';
 import { startControlRoomVoiceCall } from '@/lib/voice-call/signal';
 import { clientApi, type ApiResponse } from '@/lib/api-client';
@@ -63,17 +64,36 @@ function HoldButton({
   const raf = useRef(0);
   const start = useRef(0);
   const stop = useCallback(() => {
+    activeRef.current = false;
     cancelAnimationFrame(raf.current);
     setP(0);
   }, []);
   useEffect(() => stop, [stop]);
+  const activeRef = useRef(false);
+  const pressRef = useRef<HoldPress | null>(null);
+  const beginRef = useRef<() => void>(() => {});
+  const stopRef = useRef<() => void>(() => {});
+  if (!pressRef.current) {
+    pressRef.current = createHoldPress({
+      begin: () => beginRef.current(),
+      finish: () => {
+        activeRef.current = false;
+        stopRef.current();
+      },
+      isActive: () => activeRef.current,
+    });
+  }
+  const press = pressRef.current;
+
   const begin = () => {
     if (disabled) return;
+    activeRef.current = true;
     start.current = performance.now();
     const step = (t: number) => {
       const k = Math.min(1, (t - start.current) / HOLD_MS);
       setP(k);
       if (k >= 1) {
+        activeRef.current = false;
         setP(0);
         onDone();
         return;
@@ -82,15 +102,18 @@ function HoldButton({
     };
     raf.current = requestAnimationFrame(step);
   };
+  beginRef.current = begin;
+  stopRef.current = stop;
   return (
     <button
       type="button"
       className={`${className}${p > 0 ? ' is-holding' : ''}`}
       disabled={disabled}
-      onPointerDown={begin}
-      onPointerUp={stop}
-      onPointerLeave={stop}
-      onPointerCancel={stop}
+      onPointerDown={press.down}
+      onPointerUp={press.up}
+      onPointerCancel={press.cancel}
+      onLostPointerCapture={press.lost}
+      onPointerLeave={press.leave}
       onKeyDown={(e) => {
         if ((e.key === 'Enter' || e.key === ' ') && !e.repeat && !disabled) begin();
       }}
