@@ -100,9 +100,7 @@ function PortalShellInner({
     pathname === '/portal/more';
   const hasPanicConsole =
     pathname === '/portal' ||
-    pathname === '/portal/live' ||
-    pathname === '/portal/protect' ||
-    pathname === '/portal/emergency';
+    pathname === '/portal/live';
   // Raised SOS in the centre of the phone tab bar (client emergency access).
   const showSosDock = !accessLoading && Boolean(access?.emergency);
   const showSilentFab =

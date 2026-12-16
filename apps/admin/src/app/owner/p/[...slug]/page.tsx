@@ -38,6 +38,14 @@ const PAGES: Record<string, Loader> = {
   personal: () => import('@/app/portal/personal/page'),
   communications: () => import('@/app/portal/communications/page'),
   theft: () => import('@/app/portal/theft/page'),
+  documents: () => import('@/app/portal/documents/page'),
+  policies: () => import('@/app/portal/policies/page'),
+  'documents/terms/view': () => import('@/app/portal/documents/[kind]/view/page'),
+  'documents/privacy/view': () => import('@/app/portal/documents/[kind]/view/page'),
+  'documents/devices/view': () => import('@/app/portal/documents/[kind]/view/page'),
+  'documents/membership/view': () => import('@/app/portal/documents/[kind]/view/page'),
+  'documents/home-installation/view': () => import('@/app/portal/documents/[kind]/view/page'),
+  'documents/vehicle-fitment/view': () => import('@/app/portal/documents/[kind]/view/page'),
 };
 
 export default async function OwnerPortalCopyPage({ params }: { params: Promise<{ slug: string[] }> }) {

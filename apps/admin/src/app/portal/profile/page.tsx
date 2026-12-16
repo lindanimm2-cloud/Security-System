@@ -395,11 +395,11 @@ function ProfileContent() {
               <span className="profile-link-label">Family chat</span>
               <span className="text-muted">Opt-in family only</span>
             </Link>
-            <Link href="/portal/emergency" className="profile-link-card">
+            <Link href="/portal/security" className="profile-link-card">
               <span className="profile-link-icon" aria-hidden>
                 <NavIcon name="emergency" size={16} />
               </span>
-              <span className="profile-link-label">Emergency Hub</span>
+              <span className="profile-link-label">Emergency Protection</span>
               <span className="text-muted">Control room always on</span>
             </Link>
           </div>

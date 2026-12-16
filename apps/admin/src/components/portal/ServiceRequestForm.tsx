@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { LoadingSpinner } from '@/components/LoadingSpinner';
 import { UiSelect } from '@/components/ui/UiSelect';
+import { ReqIcon } from '@/components/portal/ServiceRequestIcons';
 import { clientApi } from '@/lib/api-client';
 import { friendlyErrorMessage } from '@/lib/friendly-error';
 import {
@@ -73,70 +74,82 @@ export function ServiceRequestForm({ def }: { def: ServiceRequestDef }) {
     }
   }
 
+  const renderField = (field: (typeof def.fields)[number]) => {
+    const id = `svc-${def.kind}-${field.name}`;
+    if (field.type === 'checkbox') {
+      return (
+        <label key={field.name} className="svc-req__check svc-req__span" htmlFor={id}>
+          <input
+            id={id}
+            type="checkbox"
+            checked={Boolean(values[field.name])}
+            onChange={(e) => setValues((prev) => ({ ...prev, [field.name]: e.target.checked }))}
+          />
+          <span>{field.label}</span>
+        </label>
+      );
+    }
+    const helper = field.hint ?? FIELD_HELP[`${def.kind}.${field.name}`] ?? FIELD_HELP[`*.${field.name}`];
+    return (
+      <label key={field.name} htmlFor={id} className={`svc-req__field${field.type === 'textarea' ? ' svc-req__span' : ''}`}>
+        <span className="svc-req__label">
+          {field.label}
+          {field.required ? <em className="svc-req__req" aria-hidden> *</em> : <em className="svc-req__opt">Optional</em>}
+        </span>
+        {field.type === 'textarea' ? (
+          <textarea
+            id={id}
+            rows={3}
+            required={field.required}
+            placeholder={field.placeholder}
+            value={String(values[field.name] ?? '')}
+            onChange={(e) => setValues((prev) => ({ ...prev, [field.name]: e.target.value }))}
+          />
+        ) : field.type === 'select' ? (
+          <UiSelect
+            ariaLabel={field.label}
+            compact={false}
+            placeholder="Select…"
+            value={String(values[field.name] ?? '')}
+            onChange={(value) => setValues((prev) => ({ ...prev, [field.name]: value }))}
+            options={[
+              { value: '', label: 'Select…' },
+              ...(field.options ?? []).map((opt) => ({ value: opt.value, label: opt.label })),
+            ]}
+          />
+        ) : (
+          <input
+            id={id}
+            type={field.type}
+            required={field.required}
+            min={field.min}
+            placeholder={field.placeholder}
+            value={String(values[field.name] ?? '')}
+            onChange={(e) => setValues((prev) => ({ ...prev, [field.name]: e.target.value }))}
+          />
+        )}
+        {helper ? <span className="svc-req__hint">{helper}</span> : null}
+      </label>
+    );
+  };
+
+  const groups = groupFields(visible);
+
   return (
-    <form className="form-card form-card--request" onSubmit={(e) => void onSubmit(e)}>
-      <div className="svc-req__intro">
-        <p className="svc-req__kicker">Service request</p>
-        <h2>{def.title}</h2>
+    <form className="form-card form-card--request svc-form" onSubmit={(e) => void onSubmit(e)}>
+      <div className="svc-req__intro svc-form__intro">
+        <span className="svc-form__ic" aria-hidden>
+          <ReqIcon name={def.kind} />
+        </span>
         <p className="text-muted">{def.summary}</p>
       </div>
 
-      <div className="svc-req__grid">
-        {visible.map((field) => {
-          const id = `svc-${def.kind}-${field.name}`;
-          if (field.type === 'checkbox') {
-            return (
-              <label key={field.name} className="svc-req__check" htmlFor={id}>
-                <input
-                  id={id}
-                  type="checkbox"
-                  checked={Boolean(values[field.name])}
-                  onChange={(e) => setValues((prev) => ({ ...prev, [field.name]: e.target.checked }))}
-                />
-                <span>{field.label}</span>
-              </label>
-            );
-          }
-          return (
-            <label key={field.name} htmlFor={id} className={field.type === 'textarea' ? 'svc-req__span' : undefined}>
-              {field.label}
-              {field.type === 'textarea' ? (
-                <textarea
-                  id={id}
-                  rows={3}
-                  required={field.required}
-                  placeholder={field.placeholder}
-                  value={String(values[field.name] ?? '')}
-                  onChange={(e) => setValues((prev) => ({ ...prev, [field.name]: e.target.value }))}
-                />
-              ) : field.type === 'select' ? (
-                <UiSelect
-                  ariaLabel={field.label}
-                  compact={false}
-                  placeholder="Select…"
-                  value={String(values[field.name] ?? '')}
-                  onChange={(value) => setValues((prev) => ({ ...prev, [field.name]: value }))}
-                  options={[
-                    { value: '', label: 'Select…' },
-                    ...(field.options ?? []).map((opt) => ({ value: opt.value, label: opt.label })),
-                  ]}
-                />
-              ) : (
-                <input
-                  id={id}
-                  type={field.type}
-                  required={field.required}
-                  min={field.min}
-                  placeholder={field.placeholder}
-                  value={String(values[field.name] ?? '')}
-                  onChange={(e) => setValues((prev) => ({ ...prev, [field.name]: e.target.value }))}
-                />
-              )}
-              {field.hint ? <span className="svc-req__hint">{field.hint}</span> : null}
-            </label>
-          );
-        })}
-      </div>
+      {groups.map((g) => (
+        <fieldset key={g.title} className="svc-form__group">
+          <legend className="svc-form__legend">{g.title}</legend>
+          <div className="svc-req__grid">{g.fields.map(renderField)}</div>
+        </fieldset>
+      ))}
 
       {error ? (
         <div className="alert alert--error" role="alert">
@@ -144,14 +157,68 @@ export function ServiceRequestForm({ def }: { def: ServiceRequestDef }) {
         </div>
       ) : null}
 
-      <div className="svc-req__actions">
+      <div className="svc-req__actions svc-form__actions">
         <button type="submit" className="btn-primary" disabled={busy}>
           {busy ? <LoadingSpinner label="" size="sm" /> : def.submitLabel}
         </button>
-        <Link href="/portal/personal" className="btn-ghost">
+        <Link href="/portal/requests" className="btn-ghost">
           Cancel
         </Link>
       </div>
     </form>
   );
+}
+
+const FIELD_HELP: Record<string, string> = {
+  '*.fromLocation': 'Where the trip starts',
+  '*.toLocation': 'Where you are going',
+  '*.notes': 'Only the control room sees this',
+  '*.whenAt': 'Date and local time',
+  'check-in.startAt': 'When the first check-in window opens',
+  'check-in.endAt': 'After this time the timer stops',
+  'check-in.intervalMinutes': 'We alert you at each interval',
+  'check-in.location': 'Area or address, e.g. Gateway mall',
+  'journey.departAt': 'When you leave',
+  'journey.arriveAt': 'We check on you if you have not arrived by then',
+  '*.vehicleCount': 'Including the escorted vehicle',
+  'escort.toLocation': 'Destination address or venue',
+  'escort.fromLocation': 'Pickup address',
+  'wellness.personName': 'Yourself or a family member',
+  'roadside.vehiclePlate': 'Registration plate, e.g. ND 123-456',
+};
+
+const GROUP_FOR: Record<string, string> = {
+  fromLocation: 'Route',
+  toLocation: 'Route',
+  departAt: 'Schedule',
+  arriveAt: 'Schedule',
+  startAt: 'Schedule',
+  endAt: 'Schedule',
+  intervalMinutes: 'Schedule',
+  whenAt: 'Schedule',
+  durationMinutes: 'Sharing',
+  shareWith: 'Sharing',
+  travelMode: 'Trip details',
+  vehicleCount: 'Trip details',
+  passengers: 'Trip details',
+  escortType: 'Trip details',
+  checkType: 'Details',
+  personName: 'Details',
+  issue: 'Details',
+  vehiclePlate: 'Details',
+  location: 'Details',
+  hasCargo: 'Cargo',
+  productType: 'Cargo',
+  productNotes: 'Cargo',
+  notes: 'Notes',
+};
+
+function groupFields<T extends { name: string }>(fields: T[]): { title: string; fields: T[] }[] {
+  const order = ['Route', 'Schedule', 'Sharing', 'Trip details', 'Details', 'Cargo', 'Notes'];
+  const map = new Map<string, T[]>();
+  for (const f of fields) {
+    const g = GROUP_FOR[f.name] ?? 'Details';
+    map.set(g, [...(map.get(g) ?? []), f]);
+  }
+  return order.filter((t) => map.has(t)).map((title) => ({ title, fields: map.get(title)! }));
 }

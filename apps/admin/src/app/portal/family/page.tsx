@@ -51,6 +51,8 @@ function FamilyContent() {
     relationship: '',
   });
   const [inviteSaving, setInviteSaving] = useState(false);
+  const [inviteOpen, setInviteOpen] = useState(false);
+  const [emergencyContact, setEmergencyContact] = useState(true);
   const [inviteError, setInviteError] = useState('');
   const [createdInvite, setCreatedInvite] = useState<{
     name: string;
@@ -137,9 +139,9 @@ function FamilyContent() {
           Family Chat
         </Link>
         {canInvite ? (
-          <a href="#add-member" className="btn-ghost btn-sm">
+          <button type="button" className="btn-ghost btn-sm" onClick={() => setInviteOpen(true)} data-add-member-top>
             + Add member
-          </a>
+          </button>
         ) : null}
       </div>
 
@@ -148,7 +150,7 @@ function FamilyContent() {
         <p className="text-muted">
           Messaging is <strong>off by default</strong>. When enabled, you can only chat with linked family
           members who have the app and have also turned messaging on. Control room contact is always
-          available through the <Link href="/portal/emergency">Emergency Hub</Link> — no outside
+          available through the <Link href="/portal/security">Emergency Protection</Link> — no outside
           communication.
         </p>
         <p className="text-muted">
@@ -160,7 +162,7 @@ function FamilyContent() {
           {family.familyMessagingEnabled ? 'Open family chat' : 'Enable family messaging'}
         </Link>
       </section>
-      <div className="member-grid">
+      <div className="member-grid member-grid--v2">
         {family.members.map((m) => (
           <button
             key={m.id}
@@ -189,7 +191,7 @@ function FamilyContent() {
       </div>
       {selected ? <FamilyProfilePopup person={selected} onClose={() => setSelected(null)} /> : null}
 
-      <section id="add-member" className="portal-card profile-section page-section">
+      <section id="add-member" className="portal-card profile-section page-section fam-add">
         <h2>Add family member</h2>
         <p className="text-muted">
           Invite a spouse, child, or dependent to your family group. They will appear on your family
@@ -245,8 +247,12 @@ function FamilyContent() {
               </button>
             </div>
           </div>
+        ) : !inviteOpen ? (
+          <button type="button" className="btn-primary fam-add__btn" onClick={() => setInviteOpen(true)} data-add-member>
+            + Add family member
+          </button>
         ) : (
-          <form className="stack-form" onSubmit={(e) => void inviteMember(e)}>
+          <form className="stack-form fam-add__form" onSubmit={(e) => void inviteMember(e)} data-member-form>
             {inviteError ? <ErrorAlert error={inviteError} /> : null}
             <div className="form-row-2">
               <label>
@@ -302,13 +308,27 @@ function FamilyContent() {
                 ]}
               />
             </label>
+            <label className="fam-add__check">
+              <input type="checkbox" checked={emergencyContact} onChange={(e) => setEmergencyContact(e.target.checked)} />
+              <span>
+                Emergency contact
+                <small>Notify them when you raise an alert</small>
+              </span>
+            </label>
             <div className="profile-form-actions profile-form-actions--flat">
               <button type="submit" className="btn-ok" disabled={inviteSaving}>
                 {inviteSaving ? 'Sending invite…' : 'Send invite'}
               </button>
-              <Link href="/portal/contacts" className="btn-ghost">
-                + Add emergency contact
-              </Link>
+              <button
+                type="button"
+                className="btn-ghost"
+                onClick={() => {
+                  setInviteOpen(false);
+                  setInviteError('');
+                }}
+              >
+                Cancel
+              </button>
             </div>
           </form>
         )}

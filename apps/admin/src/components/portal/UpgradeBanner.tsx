@@ -14,7 +14,7 @@ export function UpgradeBanner({
   return (
     <div className="upgrade-banner">
       <div>
-        <strong>{title}</strong> is not on your plan. Add it for <strong>{price}/mo</strong> via secure PayFast checkout.
+        <strong>{title}</strong> is not on your plan. Add it for <strong>{price}/mo</strong> via secure checkout.
       </div>
       <Link href={upgradeHref(addon)} className="btn-secondary btn-sm">Upgrade</Link>
     </div>

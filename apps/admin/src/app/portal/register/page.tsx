@@ -1424,7 +1424,7 @@ function RegisterWizard() {
                                 <input
                                   value={form.vehicleMake}
                                   onChange={(e) => patch({ vehicleMake: e.target.value })}
-                                  placeholder="e.g. Toyota"
+                                  placeholder="e.g. Sedan"
                                 />
                               </span>
                             </label>
@@ -1434,7 +1434,7 @@ function RegisterWizard() {
                                 <input
                                   value={form.vehicleModel}
                                   onChange={(e) => patch({ vehicleModel: e.target.value })}
-                                  placeholder="e.g. Hilux"
+                                  placeholder="e.g. Work Bakkie"
                                 />
                               </span>
                             </label>

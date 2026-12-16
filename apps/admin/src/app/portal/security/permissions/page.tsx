@@ -419,7 +419,7 @@ function EmergencyPermissionsContent() {
           <p>{sos.note}</p>
           <p className="sec-article__note">{NATIVE_SOS_DISCLAIMER}</p>
           <p className="sec-article__note">
-            Use <Link href="/portal/protect">Protect</Link>,{' '}
+            Use <Link href="/portal/security">Emergency Protection</Link>,{' '}
             <Link href="/portal/security/emergency-access">Emergency access</Link>, or Call control
             room instead. The permission ids above are designed so a native app can unlock full SOS
             channels without rebuilding this screen.

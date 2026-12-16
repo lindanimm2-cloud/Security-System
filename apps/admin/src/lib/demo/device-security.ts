@@ -122,8 +122,8 @@ function makeDevice(
 const devices: DemoDevice[] = [
   makeDevice({
     id: 'demo-dev-s24',
-    publicId: 'SEC-DEVICE-S24ULTRA01',
-    name: 'Samsung Galaxy S24 Ultra',
+    publicId: 'SEC-DEVICE-ANDROID01',
+    name: 'Android phone (primary)',
     deviceType: 'mobile',
     osName: 'Android',
     osVersion: '15',
@@ -142,8 +142,8 @@ const devices: DemoDevice[] = [
   }),
   makeDevice({
     id: 'demo-dev-iphone',
-    publicId: 'SEC-DEVICE-IPHONE1501',
-    name: 'iPhone 15',
+    publicId: 'SEC-DEVICE-PHONE02',
+    name: 'Smartphone (secondary)',
     deviceType: 'mobile',
     osName: 'iOS',
     osVersion: '17.5',
@@ -152,7 +152,7 @@ const devices: DemoDevice[] = [
     isLocked: false,
     lostReason: null,
     nativeSosNote:
-      "Apple's Emergency SOS is controlled by iOS. Some Emergency SOS actions may operate independently from this application.",
+      "The phone's own Emergency SOS is controlled by the operating system. Some Emergency SOS actions may operate independently from this application.",
     lastActiveAt: minutesAgo(50),
     lastAuthAt: minutesAgo(50),
     lastFailedAuthAt: null,
@@ -205,8 +205,8 @@ const devices: DemoDevice[] = [
   }),
   makeDevice({
     id: 'demo-dev-james-pixel',
-    publicId: 'SEC-DEVICE-PIXELPRO8',
-    name: 'Google Pixel 8 Pro',
+    publicId: 'SEC-DEVICE-ANDROID08',
+    name: 'Android phone',
     deviceType: 'mobile',
     osName: 'Android',
     osVersion: '15',
@@ -225,8 +225,8 @@ const devices: DemoDevice[] = [
   }),
   makeDevice({
     id: 'demo-dev-james-watch',
-    publicId: 'SEC-DEVICE-GWATCH07',
-    name: 'Galaxy Watch 7',
+    publicId: 'SEC-DEVICE-WATCH07',
+    name: 'Smart watch',
     deviceType: 'wearable',
     osName: 'Wear OS',
     osVersion: '5.0',
@@ -246,7 +246,7 @@ const devices: DemoDevice[] = [
   makeDevice({
     id: 'demo-dev-priya-s23',
     publicId: 'SEC-DEVICE-S23FE01',
-    name: 'Samsung Galaxy S23 FE',
+    name: 'Android phone',
     deviceType: 'mobile',
     osName: 'Android',
     osVersion: '14',
@@ -266,7 +266,7 @@ const devices: DemoDevice[] = [
   makeDevice({
     id: 'demo-dev-priya-ipad',
     publicId: 'SEC-DEVICE-IPADPRO01',
-    name: 'iPad Pro 12.9',
+    name: 'Tablet',
     deviceType: 'tablet',
     osName: 'iPadOS',
     osVersion: '17.6',
@@ -286,7 +286,7 @@ const devices: DemoDevice[] = [
   makeDevice({
     id: 'demo-dev-thabo-a55',
     publicId: 'SEC-DEVICE-A55RETAIL',
-    name: 'Samsung Galaxy A55',
+    name: 'Android phone',
     deviceType: 'mobile',
     osName: 'Android',
     osVersion: '14',
@@ -305,8 +305,8 @@ const devices: DemoDevice[] = [
   }),
   makeDevice({
     id: 'demo-dev-lerato-iphone',
-    publicId: 'SEC-DEVICE-IPHONE13F',
-    name: 'iPhone 13',
+    publicId: 'SEC-DEVICE-PHONE13F',
+    name: 'iOS phone',
     deviceType: 'mobile',
     osName: 'iOS',
     osVersion: '17.4',
@@ -325,8 +325,8 @@ const devices: DemoDevice[] = [
   }),
   makeDevice({
     id: 'demo-dev-asha-pixel',
-    publicId: 'SEC-DEVICE-PIXEL7A',
-    name: 'Google Pixel 7a',
+    publicId: 'SEC-DEVICE-ANDROID7A',
+    name: 'Android phone',
     deviceType: 'mobile',
     osName: 'Android',
     osVersion: '14',
@@ -345,8 +345,8 @@ const devices: DemoDevice[] = [
   }),
   makeDevice({
     id: 'demo-dev-sarah-iphone',
-    publicId: 'SEC-DEVICE-IPHONE14S',
-    name: 'iPhone 14',
+    publicId: 'SEC-DEVICE-PHONE14S',
+    name: 'iOS phone',
     deviceType: 'mobile',
     osName: 'iOS',
     osVersion: '17.5',
@@ -404,7 +404,7 @@ const audits: DemoAudit[] = [
     createdAt: daysAgo(2),
     actor: 'Priya Naidoo',
     result: 'SUCCESS',
-    reason: 'Left in Uber — Umhlanga',
+    reason: 'Left in a ride-hail car — Umhlanga',
     deviceId: 'demo-dev-priya-s23',
   },
   {
@@ -495,7 +495,7 @@ const panics: DemoPanic[] = [
     incidentId: 'demo-inc-panic-thabo',
     createdAt: minutesAgo(18),
     client: 'Thabo Retail',
-    deviceName: 'Samsung Galaxy A55',
+    deviceName: 'Android phone',
     deviceStatus: 'TRUSTED',
     location: { lat: -29.7265, lng: 31.0654, accuracy: 18 },
     history: [
@@ -514,7 +514,7 @@ const panics: DemoPanic[] = [
     incidentId: null,
     createdAt: hoursAgo(6),
     client: 'Sarah Guest',
-    deviceName: 'iPhone 14',
+    deviceName: 'iOS phone',
     deviceStatus: 'TRUSTED',
     location: { lat: -29.8301, lng: 31.0162, accuracy: 12 },
     history: [
@@ -533,7 +533,7 @@ const panics: DemoPanic[] = [
     incidentId: 'demo-inc-duress-james',
     createdAt: minutesAgo(42),
     client: 'James Demo',
-    deviceName: 'Google Pixel 8 Pro',
+    deviceName: 'Android phone',
     deviceStatus: 'TRUSTED',
     location: { lat: -29.7288, lng: 31.0821, accuracy: 24 },
     history: [
@@ -608,8 +608,8 @@ function statusPayload(session?: AuthSession | null) {
       id: 'crash-detection',
       ok: false,
       warn: true,
-      label: 'Crash Detection (Apple)',
-      detail: 'Crash Detection integration unavailable — Apple SafetyKit entitlement required',
+      label: 'Crash Detection (device sensor)',
+      detail: 'Crash Detection integration unavailable — device safety-kit entitlement required',
     },
     {
       id: 'crash-entitlement',
@@ -622,7 +622,7 @@ function statusPayload(session?: AuthSession | null) {
       id: 'apple-watch',
       ok: false,
       warn: true,
-      label: 'Apple Watch',
+      label: 'Smart watch',
       detail: 'Watch Crash Detection not verified on this client',
     },
     {
@@ -637,7 +637,7 @@ function statusPayload(session?: AuthSession | null) {
       ok: false,
       warn: true,
       label: 'Voice SOS linked',
-      detail: 'Link Alexa / Google / Siri when available',
+      detail: 'Link voice assistants when available',
     },
   ];
   const optional = new Set([
@@ -970,7 +970,7 @@ export function handleDeviceSecurityDemo(args: {
           : 'Your security company has received your emergency alert.',
         isRead: false,
         createdAt: nowIso(),
-        href: '/portal/emergency',
+        href: '/portal/security',
       },
       crNotification: {
         id: `demo-cr-panic-${Date.now()}`,

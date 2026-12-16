@@ -81,7 +81,7 @@ export function billingDocToBrandedData(doc: BillingDocInput): BrandedDocumentDa
   if (doc.type === 'RECEIPT') {
     base.meta = [
       { label: 'Payment ref', value: doc.reference },
-      { label: 'Provider', value: doc.provider || 'PayFast' },
+      { label: 'Provider', value: doc.provider || 'Secure payment gateway' },
       { label: 'Status', value: doc.status || 'COMPLETE' },
       { label: 'Method', value: 'Card / EFT' },
     ];

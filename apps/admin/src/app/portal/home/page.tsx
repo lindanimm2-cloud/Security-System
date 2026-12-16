@@ -52,11 +52,11 @@ type Site = {
 const HOME_FEATURES = [
   { title: 'Property Registration', description: 'Register residential properties linked to your account.', status: 'Included', href: '/portal/home#properties-list', action: 'View properties', price: 'R 300/mo', requiresAccess: 'home' as const, requiresAddon: 'HOME_SECURITY' as const },
   { title: 'Property Profiles', description: 'Address, access instructions, gate codes, and key holders.', status: 'Configured', href: '/portal/home#properties-list', action: 'View profiles', price: 'R 300/mo', requiresAccess: 'home' as const, requiresAddon: 'HOME_SECURITY' as const },
-  { title: 'SA Alarm Integration', description: 'Paradox, DSC, IDS, Ajax, Nemtek fence — Contact ID monitoring.', status: 'Linked', href: '/portal/home#properties-list', action: 'Manage alarm', price: 'R 300/mo', requiresAccess: 'home' as const, requiresAddon: 'HOME_SECURITY' as const },
+  { title: 'SA Alarm Integration', description: 'Works with most SA alarm panels and electric fences — Contact ID monitoring.', status: 'Linked', href: '/portal/home#properties-list', action: 'Manage alarm', price: 'R 300/mo', requiresAccess: 'home' as const, requiresAddon: 'HOME_SECURITY' as const },
   { title: 'Away / Stay / Night Arm', description: 'Full, perimeter, and night arm modes used by SA panels.', status: 'Active', href: '/portal/home#properties-list', action: 'Control alarm', price: 'R 300/mo', requiresAccess: 'home' as const, requiresAddon: 'HOME_SECURITY' as const },
   { title: 'Sensor Zone Alerts', description: 'PIR, beams, fence, smoke, panic, medical, and door contacts.', status: 'Monitoring', href: '/portal/home#surveillance', action: 'View zones', price: 'R 300/mo', requiresAccess: 'home' as const, requiresAddon: 'HOME_SECURITY' as const },
   { title: 'Alarm Event History', description: 'View Contact ID events and zone activations.', href: '/portal/home#surveillance', action: 'View events', price: 'R 300/mo', requiresAccess: 'home' as const, requiresAddon: 'HOME_SECURITY' as const },
-  { title: 'Home Panic', description: 'Trigger emergency response for the property.', status: 'Ready', href: '/portal/emergency', action: 'Emergency hub', requiresAccess: 'emergency' as const },
+  { title: 'Home Panic', description: 'Trigger emergency response for the property.', status: 'Ready', href: '/portal/security', action: 'Emergency Protection', requiresAccess: 'emergency' as const },
   { title: 'CCTV Integration', description: 'View supported surveillance cameras.', status: 'Linked', href: '/portal/home#surveillance', action: 'Open cameras', price: 'R 300/mo', requiresAccess: 'home' as const, requiresAddon: 'HOME_SECURITY' as const },
   { title: 'Live Camera Viewing', description: 'Access live video streams.', status: 'Available', href: '/portal/home#surveillance', action: 'View live', price: 'R 300/mo', requiresAccess: 'home' as const, requiresAddon: 'HOME_SECURITY' as const },
   { title: 'Camera Playback', description: 'Review historical footage where supported.', status: 'Available', href: '/portal/evidence', action: 'View footage', price: 'R 300/mo', requiresAccess: 'home' as const, requiresAddon: 'HOME_SECURITY' as const },
@@ -179,7 +179,7 @@ function HomeContent() {
               >
                 Register property
               </button>
-              <Link href="/portal/protect" className="link-sm">
+              <Link href="/portal/security" className="link-sm">
                 Protect
               </Link>
             </div>

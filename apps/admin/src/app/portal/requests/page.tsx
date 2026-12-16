@@ -9,6 +9,7 @@ import { PortalLayout } from '@/components/portal/PortalLayout';
 import { useApi } from '@/hooks/useApi';
 import { clientApi, type ApiResponse } from '@/lib/api-client';
 import { SERVICE_REQUESTS } from '@/lib/service-requests';
+import { ReqIcon, REQUEST_TILES } from '@/components/portal/ServiceRequestIcons';
 
 type RequestRow = {
   id: string;
@@ -62,19 +63,34 @@ function RequestsContent() {
         </div>
       ) : null}
 
-      <div className="svc-req__quick">
-        {Object.values(SERVICE_REQUESTS).map((def) => (
-          <Link key={def.kind} href={`/portal/requests/${def.kind}`} className="svc-req__quick-card">
-            <strong>{def.title}</strong>
-            <span>New request</span>
-          </Link>
-        ))}
+      <div className="svc-req__quick svc-req__quick--v2">
+        {Object.values(SERVICE_REQUESTS).map((def) => {
+          const t = REQUEST_TILES[def.kind];
+          return (
+            <Link key={def.kind} href={`/portal/requests/${def.kind}`} className="svc-req__quick-card svc-req__tile" data-req={def.kind}>
+              <span className="svc-req__tile-top">
+                <span className="svc-req__tile-ic" aria-hidden>
+                  <ReqIcon name={t.icon} />
+                </span>
+                <span className="svc-req__tile-pill">Request</span>
+              </span>
+              <strong>{def.title}</strong>
+              <span className="svc-req__tile-desc">{t.desc}</span>
+            </Link>
+          );
+        })}
       </div>
 
       <section className="portal-card">
         <h2>Recent</h2>
         {rows.length === 0 ? (
-          <p className="text-muted">No service requests yet.</p>
+          <div className="svc-req__empty">
+            <span className="svc-req__empty-ic" aria-hidden>
+              <ReqIcon name="tray" size={26} />
+            </span>
+            <strong>No service requests yet</strong>
+            <p className="text-muted">Pick a service above to get started. Requests you send show up here with their status.</p>
+          </div>
         ) : (
           <ul className="activity-list">
             {rows.map((row) => (

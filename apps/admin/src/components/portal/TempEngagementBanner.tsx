@@ -71,8 +71,8 @@ export function TempEngagementBanner({
         <div className="temp-engagement-banner__panic temp-engagement-banner__panic--on">
           <p>Panic is armed for this {jobKicker.toLowerCase()}.</p>
           <div className="temp-engagement-banner__panic-actions">
-            <Link href="/portal/protect" className="btn-ok">
-              Open Protect
+            <Link href="/portal/security" className="btn-ok">
+              Emergency Protection
             </Link>
             <button
               type="button"

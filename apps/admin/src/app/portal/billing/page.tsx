@@ -7,6 +7,7 @@ import { PortalLayout } from '@/components/portal/PortalLayout';
 import { BillingDocuments } from '@/components/portal/BillingDocuments';
 import { DebitOrderSetup } from '@/components/portal/DebitOrderSetup';
 import { CardDetailsSetup } from '@/components/portal/CardDetailsSetup';
+import { ClientDocumentsList } from '@/components/portal/ClientDocumentsList';
 
 function BillingContent() {
   const params = useSearchParams();
@@ -35,6 +36,15 @@ function BillingContent() {
       <DebitOrderSetup />
       <CardDetailsSetup />
       <BillingDocuments />
+
+      <section className="portal-card cdocs-card" aria-labelledby="client-docs-title">
+        <div className="cdocs-card__head">
+          <h2 id="client-docs-title">Your documents</h2>
+          <Link href="/portal/policies" className="interactive-text">Policies &amp; regulations →</Link>
+        </div>
+        <p className="text-muted">Agreements, notices, records and certificates in the protection-file format.</p>
+        <ClientDocumentsList />
+      </section>
     </div>
   );
 }

@@ -130,12 +130,7 @@ const PhoneIcon = () => (
     <path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2" />
   </Svg>
 );
-const HubIcon = () => (
-  <Svg>
-    <circle cx="12" cy="12" r="3" />
-    <path d="M12 3v3M12 18v3M3 12h3M18 12h3" />
-  </Svg>
-);
+
 const CheckIcon = () => (
   <Svg>
     <path d="m6 12.5 4 4 8-9" />
@@ -771,17 +766,7 @@ export function PortalSosLauncher(props: {
                     </span>
                   </button>
                 </li>
-                <li>
-                  <Link className="sos-sheet__row sos-tone--muted" href="/portal/emergency" onClick={close}>
-                    <span className="sos-sheet__ico" aria-hidden>
-                      <HubIcon />
-                    </span>
-                    <span className="sos-sheet__txt">
-                      <b>Emergency hub</b>
-                      <small>Contacts, medical profile, response history</small>
-                    </span>
-                  </Link>
-                </li>
+
               </ul>
             </div>
           </div>

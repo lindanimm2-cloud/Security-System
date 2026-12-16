@@ -8,7 +8,9 @@ const COPIED = new Set([
   'more', 'settings', 'profile', 'updates', 'subscription', 'subscription/upgrade', 'billing', 'family',
   'medical', 'vehicles', 'home', 'home-security', 'incidents', 'security', 'contacts', 'safe-zones',
   'location', 'overview', 'protect', 'requests', 'messages',
-  'bot', 'assistant', 'chat', 'emergency', 'evidence', 'family/chat', 'personal', 'communications', 'theft',
+  'bot', 'assistant', 'chat', 'emergency', 'evidence', 'family/chat', 'personal', 'communications', 'theft', 'documents', 'policies',
+  'documents/terms/view', 'documents/privacy/view', 'documents/devices/view',
+  'documents/membership/view', 'documents/home-installation/view', 'documents/vehicle-fitment/view',
 ]);
 
 /** Map a client portal href to its owner equivalent (null = leave as is). */

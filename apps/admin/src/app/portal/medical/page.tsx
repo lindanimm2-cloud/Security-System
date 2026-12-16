@@ -266,23 +266,57 @@ function MedicalContent() {
           </button>
         </div>
 
-        <div className="portal-card medical-summary">
-          <dl className="medical-summary-grid">
-            <MedicalSummaryItem label="Blood type" value={profile.bloodType} />
-            <MedicalSummaryItem label="Allergies" value={profile.allergies} />
-            <MedicalSummaryItem label="Medical aid" value={profile.medicalAidType ?? null} />
-            {showsMedicalAidDetails(profile.medicalAidType) ? (
-              <>
-                <MedicalSummaryItem label="Member number" value={profile.medicalAidMemberNumber ?? null} />
-                <MedicalSummaryItem label="Plan / option" value={profile.medicalAidPlan ?? null} />
-              </>
-            ) : null}
-            <MedicalSummaryItem label="Medications" value={profile.medications} full />
-            <MedicalSummaryItem label="Chronic conditions" value={profile.chronicConditions} full />
-            <MedicalSummaryItem label="Emergency instructions" value={profile.emergencyNotes} full />
-            <MedicalSummaryItem label="Family doctor" value={profile.doctorContact ?? null} />
-            <MedicalSummaryItem label="Ambulance preference" value={profile.ambulancePreference ?? null} />
-          </dl>
+        <div className="portal-card medical-summary medx">
+          <div className="medx__facts">
+            <div className="medx__blood">
+              <span className="medx__k">Blood type</span>
+              <strong>{profile.bloodType?.trim() || '—'}</strong>
+            </div>
+            <div className="medx__allergies">
+              <span className="medx__k">Allergies</span>
+              <div className="medx__chips">
+                {splitList(profile.allergies).length ? (
+                  splitList(profile.allergies).map((a) => (
+                    <span key={a} className="medx__chip medx__chip--warn">
+                      {a}
+                    </span>
+                  ))
+                ) : (
+                  <span className="medx__none">None recorded</span>
+                )}
+              </div>
+            </div>
+          </div>
+
+          <section className="medx__sec">
+            <h2 className="medx__h">Medical aid</h2>
+            <dl className="medx__rows">
+              <MedRow label="Scheme" value={profile.medicalAidType ?? null} />
+              {showsMedicalAidDetails(profile.medicalAidType) ? (
+                <>
+                  <MedRow label="Member number" value={profile.medicalAidMemberNumber ?? null} />
+                  <MedRow label="Plan / option" value={profile.medicalAidPlan ?? null} />
+                </>
+              ) : null}
+            </dl>
+          </section>
+
+          <section className="medx__sec">
+            <h2 className="medx__h">Medications &amp; conditions</h2>
+            <dl className="medx__rows">
+              <MedRow label="Medications" value={profile.medications} />
+              <MedRow label="Chronic conditions" value={profile.chronicConditions} />
+            </dl>
+          </section>
+
+          <section className="medx__sec">
+            <h2 className="medx__h">Emergency instructions</h2>
+            <p className="medx__notes">{profile.emergencyNotes?.trim() || '—'}</p>
+            <dl className="medx__rows">
+              <MedRow label="Family doctor" value={profile.doctorContact ?? null} />
+              <MedRow label="Ambulance preference" value={profile.ambulancePreference ?? null} />
+            </dl>
+          </section>
         </div>
 
         <p className="medical-emergency-hint text-muted">
@@ -400,6 +434,22 @@ function MedicalSummaryItem({
 }) {
   return (
     <div className={`medical-summary-item ${full ? 'medical-summary-item--full' : ''}`}>
+      <dt>{label}</dt>
+      <dd>{value?.trim() ? value : '—'}</dd>
+    </div>
+  );
+}
+
+function splitList(v: string | null | undefined): string[] {
+  return (v ?? '')
+    .split(/[,;\n]/)
+    .map((x) => x.trim())
+    .filter(Boolean);
+}
+
+function MedRow({ label, value }: { label: string; value: string | null | undefined }) {
+  return (
+    <div className="medx__row">
       <dt>{label}</dt>
       <dd>{value?.trim() ? value : '—'}</dd>
     </div>

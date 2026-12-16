@@ -176,7 +176,7 @@ function SetupContent() {
               >
                 Open protection file
               </button>
-              <Link href="/portal/protect">Open Protect</Link>
+              <Link href="/portal/security">Emergency Protection</Link>
             </div>
           </SecurityArticle>
         ) : null}

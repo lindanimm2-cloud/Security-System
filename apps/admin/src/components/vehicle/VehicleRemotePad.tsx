@@ -260,39 +260,42 @@ export function VehicleRemotePad({
           <div className={`ops-cmd-group ops-cmd-group--emergency ${panic ? 'is-active' : ''}`}>
             <p className="ops-cmd-group__label">Emergency</p>
             {state.theftRecovery ? (
-              <div className="ops-cmd-panic">
-                <div className="ops-cmd-panic__copy">
-                  <strong>{emergency.label}</strong>
-                  <span>
-                    Update the situation so responders and notifications stay accurate, then clear when
-                    secured.
-                  </span>
-                </div>
-                {onEmergencyStatusChange ? (
-                  <VehicleEmergencyStatusPicker
-                    status={emergency.value}
-                    disabled={disabled}
-                    busy={statusBusy || anyBusy}
-                    compact
-                    onChange={async (next) => {
-                      setStatusBusy(true);
-                      try {
-                        await onEmergencyStatusChange(next);
-                      } finally {
-                        setStatusBusy(false);
-                      }
-                    }}
+              <RecoveryCard
+                label={emergency.badge}
+                registration={registration}
+                active={Boolean(state.theftRecovery)}
+                picker={
+                  onEmergencyStatusChange ? (
+                    <VehicleEmergencyStatusPicker
+                      status={emergency.value}
+                      disabled={disabled}
+                      busy={statusBusy || anyBusy}
+                      compact
+                      onChange={async (next) => {
+                        setStatusBusy(true);
+                        try {
+                          await onEmergencyStatusChange(next);
+                        } finally {
+                          setStatusBusy(false);
+                        }
+                      }}
+                    />
+                  ) : null
+                }
+                endControl={
+                  <HoldToActivate
+                    className="vrec__end"
+                    label="End recovery · hold"
+                    holdLabel="Keep holding…"
+                    holdMs={1500}
+                    tone="neutral"
+                    hideHint
+                    keepLabel
+                    disabled={disabled || anyBusy || isBusy('clearRecovery')}
+                    onActivate={() => void runCommand('clearRecovery')}
                   />
-                ) : null}
-                <button
-                  type="button"
-                  className="ops-cmd-panic__btn ops-cmd-panic__btn--clear"
-                  disabled={disabled || anyBusy || isBusy('clearRecovery')}
-                  onClick={() => void runCommand('clearRecovery')}
-                >
-                  {label('clearRecovery', 'End recovery', 'Clearing…')}
-                </button>
-              </div>
+                }
+              />
             ) : (
               <div className="ops-cmd-panic">
                 <div className="ops-cmd-panic__copy">
@@ -551,5 +554,88 @@ function CutIcon() {
       <circle cx="6.5" cy="17.5" r="2.75" />
       <path d="M20 4.5L9 15.5M9 8.5L20 19.5" />
     </svg>
+  );
+}
+
+function sinceLabel(ms: number) {
+  const m = Math.max(0, Math.floor(ms / 60000));
+  if (m < 1) return 'Started just now';
+  if (m < 60) return `Started ${m} min ago`;
+  const h = Math.floor(m / 60);
+  if (h < 24) return `Started ${h} h ${m % 60} min ago`;
+  return `Started ${Math.floor(h / 24)} d ago`;
+}
+
+/** Vehicle recovery card: charcoal glass with red accent, situation chips, hold to end. */
+function RecoveryCard({
+  label,
+  registration,
+  active,
+  picker,
+  endControl,
+}: {
+  label: string;
+  registration: string | null;
+  active: boolean;
+  picker: ReactNode;
+  endControl: ReactNode;
+}) {
+  const key = `4ds-vehicle-recovery-start-${registration ?? 'vehicle'}`;
+  const [started, setStarted] = useState<number | null>(null);
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    if (!active) return;
+    let t: number | null = null;
+    try {
+      const raw = window.localStorage.getItem(key);
+      t = raw ? Number(raw) : null;
+    } catch {
+      t = null;
+    }
+    if (!t || !Number.isFinite(t)) {
+      // Demo: recovery already running when the page opens.
+      t = Date.now() - 23 * 60000;
+      try {
+        window.localStorage.setItem(key, String(t));
+      } catch {
+        /* ignore */
+      }
+    }
+    setStarted(t);
+    const id = window.setInterval(() => setNow(Date.now()), 30000);
+    return () => window.clearInterval(id);
+  }, [active, key]);
+  useEffect(() => {
+    if (active) return;
+    try {
+      window.localStorage.removeItem(key);
+    } catch {
+      /* ignore */
+    }
+  }, [active, key]);
+  return (
+    <div className="vrec" data-recovery-card>
+      <header className="vrec__head">
+        <span className="vrec__ic" aria-hidden>
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M5 16v-4l2-5h10l2 5v4" />
+            <path d="M3 16h18v3H3z" />
+            <circle cx="7" cy="19" r="1.2" />
+            <circle cx="17" cy="19" r="1.2" />
+          </svg>
+        </span>
+        <div className="vrec__title">
+          <strong>{label.toUpperCase()} · Recovery active</strong>
+          <small>
+            {started ? sinceLabel(now - started) : 'Started recently'}
+            {registration ? ` · ${registration}` : ''}
+          </small>
+        </div>
+        <span className="vrec__live"><i aria-hidden />Live</span>
+      </header>
+      <p className="vrec__copy">Update the situation so responders and notifications stay accurate, then hold to end when secured.</p>
+      {picker}
+      {endControl}
+    </div>
   );
 }

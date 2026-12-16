@@ -44,7 +44,7 @@ const FLOW = [
 ];
 
 const INSTRUMENTS = [
-  { href: '/portal/protect', code: 'P', title: 'Protect', body: 'Live Panic, Silent Panic, medical and fire holds.' },
+  { href: '/portal/contacts', code: 'P', title: 'Emergency contacts', body: 'Live Panic, Silent Panic, medical and fire holds.' },
   { href: '/portal/security/devices', code: 'A', title: 'Trusted devices', body: 'Primary, trusted, temporary, lost and revoked.' },
   { href: '/portal/security/replace-device', code: 'R', title: 'Replace primary', body: 'Revoke the outgoing phone and activate this device as primary.' },
   { href: '/portal/security/emergency-access', code: 'B', title: 'Emergency access', body: 'Recover from another phone or the web without weakening authentication.' },

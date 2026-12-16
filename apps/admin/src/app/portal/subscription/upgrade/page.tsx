@@ -83,7 +83,7 @@ function UpgradeContent() {
                 <div className="tier-price">{a.priceFormatted}</div>
                 <p>{a.description}</p>
                 <button type="button" className="btn-primary" onClick={() => checkout('addon', a.code)} disabled={!!checkingOut}>
-                  {checkingOut === a.code ? <LoadingSpinner label="" size="sm" /> : 'Add via PayFast'}
+                  {checkingOut === a.code ? <LoadingSpinner label="" size="sm" /> : 'Add via secure checkout'}
                 </button>
               </div>
             ))}
@@ -92,7 +92,7 @@ function UpgradeContent() {
       </section>
 
       <div className="portal-card payfast-card">
-        <h3>Secure checkout with PayFast</h3>
+        <h3>Secure checkout</h3>
         <p className="text-muted">
           PCI-DSS compliant · Card, debit card, EFT &amp; instant EFT · Trusted across South Africa
         </p>

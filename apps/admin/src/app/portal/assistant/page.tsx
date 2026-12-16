@@ -1,20 +1,15 @@
 'use client';
 
-import { PortalLayout } from '@/components/portal/PortalLayout';
-import { FleetAssistant } from '@/components/nexus/FleetAssistant';
+import { useEffect } from 'react';
+import { useRouter } from 'next/navigation';
+import { LoadingSpinner } from '@/components/LoadingSpinner';
 
-export default function PortalAssistantPage() {
-  return (
-    <PortalLayout>
-      <div className="nx">
-        <header className="nx-head">
-          <div>
-            <h1>AI reports</h1>
-            <p>Ask about your car and get a report you can download, email or send to WhatsApp.</p>
-          </div>
-        </header>
-        <FleetAssistant scope="client" />
-      </div>
-    </PortalLayout>
-  );
+/** Merged into 4DS Assistant (/portal/bot). */
+export default function AssistantRedirectPage() {
+  const router = useRouter();
+  useEffect(() => {
+    const owner = window.location.pathname.startsWith('/owner/');
+    router.replace(owner ? '/owner/p/bot' : '/portal/bot');
+  }, [router]);
+  return <LoadingSpinner label="Opening 4DS Assistant…" fullScreen />;
 }

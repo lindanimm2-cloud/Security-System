@@ -386,7 +386,7 @@ export function ControlRoomChat() {
         <div className="fam-chat-head__actions">
           <span className="badge badge--live cr-chat-live">LIVE</span>
           <Link
-            href="/portal/protect"
+            href="/portal/security"
             className="fam-chat-icon-btn"
             title="Emergency Protect"
             aria-label="Open Protect for emergencies"
@@ -399,8 +399,8 @@ export function ControlRoomChat() {
       <div className="cr-chat-notice">
         <p>
           For emergencies use{' '}
-          <Link href="/portal/protect" className="interactive-text">
-            Protect
+          <Link href="/portal/security" className="interactive-text">
+            Emergency Protection
           </Link>{' '}
           or hold panic. This chat is for updates and non-emergency support.
         </p>

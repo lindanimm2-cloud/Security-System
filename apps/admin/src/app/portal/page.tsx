@@ -355,7 +355,7 @@ function OverviewDashboard() {
           }
           actions={
             <>
-              <Link href="/portal/protect">Protect</Link>
+              <Link href="/portal/security">Emergency Protection</Link>
               <Link href="/portal/incidents">Response</Link>
             </>
           }
@@ -720,9 +720,9 @@ function OverviewDashboard() {
           <section className="portal-card">
             <h2>Job tools</h2>
             <div className="action-grid">
-              <Link href="/portal/protect" className="action-tile">
+              <Link href="/portal/security" className="action-tile">
                 <span className="action-icon" aria-hidden><NavIcon name="emergency" size={18} /></span>
-                <span className="action-label">Protect</span>
+                <span className="action-label">Emergency Protection</span>
                 <span className="action-desc">Panic & silent alert</span>
               </Link>
               <Link href="/portal/chat" className="action-tile">
@@ -765,9 +765,9 @@ function OverviewDashboard() {
                 <span className="action-label">Alerts</span>
                 <span className="action-desc">{d.stats.activeIncidents} active</span>
               </Link>
-              <Link href="/portal/emergency" className="action-tile">
+              <Link href="/portal/security" className="action-tile">
                 <span className="action-icon" aria-hidden><NavIcon name="emergency" size={18} /></span>
-                <span className="action-label">Emergency Hub</span>
+                <span className="action-label">Emergency Protection</span>
               </Link>
             </div>
           </section>
@@ -776,7 +776,7 @@ function OverviewDashboard() {
         {jobOnly ? null : (
           <>
             <section className="portal-card">
-              <Link href="/portal/emergency" className="card-title-link">
+              <Link href="/portal/security" className="card-title-link">
                 <h2>Active Services</h2>
               </Link>
               <div className="service-status-grid">

@@ -90,7 +90,7 @@ export function PortalLiveSheet({
             Command
           </button>
         ) : (
-          <Link href="/portal/protect" className="portal-live-action">
+          <Link href="/portal/security" className="portal-live-action">
             <span className="portal-live-action__icon" aria-hidden>
               <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor">
                 <path d="M12 2 4.5 5.2v5.4c0 4.7 3.2 9 7.5 10.4 4.3-1.4 7.5-5.7 7.5-10.4V5.2L12 2Z" />

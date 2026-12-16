@@ -16,7 +16,7 @@ export default function FamilyChatPage() {
                 Family Safety
               </Link>
               {' · '}
-              <Link href="/portal/emergency" className="interactive-text">
+              <Link href="/portal/security" className="interactive-text">
                 Emergency Hub
               </Link>
             </p>

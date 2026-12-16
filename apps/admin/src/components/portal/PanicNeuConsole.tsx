@@ -40,7 +40,7 @@ export function PanicNeuConsole({
   onVehicle,
   showMedical = true,
   showHub = false,
-  hubHref = '/portal/emergency',
+  hubHref = '/portal/security',
   className = '',
   id,
 }: Props) {

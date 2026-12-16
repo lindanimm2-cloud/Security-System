@@ -267,7 +267,7 @@ export function HomeAlarmControl({
             <h2>{primary.name}</h2>
             {!isDashboard ? (
               <p className="home-alarm-card__desc">
-                Away, Stay and Night modes for Paradox, DSC, IDS, Ajax and Nemtek panels. Press and hold
+                Away, Stay and Night modes on most SA alarm panels and fence energisers. Press and hold
                 to change mode.
               </p>
             ) : null}

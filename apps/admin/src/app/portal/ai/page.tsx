@@ -2,11 +2,14 @@
 
 import { useEffect } from 'react';
 import { useRouter } from 'next/navigation';
+import { LoadingSpinner } from '@/components/LoadingSpinner';
 
-export default function AiPage() {
+/** Merged into 4DS Assistant (/portal/bot). */
+export default function AssistantRedirectPage() {
   const router = useRouter();
   useEffect(() => {
-    router.replace('/portal/emergency');
+    const owner = window.location.pathname.startsWith('/owner/');
+    router.replace(owner ? '/owner/p/bot' : '/portal/bot');
   }, [router]);
-  return null;
+  return <LoadingSpinner label="Opening 4DS Assistant…" fullScreen />;
 }

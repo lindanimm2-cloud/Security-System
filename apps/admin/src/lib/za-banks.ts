@@ -1,16 +1,16 @@
 /** South African banks commonly used for Naedo / DebiCheck debit orders. */
 export const ZA_BANKS = [
-  { name: 'Absa', branchCode: '632005' },
-  { name: 'African Bank', branchCode: '430000' },
-  { name: 'Bank Zero', branchCode: '888000' },
-  { name: 'Bidvest Bank', branchCode: '462005' },
-  { name: 'Capitec', branchCode: '470010' },
-  { name: 'Discovery Bank', branchCode: '679000' },
-  { name: 'FNB', branchCode: '250655' },
-  { name: 'Investec', branchCode: '580105' },
-  { name: 'Nedbank', branchCode: '198765' },
-  { name: 'Standard Bank', branchCode: '051001' },
-  { name: 'TymeBank', branchCode: '678910' },
+  { name: 'Demo Bank 1', branchCode: '632005' },
+  { name: 'Demo Bank 2', branchCode: '430000' },
+  { name: 'Demo Bank 3', branchCode: '888000' },
+  { name: 'Demo Bank 4', branchCode: '462005' },
+  { name: 'Demo Bank 5', branchCode: '470010' },
+  { name: 'Demo Bank 6', branchCode: '679000' },
+  { name: 'Demo Bank 7', branchCode: '250655' },
+  { name: 'Demo Bank 8', branchCode: '580105' },
+  { name: 'Demo Bank 9', branchCode: '198765' },
+  { name: 'Demo Bank 10', branchCode: '051001' },
+  { name: 'Demo Bank 11', branchCode: '678910' },
 ] as const;
 
 export const ZA_ACCOUNT_TYPES = [

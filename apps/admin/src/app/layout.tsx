@@ -27,6 +27,7 @@ import './owner-personal.css';
 import './home-security.css';
 import './hold-no-select.css';
 import './portal-glass.css';
+import './portal-sec12.css';
 import './control-room-ops.css';
 
 export const metadata: Metadata = {

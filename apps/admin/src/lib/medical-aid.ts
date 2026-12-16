@@ -4,20 +4,10 @@
  */
 
 export const SA_MEDICAL_AID_SCHEMES = [
-  'Discovery Health',
-  'Bonitas',
-  'Momentum Medical Scheme',
-  'GEMS',
-  'Bestmed',
-  'Medihelp',
-  'Fedhealth',
-  'Medshield',
-  'KeyHealth',
-  'Bankmed',
-  'Profmed',
-  'Sizwe Hosmed',
-  'Polmed',
-  'CompCare',
+  'Demo Medical Aid',
+  'Demo Medical Aid Plus',
+  'Demo Medical Scheme',
+  'Demo Health Plan',
   'Other',
   'None / self-funded',
 ] as const;

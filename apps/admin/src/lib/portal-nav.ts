@@ -27,7 +27,6 @@ export const PORTAL_NAV: PortalNavSection[] = [
       // Job desk for job-only temp clients (hidden for everyone else; /portal opens the live map).
       { href: '/portal', label: 'Job desk', icon: 'dashboard', exact: true },
       { href: '/portal/bot', label: '4DS Assistant', icon: 'chat' },
-      { href: '/portal/assistant', label: 'AI reports', icon: 'report' },
       { href: '/portal/chat', label: 'Control Room Chat', icon: 'dispatch-chat' },
     ],
   },
@@ -35,8 +34,6 @@ export const PORTAL_NAV: PortalNavSection[] = [
     title: 'Emergency',
     icon: 'emergency',
     items: [
-      { href: '/portal/protect', label: 'Protect', icon: 'emergency', requiresAccess: 'emergency' },
-      { href: '/portal/emergency', label: 'Emergency Hub', icon: 'hub', requiresAccess: 'emergency' },
       { href: '/portal/security', label: 'Emergency Protection', icon: 'officers', requiresAccess: 'emergency' },
       { href: '/portal/contacts', label: 'Emergency Contacts', icon: 'contacts', requiresAccess: 'emergency' },
       { href: '/portal/medical', label: 'Medical', icon: 'medical', requiresAccess: 'medical' },
@@ -79,10 +76,12 @@ export const PORTAL_NAV: PortalNavSection[] = [
     icon: 'account',
     items: [
       { href: '/portal/subscription', label: 'Subscription', icon: 'subscription' },
-      { href: '/portal/billing', label: 'Billing & Documents', icon: 'documents' },
+      { href: '/portal/billing', label: 'Billing', icon: 'documents' },
       { href: '/portal/subscription/upgrade', label: 'Upgrade Plan', icon: 'upgrade' },
       { href: '/portal/updates', label: 'Security Updates', icon: 'updates' },
       { href: '/portal/profile', label: 'Profile', icon: 'profile' },
+      { href: '/portal/documents', label: 'Documents', icon: 'documents' },
+      { href: '/portal/policies', label: 'Policies & regulations', icon: 'record' },
       { href: '/portal/settings', label: 'Settings', icon: 'account' },
     ],
   },
@@ -103,6 +102,8 @@ const JOB_ONLY_ACCOUNT_HREFS = new Set([
   '/portal/profile',
   '/portal/settings',
   '/portal/updates',
+  '/portal/documents',
+  '/portal/policies',
 ]);
 
 const JOB_ONLY_OVERVIEW_HREFS = new Set(['/portal', '/portal/chat']);
@@ -136,10 +137,8 @@ export function filterPortalNav(
         if (section.title === 'Personal') return false;
         if (section.title === 'Emergency') {
           return (
-            item.href === '/portal/protect' ||
             item.href === '/portal/contacts' ||
-            item.href === '/portal/incidents' ||
-            item.href === '/portal/emergency'
+            item.href === '/portal/incidents'
           );
         }
         return true;
@@ -192,7 +191,6 @@ const JOB_ONLY_MOBILE: Array<{
   requiresAccess?: keyof AccessMap;
 }> = [
   { href: '/portal', mobileLabel: 'Job', icon: 'dashboard', exact: true },
-  { href: '/portal/protect', mobileLabel: 'Protect', icon: 'emergency', requiresAccess: 'emergency' },
   { href: '/portal/chat', mobileLabel: 'Chat', icon: 'dispatch-chat' },
   { href: '/portal/contacts', mobileLabel: 'Contacts', icon: 'contacts', requiresAccess: 'emergency' },
   { href: '/portal/settings', mobileLabel: 'Account', icon: 'settings' },
@@ -247,12 +245,6 @@ export function portalRailDock(
         icon: 'dashboard' as NavIconName,
         exact: true,
       },
-      byHref('/portal/protect') && {
-        id: 'protect',
-        href: '/portal/protect',
-        label: 'Protect',
-        icon: 'emergency' as NavIconName,
-      },
       byHref('/portal/chat') && {
         id: 'chat',
         href: '/portal/chat',
@@ -280,12 +272,6 @@ export function portalRailDock(
       href: '/portal/bot',
       label: 'Assistant',
       icon: 'chat' as NavIconName,
-    },
-    byHref('/portal/protect') && {
-      id: 'protect',
-      href: '/portal/protect',
-      label: 'Protect',
-      icon: 'emergency' as NavIconName,
     },
     byHref('/portal/home') && {
       id: 'home',

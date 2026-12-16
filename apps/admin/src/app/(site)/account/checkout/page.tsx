@@ -95,7 +95,7 @@ function SiteCheckoutContent() {
       <section className="nx-page-hero nx-page-hero--rich">
         <div className="nx-page-hero-inner">
           <p className="nx-eyebrow">Checkout</p>
-          <h1>PayFast payment</h1>
+          <h1>Secure payment</h1>
           <p>
             {isMonthly
               ? 'Monthly subscription renewal — stays on the Nexus website.'
@@ -186,7 +186,7 @@ function SiteCheckoutContent() {
           {method === 'eft' && (
             <div style={{ marginTop: '1rem' }}>
               <p className="nx-muted">
-                Instant EFT via PayFast — you will be redirected to authorise payment.
+                Instant EFT — you will be redirected to authorise payment.
               </p>
               <button
                 type="button"

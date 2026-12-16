@@ -63,7 +63,7 @@ function CheckoutContent() {
         <div className="checkout-header">
           <BrandMark variant="portal" href={false} compact showProduct={false} />
           <div>
-            <h1>PayFast Checkout</h1>
+            <h1>Secure Checkout</h1>
             <p className="text-muted">
               {isMonthly ? 'Monthly subscription renewal' : 'Plan upgrade / add-on'}
             </p>
@@ -96,7 +96,7 @@ function CheckoutContent() {
         )}
 
         {method === 'eft' && (
-          <p className="text-muted checkout-eft-note">You will be redirected to your bank to authorise an instant EFT payment via PayFast.</p>
+          <p className="text-muted checkout-eft-note">You will be redirected to your bank to authorise an instant EFT payment via our secure payment gateway.</p>
         )}
 
         {method === 'debit_order' && (

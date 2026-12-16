@@ -123,7 +123,7 @@ function SubscriptionContent() {
       <div className="page-header">
         <div>
           <h1>Subscription & Billing</h1>
-          <p className="text-muted">Manage your plan, add-ons, and payments via PayFast.</p>
+          <p className="text-muted">Manage your plan, add-ons, and payments via secure checkout.</p>
         </div>
         <div className="btn-row">
           <Link href="/portal/subscription/upgrade" className="btn-primary">View upgrades</Link>
@@ -232,11 +232,8 @@ function SubscriptionContent() {
       </div>
 
       <div className="portal-card payfast-card">
-        <h2>PayFast — Recommended payment gateway</h2>
+        <h2>Secure payment gateway — Recommended</h2>
         <p className="text-muted">{p.paymentProvider.description}</p>
-        <a href={p.paymentProvider.website} target="_blank" rel="noopener noreferrer" className="interactive-text">
-          Learn more at payfast.co.za →
-        </a>
       </div>
 
       <div className="tier-grid">

@@ -96,17 +96,9 @@ function KindContent() {
 
   return (
     <div className="page-content svc-req">
-      <p className="text-muted">
-        <Link href="/portal/personal">← Personal security</Link>
-        {' · '}
-        <Link href="/portal/requests">My requests</Link>
+      <p className="text-muted svc-req__back">
+        <Link href="/portal/requests">← Service requests</Link>
       </p>
-      <div className="page-header">
-        <div>
-          <h1>{def.title}</h1>
-          <p className="text-muted">{def.summary}</p>
-        </div>
-      </div>
       <ServiceRequestForm def={def} />
     </div>
   );

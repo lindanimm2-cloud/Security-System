@@ -9,7 +9,7 @@ export default function PortalControlRoomChatPage() {
     <PortalLayout>
       <div className="page-content page-content--chat page-content--messaging">
         <div className="cr-chat-page-links">
-          <Link href="/portal/emergency" className="interactive-text">
+          <Link href="/portal/security" className="interactive-text">
             Emergency Hub
           </Link>
           <span aria-hidden>·</span>

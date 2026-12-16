@@ -141,7 +141,7 @@ const techJobs: TechJob[] = [
     jobType: 'ALARM',
     clientName: 'James Demo',
     clientPhone: '+27829876543',
-    equipmentNotes: 'Paradox Magellan panel',
+    equipmentNotes: 'Wireless alarm panel',
   },
   {
     id: 'demo-job-3',
@@ -596,7 +596,7 @@ function ensureDemoDuty(officerId: string): DemoOfficerDuty {
       dutyModeActive: seeded,
       dutyStartedAt: seeded ? new Date(Date.now() - 45 * 60_000).toISOString() : null,
       lastHeartbeatAt: seeded ? new Date().toISOString() : null,
-      deviceLabel: seeded ? 'Samsung Galaxy · Web' : null,
+      deviceLabel: seeded ? 'Android phone · Web' : null,
       batteryPct: seeded ? 87 : null,
       networkType: seeded ? '4g' : null,
       appVersion: '1.4.0',
@@ -1428,18 +1428,18 @@ let demoMedical = {
   emergencyNotes: 'Insulin stored in fridge. Contact James if unresponsive.',
   doctorContact: 'Dr Naidoo · +27 31 555 0199',
   ambulancePreference: 'Netcare 911',
-  medicalAidType: 'Discovery Health',
-  medicalAidMemberNumber: 'DH-88429103',
+  medicalAidType: 'Demo Medical Aid',
+  medicalAidMemberNumber: 'MA-88429103',
   medicalAidPlan: 'Executive',
   isComplete: true,
 };
 
-const demoSafeZones = [
-  { id: 'demo-zone-1', name: 'Home — Umhlanga', lat: '-29.728', lng: '31.078', radiusM: 400 },
-  { id: 'demo-zone-2', name: 'School drop-off', lat: '-29.8488', lng: '31.0099', radiusM: 250 },
-  { id: 'demo-zone-3', name: 'Warehouse — Prospecton', lat: '-29.978', lng: '30.955', radiusM: 600 },
-  { id: 'demo-zone-4', name: 'Gateway retail', lat: '-29.726', lng: '31.067', radiusM: 350 },
-  { id: 'demo-zone-5', name: 'Hillcrest farmstead', lat: '-29.78', lng: '30.762', radiusM: 800 },
+const demoSafeZones: { id: string; name: string; lat: string; lng: string; radiusM: number; address?: string | null; kind?: string; notifyEnter?: boolean; notifyExit?: boolean }[] = [
+  { id: 'demo-zone-1', name: 'Home', lat: '-29.728', lng: '31.078', radiusM: 400, address: '12 Jacaranda Close, Sunnyvale Estate', kind: 'home' },
+  { id: 'demo-zone-2', name: 'School drop-off', lat: '-29.8488', lng: '31.0099', radiusM: 250, address: 'Sunnyvale Primary School, School Road, Sunnyvale', kind: 'school' },
+  { id: 'demo-zone-3', name: 'Office', lat: '-29.978', lng: '30.955', radiusM: 600, address: 'Riverside Office Park, Block C, Riverside', kind: 'work' },
+  { id: 'demo-zone-4', name: 'Shopping centre', lat: '-29.726', lng: '31.067', radiusM: 350, address: 'Sunnyvale Shopping Centre, Main Road, Sunnyvale', kind: 'other' },
+  { id: 'demo-zone-5', name: 'Parents’ home', lat: '-29.78', lng: '30.762', radiusM: 800, address: '21 Acacia Avenue, Riverside Estate', kind: 'other' },
 ];
 
 type DemoStoreOrder = {
@@ -2097,8 +2097,8 @@ const demoFleet = [
     id: 'demo-fleet-vip-1',
     registration: 'ND 4DS-VIP',
     callSign: 'VIP 1',
-    make: 'Mercedes-Benz',
-    model: 'V-Class',
+    make: 'People carrier',
+    model: '',
     color: 'Black',
     vehicleType: 'VIP_TRANSPORT',
     teamName: 'VIP transport',
@@ -2134,8 +2134,8 @@ const demoFleet = [
     id: 'demo-fleet-1',
     registration: 'ND 4DS-101',
     callSign: 'Unit 101',
-    make: 'Toyota',
-    model: 'Hilux',
+    make: 'Response bakkie',
+    model: '',
     color: 'White',
     vehicleType: 'ARMED_RESPONSE',
     teamName: 'Armed response',
@@ -2182,8 +2182,8 @@ const demoFleet = [
     id: 'demo-fleet-2',
     registration: 'ND 4DS-ALS',
     callSign: 'Medic 1',
-    make: 'Mercedes',
-    model: 'Sprinter',
+    make: 'Ambulance',
+    model: '',
     color: 'White',
     vehicleType: 'MEDICAL',
     teamName: 'Medical',
@@ -2230,8 +2230,8 @@ const demoFleet = [
     id: 'demo-fleet-3',
     registration: 'ND 4DS-204',
     callSign: 'Unit 204',
-    make: 'Ford',
-    model: 'Ranger',
+    make: 'Patrol bakkie',
+    model: '',
     color: 'Silver',
     vehicleType: 'PATROL',
     teamName: 'Patrol',
@@ -2265,8 +2265,8 @@ const demoFleet = [
     id: 'demo-fleet-4',
     registration: 'ND 4DS-FIRE',
     callSign: 'Engine 1',
-    make: 'Scania',
-    model: 'P320',
+    make: 'Fire engine',
+    model: '',
     color: 'Red',
     vehicleType: 'FIRE_TRUCK',
     teamName: 'Fire',
@@ -2283,8 +2283,8 @@ const demoFleet = [
     id: 'demo-fleet-5',
     registration: 'ND 4DS-TAC',
     callSign: 'TAC 1',
-    make: 'Toyota',
-    model: 'Land Cruiser',
+    make: 'Tactical SUV',
+    model: '',
     color: 'Black',
     vehicleType: 'TACTICAL',
     teamName: 'Tactical',
@@ -2301,8 +2301,8 @@ const demoFleet = [
     id: 'demo-fleet-6',
     registration: 'ND 4DS-RR1',
     callSign: 'Bike 1',
-    make: 'BMW',
-    model: 'R 1250 GS',
+    make: 'Patrol motorcycle',
+    model: '',
     color: 'Yellow',
     vehicleType: 'MOTORCYCLE',
     teamName: 'Rapid response',
@@ -2315,8 +2315,8 @@ const demoFleet = [
     id: 'demo-fleet-7',
     registration: 'ND 4DS-UM1',
     callSign: 'Ghost 1',
-    make: 'Volkswagen',
-    model: 'Polo',
+    make: 'Unmarked hatchback',
+    model: '',
     color: 'Grey',
     vehicleType: 'UNMARKED',
     teamName: 'Unmarked',
@@ -3626,9 +3626,32 @@ export async function handleDemoRequest<T>({
       lat: String(payload.lat ?? demoClientLocation.lat),
       lng: String(payload.lng ?? demoClientLocation.lng),
       radiusM: Number(payload.radiusM ?? 500),
+      address: typeof payload.address === 'string' ? payload.address : null,
+      kind: typeof payload.kind === 'string' ? payload.kind : 'other',
+      notifyEnter: payload.notifyEnter !== false,
+      notifyExit: payload.notifyExit !== false,
     };
     demoSafeZones.push(zone);
     return ok(zone) as T;
+  }
+  {
+    const zoneMatch = clean.match(/^\/client\/safe-zones\/([^/]+)$/);
+    if (zoneMatch && m === 'PATCH') {
+      const z = demoSafeZones.find((x) => x.id === zoneMatch[1]) as (Record<string, unknown> | undefined);
+      if (!z) return { success: false as const, message: 'Safe zone not found' } as T;
+      if (typeof payload.name === 'string' && payload.name.trim()) z.name = payload.name.trim();
+      if (payload.lat != null) z.lat = String(payload.lat);
+      if (payload.lng != null) z.lng = String(payload.lng);
+      if (payload.radiusM != null) z.radiusM = Math.max(50, Math.min(5000, Number(payload.radiusM) || 500));
+      for (const k of ['address', 'kind', 'notifyEnter', 'notifyExit']) if (k in payload) z[k] = payload[k];
+      return ok(z) as T;
+    }
+    if (zoneMatch && m === 'DELETE') {
+      const idx = demoSafeZones.findIndex((x) => x.id === zoneMatch[1]);
+      if (idx < 0) return { success: false as const, message: 'Safe zone not found' } as T;
+      const [removed] = demoSafeZones.splice(idx, 1);
+      return ok(removed) as T;
+    }
   }
   if (clean === '/client/panic/test' && m === 'POST') {
     // Test alarm: logged for the control room as a TEST, never dispatched.
@@ -3924,9 +3947,9 @@ export async function handleDemoRequest<T>({
   if (clean === '/client/plans' && m === 'GET') {
     return ok({
       paymentProvider: {
-        name: 'PayFast',
+        name: 'Secure payment gateway',
         description: 'Secure South African payments for monthly cover and upgrades (demo).',
-        website: 'https://www.payfast.co.za',
+        website: '',
       },
       tiers: [
         {
@@ -4074,7 +4097,7 @@ export async function handleDemoRequest<T>({
         : `Add-on: ${String(payload.addonCode ?? 'service')}`;
     demoCheckoutPayments[ref] = {
       reference: ref,
-      provider: 'PayFast',
+      provider: 'Secure payment gateway',
       amountFormatted: 'R499.00',
       status: 'PENDING',
       description,
@@ -4090,7 +4113,7 @@ export async function handleDemoRequest<T>({
       const ref = decodeURIComponent(payMatch[1]);
       const payment = demoCheckoutPayments[ref] ?? {
         reference: ref,
-        provider: 'PayFast',
+        provider: 'Secure payment gateway',
         amountFormatted: 'R499.00',
         status: ref.startsWith('PF-DEMO-') ? 'PENDING' : 'COMPLETE',
         description: 'Subscription payment',
@@ -4674,7 +4697,7 @@ export async function handleDemoRequest<T>({
         theftRecovery: demoVehicleState.theftRecovery,
         immobiliserOn: demoVehicleState.immobiliserOn,
         doorsLocked: demoVehicleState.doorsLocked,
-        insuranceInfo: 'Santam comprehensive',
+        insuranceInfo: 'Demo Insurance comprehensive',
       };
       return ok({
         vehicle: {
@@ -4694,7 +4717,7 @@ export async function handleDemoRequest<T>({
             (v.theftRecovery ? demoVehicleState.emergencyStatus ?? 'STOLEN' : null),
           immobiliserOn: v.immobiliserOn,
           doorsLocked: v.doorsLocked ?? true,
-          insuranceInfo: 'insuranceInfo' in v ? v.insuranceInfo : 'Santam comprehensive',
+          insuranceInfo: 'insuranceInfo' in v ? v.insuranceInfo : 'Demo Insurance comprehensive',
           updatedAt: new Date().toISOString(),
         },
         tracking: {
@@ -7245,7 +7268,7 @@ export async function handleDemoRequest<T>({
       ],
       response: { slaMinutes: 8, nearestUnit: 'Unit 101', lastIncident: 'Panic · 2 min ago' },
       equipment: [
-        { name: 'Paradox panel', serial: 'PX-8821', status: 'Online' },
+        { name: 'Alarm panel', serial: 'PX-8821', status: 'Online' },
         { name: 'NVR', serial: 'NX-CAM-4412', status: 'Online' },
       ],
       incidents: demoIncidents.slice(0, 3).map((i) => ({
