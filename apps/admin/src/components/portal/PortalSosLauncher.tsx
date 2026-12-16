@@ -27,6 +27,7 @@ import {
   VehiclePanicIcon,
 } from '@/components/portal/PanicNeuIcons';
 import { usePortalSosTarget } from '@/components/portal/PortalSosContext';
+import { setActivePanic, setPanicFanOpen, togglePanicFan, updateActivePanic, useActivePanic } from '@/lib/sos-active';
 
 /**
  * Client SOS — one raised round SOS button (phone tab bar centre, desktop
@@ -250,6 +251,8 @@ export function PortalSosLauncher(props: {
   const [orbHint, setOrbHint] = useState(false);
   const orbHintTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [classify, setClassify] = useState<{ picked: string | null; busy: string | null; error: string | null }>({ picked: null, busy: null, error: null });
+  /** SEC-15: bumps each time a type is picked, so the fan auto-closes only after a fresh pick (not when reopened). */
+  const [pickSeq, setPickSeq] = useState(0);
   const [anchor, setAnchor] = useState<Anchor | null>(null);
   const [mounted, setMounted] = useState(false);
   const orbRef = useRef<HTMLButtonElement | null>(null);
@@ -261,8 +264,32 @@ export function PortalSosLauncher(props: {
 
   useEffect(() => setMounted(true), []);
 
+  const active = useActivePanic();
+  const [hostOk, setHostOk] = useState(false);
+  // SEC-15: the visible SOS launcher (dock on phones, map button on desktop) keeps showing the
+  // RECEIVED toggle while the panic is active, even after navigation.
+  useEffect(() => {
+    if (!active) return;
+    const check = () => {
+      const vis = (el: Element | null) => {
+        if (!el) return false;
+        const r = el.getBoundingClientRect();
+        return r.width > 0 && r.height > 0 && getComputedStyle(el).display !== 'none';
+      };
+      const docks = Array.from(document.querySelectorAll('.sos-orb--dock'));
+      const maps = Array.from(document.querySelectorAll('.sos-orb--map'));
+      if (variant === 'dock') setHostOk(vis(orbRef.current) || !maps.some(vis));
+      else if (variant === 'map') setHostOk(!docks.some(vis) && vis(orbRef.current));
+      else setHostOk(!docks.some(vis) && !maps.some(vis));
+    };
+    check();
+    window.addEventListener('resize', check);
+    return () => window.removeEventListener('resize', check);
+  }, [active, variant]);
+  const persist = Boolean(active) && hostOk;
+
   useLayoutEffect(() => {
-    if (!open) return;
+    if (!open && !persist) return;
     const place = () => setAnchor(findAnchor(orbRef.current));
     place();
     window.addEventListener('resize', place);
@@ -271,7 +298,7 @@ export function PortalSosLauncher(props: {
       window.removeEventListener('resize', place);
       window.removeEventListener('scroll', place, true);
     };
-  }, [open]);
+  }, [open, persist]);
 
   const close = useCallback(() => {
     setOpen(false);
@@ -371,6 +398,9 @@ export function PortalSosLauncher(props: {
         onSentReg?.(def.kind);
       }
       if (def.kind === 'panic') setClassify({ picked: null, busy: null, error: null });
+      if (def.kind === 'panic' && !error) {
+        setActivePanic({ incidentId: idOf(res), ref: refOf(res) ?? null, picked: null, pickedLabel: null, fanOpen: true });
+      }
       if (def.kind === 'silent' && !error) {
         setDiscreet(new Date());
         return;
@@ -388,6 +418,7 @@ export function PortalSosLauncher(props: {
       /* noop */
     }
     setDiscreet(null);
+    setActivePanic(null);
     onSentProp?.('panic');
     onSentReg?.('panic');
     close();
@@ -398,6 +429,8 @@ export function PortalSosLauncher(props: {
     try {
       await clientApi.post('/client/panic/classify', { incidentId: incidentId ?? null, type: t.key });
       setClassify({ picked: t.key, busy: null, error: null });
+      updateActivePanic({ picked: t.key, pickedLabel: PANIC_TYPE_SHORT[t.key] });
+      setPickSeq((n) => n + 1);
     } catch (err) {
       setClassify((c) => ({ ...c, busy: null, error: err instanceof Error ? err.message : 'Could not update the alert' }));
     }
@@ -555,27 +588,60 @@ export function PortalSosLauncher(props: {
     },
   };
 
+  // SEC-15: after a type is picked (toast "Control room updated: …"), close the fan ~1.5 s later.
+  // The alert stays active; the RECEIVED button stays as the toggle to bring the fan back.
+  useEffect(() => {
+    if (!pickSeq) return;
+    const id = window.setTimeout(() => setPanicFanOpen(false), 1500);
+    return () => window.clearTimeout(id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pickSeq]);
+
   const busy = phase.step === 'sending';
   const status = phase.step !== 'menu';
   // Received generic panic: round type buttons fan out around SOS instead of the square status card.
-  const panicFan = phase.step === 'sent' && !phase.error && phase.def.kind === 'panic';
+  const localFan = phase.step === 'sent' && !phase.error && phase.def.kind === 'panic';
+  const localBusy = open && (phase.step === 'sending' || phase.step === 'menu' || (phase.step === 'sent' && !localFan));
+  // Another launcher (e.g. the hidden desktop map button) sent the panic and still shows it: the host takes over.
+  const handedOff = open && localFan && Boolean(active) && !persist && mounted &&
+    Array.from(document.querySelectorAll('.sos-orb--dock, .sos-orb--map')).some((el) => { const r = el.getBoundingClientRect(); return r.width > 0 && r.height > 0 && getComputedStyle(el).display !== 'none'; });
+  const persistFan = persist && !localBusy;
+  const panicFan = persistFan || (open && localFan && Boolean(active));
+  const fanExpanded = panicFan && Boolean(active?.fanOpen);
+  const closeRef = useRef(close);
+  closeRef.current = close;
+
+  // SEC-15: while the received-panic fan is open, taps pass through to the page (vehicle card, dock).
+  // A tap outside the fan's own buttons closes the fan; the alert stays active.
+  useEffect(() => {
+    if (!fanExpanded) return;
+    const onDown = (e: PointerEvent) => {
+      const t = e.target as Element | null;
+      if (!t || typeof t.closest !== 'function') return;
+      if (t.closest('.sos-fan__opt, .sos-fan__chip, .sos-radial__core, .sos-active-pill, .vcall')) return;
+      setPanicFanOpen(false);
+    };
+    document.addEventListener('pointerdown', onDown, true);
+    return () => document.removeEventListener('pointerdown', onDown, true);
+  }, [fanExpanded]);
+
   const coreDef = phase.step === 'menu' ? holding?.def ?? null : phase.def;
   const coreP = phase.step === 'menu' ? holding?.p ?? 0 : 0;
   const isHeld = (d: SosDef) => holding?.def.kind === d.kind && holding.def.label === d.label;
 
   const overlay =
-    open && anchor ? (
+    (open || persistFan) && !handedOff && anchor ? (
       <div
-        className={`sos-radial${status ? ' is-status' : ''}${holding && !status ? ' has-pick' : ''}`}
+        className={`sos-radial${status ? ' is-status' : ''}${holding && !status ? ' has-pick' : ''}${panicFan ? ' is-passthrough' : ''}${panicFan && !fanExpanded ? ' is-collapsed' : ''}`}
         role="dialog"
-        aria-modal="true"
+        aria-modal={panicFan ? undefined : true}
         aria-label="Emergency SOS"
         style={{ ['--ax' as string]: `${anchor.x}px`, ['--ay' as string]: `${anchor.y}px`, ['--os' as string]: `${anchor.size}px` } as CSSProperties}
       >
-        <button type="button" className="sos-radial__scrim" aria-label="Close emergency menu" tabIndex={-1} onClick={() => !busy && close()} />
+        {panicFan ? null : <button type="button" className="sos-radial__scrim" aria-label="Close emergency menu" tabIndex={-1} onClick={() => !busy && close()} />}
 
         <div className="sos-radial__anchor">
-          {phase.step === 'menu' ? (
+          {phase.step === 'menu' && !persistFan ? (
             <>
               <div
                 className={`sos-radial__hint${holding && !sheet ? ` sos-tone--${holding.def.tone} is-armed` : ''}${tapHint ? ' is-tip' : ''}`}
@@ -638,7 +704,7 @@ export function PortalSosLauncher(props: {
             </>
           ) : null}
 
-          {panicFan ? (
+          {fanExpanded ? (
             <>
               <div className="sos-radial__hint sos-fan__hint" aria-live="polite" data-panic-fan-hint>
                 {classify.error ? (
@@ -667,7 +733,7 @@ export function PortalSosLauncher(props: {
                     aria-pressed={on}
                     disabled={Boolean(classify.busy)}
                     data-panic-type={t.key}
-                    onClick={() => phase.step === 'sent' && void classifyPanic(phase.incidentId, t)}
+                    onClick={() => void classifyPanic(active?.incidentId ?? (phase.step === 'sent' ? phase.incidentId : null), t)}
                   >
                     <span className="sos-radial__btn" aria-hidden>
                       {classify.busy === t.key ? '…' : on ? '✓' : PANIC_TYPE_ICON[t.key]}
@@ -681,7 +747,7 @@ export function PortalSosLauncher(props: {
                 className="sos-radial__chip sos-radial__chip--more sos-fan__chip"
                 aria-label="Call control room"
                 data-fan-call
-                onClick={() => phase.step === 'sent' && startControlRoomVoiceCall({ incidentId: phase.incidentId ?? null, incidentRef: phase.ref ?? null })}
+                onClick={() => startControlRoomVoiceCall({ incidentId: active?.incidentId ?? (phase.step === 'sent' ? phase.incidentId ?? null : null), incidentRef: active?.ref ?? (phase.step === 'sent' ? phase.ref ?? null : null) })}
               >
                 <span className="sos-radial__chip-btn" aria-hidden>
                   <PhoneIcon />
@@ -695,7 +761,7 @@ export function PortalSosLauncher(props: {
                 <span className="sos-radial__label">I&apos;m safe</span>
               </button>
             </>
-          ) : status ? (
+          ) : status && !persistFan ? (
             <div className={`sos-radial__card sos-tone--${phase.def.tone}${phase.step === 'sent' && phase.error ? ' is-error' : ''}`} aria-live="assertive">
               {phase.step === 'sending' ? (
                 <>
@@ -763,11 +829,16 @@ export function PortalSosLauncher(props: {
 
           <CoreOrb
             ref={coreRef}
-            def={coreDef}
-            p={coreP}
-            phase={phase.step}
-            ok={phase.step === 'sent' && !phase.error}
+            def={persistFan ? DEF.panic : coreDef}
+            p={persistFan ? 0 : coreP}
+            phase={persistFan ? 'sent' : phase.step}
+            ok={persistFan || (phase.step === 'sent' && !phase.error)}
+            toggle={panicFan ? (fanExpanded ? 'expanded' : 'collapsed') : undefined}
             onTap={() => {
+              if (panicFan) {
+                togglePanicFan();
+                return;
+              }
               if (phase.step !== 'sending') close();
             }}
           />
@@ -1004,6 +1075,7 @@ function CoreOrb({
   phase,
   ok,
   onTap,
+  toggle,
 }: {
   ref: Ref<HTMLButtonElement>;
   def: SosDef | null;
@@ -1011,6 +1083,8 @@ function CoreOrb({
   phase: Phase['step'];
   ok: boolean;
   onTap: () => void;
+  /** SEC-15: active panic — the RECEIVED button toggles the round type buttons. */
+  toggle?: 'expanded' | 'collapsed';
 }) {
   const label = phase === 'sending' ? 'Sending' : phase === 'sent' ? (ok ? 'Received' : 'Failed') : def ? 'Hold' : 'SOS';
   return (
@@ -1019,7 +1093,9 @@ function CoreOrb({
       type="button"
       className={`sos-radial__core${def ? ` sos-tone--${def.tone} is-typed` : ''} is-${phase}${p > 0 ? ' is-holding' : ''}`}
       style={{ ['--sos-p' as string]: `${p * 360}deg` }}
-      aria-label={phase === 'sending' ? 'Sending alert' : 'Close emergency menu'}
+      aria-label={toggle ? (toggle === 'expanded' ? 'Panic received. Hide emergency options' : 'Panic received. Show emergency options') : phase === 'sending' ? 'Sending alert' : 'Close emergency menu'}
+      aria-expanded={toggle ? toggle === 'expanded' : undefined}
+      data-received-toggle={toggle}
       disabled={phase === 'sending'}
       onClick={onTap}
     >

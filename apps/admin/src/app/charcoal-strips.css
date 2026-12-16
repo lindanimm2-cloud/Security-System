@@ -51,3 +51,74 @@ html:has(.login-page__inner):not(:has(.control-login)) {
   color-scheme: dark;
 }
 
+
+/* SEC-15: compact active-alert bar above the tab dock (client + owner). */
+.sos-active-pill {
+  position: fixed;
+  left: 50%;
+  transform: translateX(-50%);
+  bottom: calc(92px + env(safe-area-inset-bottom, 0px));
+  z-index: 380;
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  max-width: calc(100vw - 1.5rem);
+  padding: 0.35rem 0.4rem 0.35rem 0.8rem;
+  border-radius: 999px;
+  background: rgba(28, 29, 32, 0.96);
+  border: 1px solid rgba(239, 68, 68, 0.45);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+  color: #f4f4f5;
+  font-size: 0.82rem;
+}
+.sos-active-pill__main {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-weight: 700;
+  padding: 0.3rem 0.2rem;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.sos-active-pill__main i {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #ef4444;
+  box-shadow: 0 0 0 4px rgba(239, 68, 68, 0.22);
+  flex: none;
+}
+.sos-active-pill__btn {
+  min-height: 34px;
+  padding: 0 0.75rem;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.08);
+  color: inherit;
+  font: inherit;
+  font-size: 0.78rem;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.sos-active-pill__btn--safe { color: #4ade80; border-color: rgba(74, 222, 128, 0.4); }
+
+/* SEC-15: received-panic fan lets taps through to the page; only its round buttons catch taps. */
+.sos-radial.is-passthrough,
+.sos-radial.is-passthrough .sos-radial__scrim,
+.sos-radial.is-passthrough .sos-radial__anchor,
+.sos-radial.is-passthrough .sos-radial__hint {
+  pointer-events: none !important;
+}
+.sos-radial.is-passthrough .sos-fan__opt,
+.sos-radial.is-passthrough .sos-fan__chip,
+.sos-radial.is-passthrough .sos-radial__core {
+  pointer-events: auto !important;
+}
+
+/* SEC-15: collapsed received panic — only the RECEIVED toggle stays, nothing covers the page. */
+.sos-radial.is-collapsed { background: none !important; }

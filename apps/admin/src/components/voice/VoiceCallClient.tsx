@@ -22,7 +22,7 @@ function isClientCallPath(path: string | null | undefined) {
   return Boolean(path && (path.startsWith('/portal') || path === '/owner' || path.startsWith('/owner/')));
 }
 
-type UiState = 'calling' | 'ringing' | 'connected' | 'ended';
+type UiState = 'permission' | 'calling' | 'ringing' | 'connected' | 'ended';
 
 const NO_ANSWER_MS = 45_000;
 
@@ -49,6 +49,9 @@ export function VoiceCallClient() {
   const timers = useRef<number[]>([]);
   const stopRing = useRef<(() => void) | null>(null);
   const stateRef = useRef<UiState>('calling');
+  /** SEC-15: bumps on every start/hang-up so a late microphone answer is ignored. */
+  const attempt = useRef(0);
+  const [micBlocked, setMicBlocked] = useState(false);
   stateRef.current = state;
 
   const clearTimers = () => {
@@ -75,6 +78,7 @@ export function VoiceCallClient() {
 
   const finish = useCallback(
     (msg: string, opts: { phone?: boolean } = {}) => {
+      attempt.current++;
       clearTimers();
       teardownMedia();
       setState('ended');
@@ -138,7 +142,10 @@ export function VoiceCallClient() {
       const isDemo = isDemoMode();
       setDemo(isDemo);
       setOpen(true);
-      setState('calling');
+      // SEC-15: ask for the microphone BEFORE creating the call or ringing.
+      const mine = ++attempt.current;
+      setState('permission');
+      setMicBlocked(false);
       setNote(null);
       setOfferPhone(false);
       setMuted(false);
@@ -149,6 +156,27 @@ export function VoiceCallClient() {
       callId.current = id;
       const user = getSession('client')?.user;
       const callerName = user ? `${user.firstName ?? ''} ${user.lastName ?? ''}`.trim() || 'Client' : 'Client';
+
+      let stream: MediaStream | null = null;
+      let micDenied = false;
+      try {
+        if (!navigator.mediaDevices?.getUserMedia) throw new Error('unsupported');
+        stream = await navigator.mediaDevices.getUserMedia({ audio: true, video: false });
+      } catch {
+        micDenied = true;
+        stream = null;
+      }
+      if (attempt.current !== mine || (stateRef.current as UiState) === 'ended') {
+        stream?.getTracks().forEach((t) => t.stop());
+        return;
+      }
+      setState('calling');
+      if (micDenied) {
+        setMicBlocked(true);
+        setMuted(true);
+        setNote('Microphone blocked — controller can hear you once allowed');
+        setOfferPhone(true);
+      }
 
       try {
         await voiceOp({
@@ -169,30 +197,11 @@ export function VoiceCallClient() {
       logTimeline('Client started a voice call to the control room');
       stopRing.current = startRingtone();
 
-      let stream: MediaStream | null = null;
-      try {
-        if (!navigator.mediaDevices?.getUserMedia) throw new Error('unsupported');
-        stream = await navigator.mediaDevices.getUserMedia({ audio: true, video: false });
-      } catch (e) {
-        const name = (e as { name?: string })?.name;
-        void voiceOp({ op: 'end', id, by: 'client' }).catch(() => undefined);
-        finish(
-          name === 'NotAllowedError' || name === 'SecurityError'
-            ? 'Microphone access was denied. Allow the microphone to use in-app calls, or call by phone.'
-            : 'No microphone is available for an in-app call.',
-          { phone: true },
-        );
-        return;
-      }
-      if (callId.current !== id || stateRef.current === 'ended') {
-        stream.getTracks().forEach((t) => t.stop());
-        return;
-      }
       mic.current = stream;
 
       const peer = new RTCPeerConnection({ iceServers: iceServers() });
       pc.current = peer;
-      stream.getTracks().forEach((t) => peer.addTrack(t, stream!));
+      stream?.getTracks().forEach((t) => peer.addTrack(t, stream!));
       peer.onicecandidate = (ev) => {
         if (ev.candidate) void voiceOp({ op: 'signal', id, signal: { from: 'client', kind: 'ice', data: ev.candidate.toJSON() } }).catch(() => undefined);
       };
@@ -203,6 +212,7 @@ export function VoiceCallClient() {
         void el.play().catch(() => undefined);
       };
       try {
+        if (!stream) peer.addTransceiver('audio', { direction: 'recvonly' });
         const offer = await peer.createOffer({ offerToReceiveAudio: true });
         await peer.setLocalDescription(offer);
         await voiceOp({ op: 'signal', id, signal: { from: 'client', kind: 'offer', data: { type: offer.type, sdp: offer.sdp } } });
@@ -274,6 +284,7 @@ export function VoiceCallClient() {
   }, [speaker]);
 
   const hangUp = async () => {
+    attempt.current++;
     if ((stateRef.current as UiState) === 'ended') {
       setOpen(false);
       return;
@@ -302,7 +313,7 @@ export function VoiceCallClient() {
 
   if (!open || typeof document === 'undefined' || !isClientCallPath(pathname)) return null;
 
-  const statusText = state === 'calling' ? 'Calling…' : state === 'ringing' ? 'Ringing…' : state === 'connected' ? fmtClock(elapsed) : 'Ended';
+  const statusText = state === 'permission' ? 'Allow microphone to call the control room' : state === 'calling' ? 'Calling…' : state === 'ringing' ? 'Ringing…' : state === 'connected' ? fmtClock(elapsed) : 'Ended';
 
   return createPortal(
     <div className="vcall" role="dialog" aria-modal="true" aria-label="Call with 4DS Control Room">
@@ -331,9 +342,9 @@ export function VoiceCallClient() {
         ) : null}
       </div>
       <div className="vcall__controls">
-        <button type="button" className={`vcall__btn${muted ? ' is-on' : ''}`} onClick={() => setMuted((v) => !v)} disabled={state === 'ended'} aria-pressed={muted}>
+        <button type="button" className={`vcall__btn${muted ? ' is-on' : ''}`} onClick={() => setMuted((v) => !v)} disabled={state === 'ended' || micBlocked} aria-pressed={muted} data-mic-locked={micBlocked ? 'true' : undefined}>
           <span aria-hidden>{muted ? '🔇' : '🎙'}</span>
-          {muted ? 'Unmute' : 'Mute'}
+          {micBlocked ? 'Mic blocked' : muted ? 'Unmute' : 'Mute'}
         </button>
         <button type="button" className={`vcall__btn${speaker ? ' is-on' : ''}`} onClick={() => setSpeaker((v) => !v)} disabled={state === 'ended'} aria-pressed={speaker}>
           <span aria-hidden>🔊</span>
