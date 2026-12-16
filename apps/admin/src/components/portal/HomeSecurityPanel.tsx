@@ -1,9 +1,10 @@
 'use client';
 
 import Link from 'next/link';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { HoldToActivate } from '@/components/ops/EmergencyMode';
 import { HouseGlyph } from '@/components/portal/PortalHomeSheet';
+import { personalHomeAlias } from '@/lib/owner-personal';
 import {
   GATE_STATUS_LABEL,
   HOME_ALIAS,
@@ -30,7 +31,7 @@ function clock(at: number) {
 /** Arm / Arm stay / Disarm, zones with bypass, remote gate, home panic and activity log. */
 export function HomeSecurityPanel({
   compact = false,
-  alias = HOME_ALIAS,
+  alias,
   camerasHref = '/portal/cameras',
   title = 'Home',
 }: {
@@ -39,6 +40,11 @@ export function HomeSecurityPanel({
   camerasHref?: string;
   title?: string;
 }) {
+  const [ownerAlias, setOwnerAlias] = useState<string | null>(null);
+  useEffect(() => {
+    setOwnerAlias(personalHomeAlias(HOME_ALIAS));
+  }, []);
+  const shownAlias = alias ?? ownerAlias ?? HOME_ALIAS;
   const s = useHomeSecurity();
   const [msg, setMsg] = useState<string | null>(null);
   const key = homeStatusKey(s);
@@ -58,7 +64,7 @@ export function HomeSecurityPanel({
         </span>
         <div className="hsec__title">
           <strong>{title}</strong>
-          <small>{alias}</small>
+          <small>{shownAlias}</small>
         </div>
         <span className={`hsec__status hsec__status--${key}`}>
           <i aria-hidden />

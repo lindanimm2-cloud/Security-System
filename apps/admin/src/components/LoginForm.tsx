@@ -47,7 +47,7 @@ const REMEMBER_KEY = '4ds-login-remember';
 
 /** The only portals offered on the login pages, each with its existing demo account. */
 const QUICK_LOGINS: {
-  key: 'officer' | 'control' | 'client';
+  key: 'officer' | 'control' | 'owner' | 'client';
   label: string;
   hint: string;
   portal: AuthPortal;
@@ -57,6 +57,7 @@ const QUICK_LOGINS: {
 }[] = [
   { key: 'officer', label: 'Officer', hint: 'Field officer app', portal: 'officer', email: 'ndlovu@4ds.local', home: '/officer', icon: 'officer' },
   { key: 'control', label: 'Control Panel', hint: 'Control room', portal: 'admin', email: 'admin@demo.local', home: '/control-room', icon: 'monitor' },
+  { key: 'owner', label: 'Owner', hint: 'Owner + control room', portal: 'admin', email: 'owner@demo.local', home: '/control-room', icon: 'building' },
   { key: 'client', label: 'Client', hint: 'Client portal', portal: 'client', email: 'client@demo.local', home: '/portal', icon: 'shield' },
 ];
 

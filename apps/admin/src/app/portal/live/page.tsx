@@ -23,6 +23,7 @@ import { isDemoMode } from '@/lib/demo/is-demo-mode';
 import { BasemapSwitcher, useBasemapStyle } from '@/components/maps/BasemapSwitcher';
 import { HouseGlyph } from '@/components/portal/PortalHomeSheet';
 import { HomeSecurityCard } from '@/components/portal/HomeSecurityCard';
+import { personalHomeAlias } from '@/lib/owner-personal';
 import { HOME_ALIAS, startHomePanic, useHomeSecurity } from '@/lib/home-security-demo';
 import {
   HOUSE_STATUS_META,
@@ -144,7 +145,7 @@ function LiveContent() {
         id: `home:${p.id}`,
         kind: 'home',
         label: idx === 0 ? 'Home' : p.name.split('—')[0].trim(),
-        address: HOME_ALIAS,
+        address: personalHomeAlias(HOME_ALIAS),
         lat: place.lat,
         lng: place.lng,
         speed: 0,

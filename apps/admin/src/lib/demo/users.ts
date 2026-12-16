@@ -64,6 +64,14 @@ const ACCOUNTS: DemoAccount[] = [
     jobTitle: 'Control Room Admin',
   },
   {
+    email: 'owner@demo.local',
+    portal: 'admin',
+    role: 'OWNER',
+    firstName: 'Demo',
+    lastName: 'Owner',
+    jobTitle: 'Owner',
+  },
+  {
     email: 'owner@4ds.local',
     portal: 'admin',
     role: 'OWNER',
@@ -137,6 +145,15 @@ const ACCOUNTS: DemoAccount[] = [
     firstName: 'Demo',
     lastName: 'Client',
     phone: '+27821234567',
+  },
+  {
+    // The owner's own personal-section profile (opened from the owner session, never offered as a client login).
+    email: 'owner@demo.local',
+    portal: 'client',
+    role: 'OWNER',
+    firstName: 'Demo',
+    lastName: 'Owner',
+    jobTitle: 'Owner',
   },
   {
     email: 'james@demo.local',

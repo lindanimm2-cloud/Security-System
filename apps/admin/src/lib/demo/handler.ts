@@ -2382,6 +2382,7 @@ function demoStaff(
 const demoManagedUsers: DemoManagedUser[] = [
   demoStaff('owner@4ds.local', 'Thabo', 'Owner', 'OWNER', { jobTitle: 'Owner' }),
   demoStaff('admin@demo.local', 'Demo', 'Admin', 'OWNER', { jobTitle: 'Control Room Admin' }),
+  demoStaff('owner@demo.local', 'Demo', 'Owner', 'OWNER', { jobTitle: 'Owner' }),
   demoStaff('developer@4ds.local', 'Toxic', 'Dev', 'DEVELOPER', {
     jobTitle: 'Platform Developer',
     phone: '+27821000099',
@@ -3518,8 +3519,8 @@ export async function handleDemoRequest<T>({
       phone: profile?.phone ?? user?.phone ?? '+27821234567',
       firstName: profile?.firstName ?? user?.firstName ?? 'Demo',
       lastName: profile?.lastName ?? user?.lastName ?? 'Client',
-      role: 'CLIENT',
-      roleLabel: 'Primary subscriber',
+      role: user?.email?.toLowerCase() === 'owner@demo.local' ? 'OWNER' : 'CLIENT',
+      roleLabel: user?.email?.toLowerCase() === 'owner@demo.local' ? 'OWNER' : 'Primary subscriber',
       trackingEnabled: profile?.trackingEnabled ?? true,
       lastLocationAt: new Date().toISOString(),
       createdAt: '2024-03-12T08:00:00.000Z',
@@ -3666,7 +3667,10 @@ export async function handleDemoRequest<T>({
         firstName: user?.firstName ?? 'Demo',
         trackingEnabled:
           demoClientProfiles[user?.id ?? 'demo-user-client-demo-local']?.trackingEnabled ?? true,
-        address: '12 Jacaranda Close, Sunnyvale Estate',
+        address:
+          user?.email?.toLowerCase() === 'owner@demo.local'
+            ? '7 Protea Lane, Hillview Estate'
+            : '12 Jacaranda Close, Sunnyvale Estate',
       },
       stats: {
       contactCount: demoContacts.length,
@@ -4492,7 +4496,11 @@ export async function handleDemoRequest<T>({
     const owned = demoSurveillanceSites.filter(
       (s) => s.owner.id === ownerId || s.owner.email === user?.email,
     );
-    return ok(owned.length ? owned : demoSurveillanceSites.filter((s) => s.id === 'demo-prop-1')) as T;
+    const sites = owned.length ? owned : demoSurveillanceSites.filter((s) => s.id === 'demo-prop-1');
+    if (user?.email?.toLowerCase() === 'owner@demo.local') {
+      return ok(sites.map((s) => (s.id === 'demo-prop-1' ? { ...s, address: '7 Protea Lane, Hillview Estate' } : s))) as T;
+    }
+    return ok(sites) as T;
   }
   if (clean === '/client/surveillance/dashboard-feeds' && m === 'GET') {
     const ownerId = user?.id ?? 'demo-user-client-demo-local';
