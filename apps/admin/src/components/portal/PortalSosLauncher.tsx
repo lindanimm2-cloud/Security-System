@@ -557,6 +557,8 @@ export function PortalSosLauncher(props: {
 
   const busy = phase.step === 'sending';
   const status = phase.step !== 'menu';
+  // Received generic panic: round type buttons fan out around SOS instead of the square status card.
+  const panicFan = phase.step === 'sent' && !phase.error && phase.def.kind === 'panic';
   const coreDef = phase.step === 'menu' ? holding?.def ?? null : phase.def;
   const coreP = phase.step === 'menu' ? holding?.p ?? 0 : 0;
   const isHeld = (d: SosDef) => holding?.def.kind === d.kind && holding.def.label === d.label;
@@ -636,7 +638,64 @@ export function PortalSosLauncher(props: {
             </>
           ) : null}
 
-          {status ? (
+          {panicFan ? (
+            <>
+              <div className="sos-radial__hint sos-fan__hint" aria-live="polite" data-panic-fan-hint>
+                {classify.error ? (
+                  <b>{classify.error}</b>
+                ) : classify.picked ? (
+                  <>
+                    <i aria-hidden />
+                    Control room updated: <b>{PANIC_TYPES.find((t) => t.key === classify.picked)?.label}</b>
+                  </>
+                ) : (
+                  <>
+                    <i aria-hidden />
+                    <b>Received by control room</b> · tap what is happening
+                  </>
+                )}
+              </div>
+              {PANIC_TYPES.map((t, i) => {
+                const a = (RING_ANGLES[i] * Math.PI) / 180;
+                const on = classify.picked === t.key;
+                return (
+                  <button
+                    key={t.key}
+                    type="button"
+                    className={`sos-radial__opt sos-fan__opt sos-tone--${PANIC_TYPE_TONE[t.key]}${on ? ' is-picked' : ''}`}
+                    style={{ ['--fx' as string]: Math.cos(a).toFixed(4), ['--fy' as string]: (-Math.sin(a)).toFixed(4), ['--i' as string]: i } as CSSProperties}
+                    aria-pressed={on}
+                    disabled={Boolean(classify.busy)}
+                    data-panic-type={t.key}
+                    onClick={() => phase.step === 'sent' && void classifyPanic(phase.incidentId, t)}
+                  >
+                    <span className="sos-radial__btn" aria-hidden>
+                      {classify.busy === t.key ? '…' : on ? '✓' : PANIC_TYPE_ICON[t.key]}
+                    </span>
+                    <span className="sos-radial__label">{PANIC_TYPE_SHORT[t.key]}</span>
+                  </button>
+                );
+              })}
+              <button
+                type="button"
+                className="sos-radial__chip sos-radial__chip--more sos-fan__chip"
+                aria-label="Call control room"
+                data-fan-call
+                onClick={() => phase.step === 'sent' && startControlRoomVoiceCall({ incidentId: phase.incidentId ?? null, incidentRef: phase.ref ?? null })}
+              >
+                <span className="sos-radial__chip-btn" aria-hidden>
+                  <PhoneIcon />
+                </span>
+                <span className="sos-radial__label">Call</span>
+              </button>
+              <button type="button" className="sos-radial__chip sos-radial__chip--close sos-fan__chip sos-fan__chip--safe" aria-label="I'm safe, cancel alert" data-fan-safe onClick={() => void cancelAlert()}>
+                <span className="sos-radial__chip-btn" aria-hidden>
+                  ✓
+                </span>
+                <span className="sos-radial__label">I&apos;m safe</span>
+              </button>
+            </>
+          ) : status ? (
             <div className={`sos-radial__card sos-tone--${phase.def.tone}${phase.step === 'sent' && phase.error ? ' is-error' : ''}`} aria-live="assertive">
               {phase.step === 'sending' ? (
                 <>
@@ -795,6 +854,28 @@ const PANIC_TYPES = [
   { key: 'FIRE', label: 'Fire' },
   { key: 'OTHER', label: 'Other' },
 ] as const;
+
+const PANIC_TYPE_SHORT: Record<(typeof PANIC_TYPES)[number]['key'], string> = {
+  MEDICAL: 'Medical',
+  HIJACK: 'Hijack',
+  BREAK_IN: 'Break-in',
+  FIRE: 'Fire',
+  OTHER: 'Other',
+};
+const PANIC_TYPE_TONE: Record<(typeof PANIC_TYPES)[number]['key'], string> = {
+  MEDICAL: 'medical',
+  HIJACK: 'danger',
+  BREAK_IN: 'home',
+  FIRE: 'fire',
+  OTHER: 'vehicle',
+};
+const PANIC_TYPE_ICON: Record<(typeof PANIC_TYPES)[number]['key'], string> = {
+  MEDICAL: '✚',
+  HIJACK: '⚠',
+  BREAK_IN: '⌂',
+  FIRE: '♨',
+  OTHER: '•••',
+};
 
 /** A tap shorter than this (that never completed) shows "Press and hold to send". */
 const TAP_MS = 350;

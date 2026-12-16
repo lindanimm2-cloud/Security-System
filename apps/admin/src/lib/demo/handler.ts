@@ -5263,6 +5263,7 @@ export async function handleDemoRequest<T>({
             createdAt: new Date(Date.now() - 60_000).toISOString(),
             source: 'officer',
           },
+          ...readDemoTimeline(id).map((v) => ({ id: v.id, type: v.text, createdAt: v.createdAt, source: 'voice' })),
         ],
       }) as T;
     }
@@ -8861,7 +8862,7 @@ export async function handleDemoRequest<T>({
     const id = clean.split('/')[2];
     const suffix = clean.split('/').slice(3).join('/');
     if (suffix === 'timeline') {
-      const voiceLog = readDemoTimeline(id).map((v) => ({ id: v.id, kind: 'note', type: 'voice.call', source: 'voice', note: v.text, createdAt: v.createdAt }));
+      const voiceLog = readDemoTimeline(id).map((v) => ({ id: v.id, kind: 'note', type: 'voice.call', source: 'voice', note: v.text, payload: { content: v.text }, createdAt: v.createdAt }));
       const created = Date.now() - 8 * 60_000;
       return ok([
         {

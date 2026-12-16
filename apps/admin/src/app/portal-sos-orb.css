@@ -824,6 +824,7 @@ html[data-theme='light'] .shell--portal .panic-neu .panic-neu__well--lg .panic-n
 .vcall__status--connected { color: #6ee7b7; }
 .vcall__status--ended { color: #fca5a5; }
 .vcall__demo { margin: 0.2rem 0 0; padding: 2px 8px; border-radius: 6px; font-size: 0.66rem; font-weight: 700; letter-spacing: 0.04em; background: rgba(245, 158, 11, 0.18); color: #fcd34d; }
+.vcall__controller { margin: 0.35rem 0 0; font-size: 0.82rem; font-weight: 650; color: #e8e8ea; }
 .vcall__note { margin: 0.5rem 0 0; max-width: 22rem; font-size: 0.85rem; color: #d4d4d8; }
 .vcall__phone { margin-top: 0.7rem; padding: 0.55rem 1rem; border-radius: 999px; background: rgba(255, 255, 255, 0.1); border: 1px solid rgba(255, 255, 255, 0.18); color: #fff; text-decoration: none; font-weight: 650; font-size: 0.85rem; }
 .vcall__controls { display: flex; justify-content: center; gap: 1.4rem; }
@@ -852,3 +853,12 @@ button.sos-sheet__row { width: 100%; text-align: left; font: inherit; cursor: po
 .cr-vcall__mini { height: 30px; padding: 0 10px; border-radius: 8px; border: 1px solid rgba(255, 255, 255, 0.14); background: rgba(255, 255, 255, 0.08); color: inherit; font: inherit; font-size: 0.72rem; font-weight: 650; cursor: pointer; }
 .cr-vcall__mini.is-on { background: #f4f4f5; color: #111; }
 .cr-vcall__mini--end { background: #dc2626; border-color: #dc2626; color: #fff; }
+
+/* SEC-13: received panic — round type fan instead of the square status card */
+.sos-fan__opt.is-picked .sos-radial__btn { box-shadow: 0 0 0 3px #fff, 0 0 0 6px var(--tone, #dc2626); }
+.sos-fan__opt .sos-radial__btn { font-size: 1.25rem; font-weight: 800; }
+.sos-fan__chip .sos-radial__chip-btn { font-weight: 800; }
+.sos-fan__chip--safe .sos-radial__chip-btn { color: #16a34a; }
+.sos-fan__hint { max-width: 19rem; }
+.sos-radial.is-status .sos-radial__opt.sos-fan__opt,
+.sos-radial.is-status .sos-radial__chip.sos-fan__chip { display: grid; }

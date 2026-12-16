@@ -17,6 +17,11 @@ import {
   type VoiceCallRecord,
 } from '@/lib/voice-call/signal';
 
+/** Client portal, plus the owner's personal copies of portal pages (/owner/...). */
+function isClientCallPath(path: string | null | undefined) {
+  return Boolean(path && (path.startsWith('/portal') || path === '/owner' || path.startsWith('/owner/')));
+}
+
 type UiState = 'calling' | 'ringing' | 'connected' | 'ended';
 
 const NO_ANSWER_MS = 45_000;
@@ -234,7 +239,7 @@ export function VoiceCallClient() {
 
   useEffect(() => {
     const onStart = (e: Event) => {
-      if (!window.location.pathname.startsWith('/portal')) return;
+      if (!isClientCallPath(window.location.pathname)) return;
       if (callId.current && stateRef.current !== 'ended') return;
       void start(((e as CustomEvent).detail ?? {}) as { incidentId?: string | null });
     };
@@ -269,15 +274,22 @@ export function VoiceCallClient() {
   }, [speaker]);
 
   const hangUp = async () => {
+    if ((stateRef.current as UiState) === 'ended') {
+      setOpen(false);
+      return;
+    }
     const id = callId.current;
     if (stateRef.current !== 'ended' && id) {
       await voiceOp({ op: 'end', id, by: 'client' }).catch(() => undefined);
       logTimeline(`Client ended the voice call${stateRef.current === 'connected' ? ` · ${fmtClock(elapsed)}` : ' before answer'}`);
     }
+    const wasConnected = stateRef.current === 'connected';
+    const dur = fmtClock(elapsed);
     callId.current = null;
     clearTimers();
     teardownMedia();
-    setOpen(false);
+    // Show the call-ended state; the Close button then dismisses the screen.
+    finish(wasConnected ? `Call ended · ${dur}` : 'Call ended before answer.');
   };
 
   useEffect(
@@ -288,7 +300,7 @@ export function VoiceCallClient() {
     [teardownMedia],
   );
 
-  if (!open || typeof document === 'undefined' || !pathname?.startsWith('/portal')) return null;
+  if (!open || typeof document === 'undefined' || !isClientCallPath(pathname)) return null;
 
   const statusText = state === 'calling' ? 'Calling…' : state === 'ringing' ? 'Ringing…' : state === 'connected' ? fmtClock(elapsed) : 'Ended';
 
@@ -307,6 +319,9 @@ export function VoiceCallClient() {
         <p className={`vcall__status vcall__status--${state}`} aria-live="polite">
           {statusText}
         </p>
+        {state === 'connected' || (state === 'ended' && elapsed > 0) ? (
+          <p className="vcall__controller" data-controller>Controller: Lerato M. · Control room desk 2</p>
+        ) : null}
         {demo && state === 'connected' ? <p className="vcall__demo">DEMO CALL · simulated answer, no audio is carried</p> : null}
         {note ? <p className="vcall__note">{note}</p> : null}
         {offerPhone ? (

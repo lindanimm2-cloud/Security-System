@@ -18,6 +18,7 @@ const LABEL_BY_TYPE: Record<string, string> = {
   'device.stolen': 'Device marked stolen',
   'device.lost': 'Device marked lost',
   'incident.created': 'Alert opened',
+  'voice.call': 'Voice call with control room',
   'incident.updated': 'Update received',
   'incident.assigned': 'Responder assigned',
   'incident.acknowledged': 'Control room acknowledged',

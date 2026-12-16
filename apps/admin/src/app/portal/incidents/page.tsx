@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { ErrorAlert } from '@/components/ErrorAlert';
 import { LoadingSpinner } from '@/components/LoadingSpinner';
@@ -182,6 +182,40 @@ function IncidentsContent() {
   );
 }
 
+function VoiceCallEntries({ incidentId }: { incidentId: string }) {
+  const [entries, setEntries] = useState<{ id: string; text: string; createdAt: string }[]>([]);
+  useEffect(() => {
+    try {
+      const all = JSON.parse(localStorage.getItem('4ds-voice-call-timeline-v1') ?? '{}') as Record<
+        string,
+        { id: string; text: string; createdAt: string }[]
+      >;
+      const own = all[incidentId] ?? [];
+      // Demo panics are logged under the alert raised in this session; show the latest call if this alert has none.
+      const latest = Object.values(all).sort(
+        (a, b) => new Date(b[b.length - 1]?.createdAt ?? 0).getTime() - new Date(a[a.length - 1]?.createdAt ?? 0).getTime(),
+      )[0];
+      setEntries(own.length ? own : latest ?? []);
+    } catch {
+      setEntries([]);
+    }
+  }, [incidentId]);
+  if (!entries.length) return null;
+  return (
+    <div className="incident-history-detail__calls" data-call-history>
+      <p className="dash-ops__eyebrow">Voice calls with control room</p>
+      <ul>
+        {entries.map((e) => (
+          <li key={e.id}>
+            <time>{new Date(e.createdAt).toLocaleTimeString('en-ZA', { hour: '2-digit', minute: '2-digit' })}</time>{' '}
+            {e.text}
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
 function IncidentHistoryDetail({ incident }: { incident: Incident }) {
   return (
     <div className="incident-history-detail">
@@ -214,6 +248,7 @@ function IncidentHistoryDetail({ incident }: { incident: Incident }) {
           View {incident.media.length} evidence file{incident.media.length === 1 ? '' : 's'}
         </Link>
       ) : null}
+      <VoiceCallEntries incidentId={incident.id} />
       <IncidentKernelPanels incidentId={incident.id} portal="client" />
     </div>
   );
