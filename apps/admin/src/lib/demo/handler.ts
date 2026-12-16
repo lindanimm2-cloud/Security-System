@@ -73,6 +73,7 @@ import {
   type DemoCctvSystem,
 } from './demo-cctv-systems';
 import { handleVmsDemo } from './demo-vms';
+import { readDemoTimeline } from '../voice-call/signal';
 import {
   DEMO_ALARM_PRESETS,
   DEMO_ALARM_SITE_TYPES,
@@ -8690,6 +8691,7 @@ export async function handleDemoRequest<T>({
     const id = clean.split('/')[2];
     const suffix = clean.split('/').slice(3).join('/');
     if (suffix === 'timeline') {
+      const voiceLog = readDemoTimeline(id).map((v) => ({ id: v.id, kind: 'note', type: 'voice.call', source: 'voice', note: v.text, createdAt: v.createdAt }));
       const created = Date.now() - 8 * 60_000;
       return ok([
         {
@@ -8720,6 +8722,7 @@ export async function handleDemoRequest<T>({
           source: 'officer',
           createdAt: new Date(created + 2 * 60_000).toISOString(),
         },
+        ...voiceLog,
       ]) as T;
     }
     if (suffix === 'resources') {

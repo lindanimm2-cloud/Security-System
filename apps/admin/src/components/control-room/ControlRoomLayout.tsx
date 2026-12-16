@@ -9,6 +9,7 @@ import { PriorityAlertUI } from '@/components/control-room/PriorityAlertUI';
 import { LoadingSpinner } from '@/components/LoadingSpinner';
 import { AlarmVideoPopup } from '@/components/vms/AlarmVideoPopup';
 import { SectionErrorBoundary } from '@/components/ui/SectionErrorBoundary';
+import { ControlRoomIncomingCall } from '@/components/voice/ControlRoomIncomingCall';
 
 export function ControlRoomLayout({
   children,
@@ -31,6 +32,9 @@ export function ControlRoomLayout({
           </SectionErrorBoundary>
           <SectionErrorBoundary label="Camera alarm popup">
             <AlarmVideoPopup />
+          </SectionErrorBoundary>
+          <SectionErrorBoundary label="Incoming client call">
+            <ControlRoomIncomingCall />
           </SectionErrorBoundary>
           <SectionErrorBoundary label="Incident chat toasts">
             <IncidentChatToastStack />

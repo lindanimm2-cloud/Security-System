@@ -16,6 +16,7 @@ import {
 import { createPortal } from 'react-dom';
 import { clientApi, type ApiResponse } from '@/lib/api-client';
 import { CONTROL_ROOM_LINE } from '@/lib/control-room-line';
+import { startControlRoomVoiceCall } from '@/lib/voice-call/signal';
 import {
   FirePanicIcon,
   MedicalPanicIcon,
@@ -69,7 +70,7 @@ type SosDef = {
 type Phase =
   | { step: 'menu' }
   | { step: 'sending'; def: SosDef }
-  | { step: 'sent'; def: SosDef; at: Date; located: boolean; error?: string; ref?: string };
+  | { step: 'sent'; def: SosDef; at: Date; located: boolean; error?: string; ref?: string; incidentId?: string | null };
 
 const ICON_CLS = 'portal-sos__svg';
 
@@ -186,6 +187,12 @@ async function getFix(fallback?: { lat: number; lng: number } | null): Promise<{
     if (live) return { ...live, live: true };
   }
   return fallback ? { ...fallback, live: false } : null;
+}
+
+function idOf(res: unknown): string | null {
+  const d = (res as { data?: Record<string, unknown> } | null)?.data;
+  const v = d?.incidentId ?? d?.id;
+  return typeof v === 'string' ? v : null;
 }
 
 function refOf(res: unknown): string | undefined {
@@ -366,7 +373,7 @@ export function PortalSosLauncher(props: {
         return;
       }
       if (def.kind === 'silent') setOpen(true);
-      setPhase({ step: 'sent', def, at: new Date(), located: Boolean(fix), error, ref: refOf(res) });
+      setPhase({ step: 'sent', def, at: new Date(), located: Boolean(fix), error, ref: refOf(res), incidentId: idOf(res) });
     },
     [address, location, onSentProp, onSentReg, vehicleId],
   );
@@ -546,9 +553,13 @@ export function PortalSosLauncher(props: {
                       `${SENT_COPY[phase.def.kind].detail} ${phase.at.toLocaleTimeString('en-ZA', { hour: '2-digit', minute: '2-digit' })}${phase.ref ? ` · Ref ${phase.ref}` : ''}${phase.def.kind !== 'test' && !phase.located ? ' · last known location' : ''}`}
                   </small>
                   <div className="sos-radial__card-row">
-                    <a className="sos-radial__act" href={`tel:${CONTROL_ROOM_LINE.phone}`}>
+                    <button
+                      type="button"
+                      className="sos-radial__act"
+                      onClick={() => startControlRoomVoiceCall({ incidentId: phase.incidentId ?? null, incidentRef: phase.ref ?? null })}
+                    >
                       <PhoneIcon /> Call
-                    </a>
+                    </button>
                     {!phase.error && (phase.def.kind === 'panic' || phase.def.kind === 'vehicle' || phase.def.kind === 'breakin') ? (
                       <button type="button" className="sos-radial__act sos-radial__act--safe" onClick={() => void cancelAlert()}>
                         I&apos;m safe
@@ -610,7 +621,14 @@ export function PortalSosLauncher(props: {
                   </li>
                 ))}
                 <li>
-                  <a className="sos-sheet__row sos-tone--danger" href={`tel:${CONTROL_ROOM_LINE.phone}`}>
+                  <button
+                    type="button"
+                    className="sos-sheet__row sos-tone--danger"
+                    onClick={() => {
+                      setSheet(false);
+                      startControlRoomVoiceCall();
+                    }}
+                  >
                     <span className="sos-sheet__ico" aria-hidden>
                       <PhoneIcon />
                     </span>
@@ -618,7 +636,7 @@ export function PortalSosLauncher(props: {
                       <b>Call control room</b>
                       <small>{CONTROL_ROOM_LINE.display} · 24/7</small>
                     </span>
-                  </a>
+                  </button>
                 </li>
                 <li>
                   <Link className="sos-sheet__row sos-tone--muted" href="/portal/emergency" onClick={close}>

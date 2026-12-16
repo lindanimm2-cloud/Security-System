@@ -17,6 +17,7 @@ import type { ApiResponse } from '@/lib/api-client';
 import { adminApi, clientApi, officerApi } from '@/lib/api-client';
 import { shouldBackgroundPoll } from '@/lib/demo/is-demo-mode';
 import type { CallChannel, CallSession, CallTarget } from '@/types/calls';
+import { startControlRoomVoiceCall } from '@/lib/voice-call/signal';
 
 type IncomingCall = CallSession & { recipientUserId?: string };
 
@@ -193,6 +194,11 @@ export function CallProvider({ children }: { children: React.ReactNode }) {
   const startCall = useCallback(
     async (channel: CallChannel, target: CallTarget) => {
       if (!portal) return;
+      // Client → control room goes through the in-app WebRTC voice call screen.
+      if (portal === 'client' && channel === 'DISPATCH_LINE') {
+        startControlRoomVoiceCall({ incidentId: target.incidentId ?? null });
+        return;
+      }
       const api = apiForPortal(portal);
       const res = await api.post<ApiResponse<CallSession>>('/calls', {
         channel,
