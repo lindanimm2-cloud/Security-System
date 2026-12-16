@@ -267,3 +267,35 @@ html[data-theme='light'] .cimm-card .cimm-stats b.red { color: #fca5a5 !importan
 .ccam-zones__act--panic { width: 100%; background: #dc2626; border-color: #dc2626; color: #fff; }
 .ccam-zones__panic { display: grid; gap: 0.3rem; padding: 0.6rem; border-radius: 12px; background: rgba(239, 68, 68, 0.12); border: 1px solid rgba(248, 113, 113, 0.35); font-size: 0.78rem; }
 html[data-theme='light'] .ccam-alarm, html[data-theme='light'] .ccam-zones { background: #2a2b2f; }
+
+/* SEC-17: cameras sheet scrolls to the end, clear of the dock and raised SOS. */
+.ccam-panel > * { flex-shrink: 0; }
+.ccam-panel { -webkit-overflow-scrolling: touch; overscroll-behavior: contain; }
+@media (max-width: 900px) {
+  .ccam-panel {
+    bottom: 0;
+    border-bottom-left-radius: 0;
+    border-bottom-right-radius: 0;
+    padding-bottom: calc(140px + env(safe-area-inset-bottom, 0px));
+    scroll-padding-bottom: calc(140px + env(safe-area-inset-bottom, 0px));
+  }
+}
+
+/* SEC-17: map sheets (vehicle card, home card) can scroll to their end above the dock. */
+@media (max-width: 900px) {
+  .shell--portal-live .portal-live-sheet.sheet-drag,
+  .shell--portal-live .portal-home-card.sheet-drag {
+    overflow-y: auto !important;
+    -webkit-overflow-scrolling: touch;
+    max-height: min(78dvh, calc(100dvh - 13rem - env(safe-area-inset-bottom, 0px))) ;
+    padding-bottom: calc(1.25rem + env(safe-area-inset-bottom, 0px)) !important;
+  }
+  .shell--portal-live .portal-live-sheet.sheet-drag[data-snap='peek'],
+  .shell--portal-live .portal-home-card.sheet-drag[data-snap='peek'] { overflow: hidden !important; }
+}
+
+/* SEC-17: "I'm safe · end panic" on the live-map panic vehicle card. */
+.cimm-safe-end { width: 100%; margin-top: 10px; min-height: 46px; border-radius: 14px; border: 1px solid rgba(74, 222, 128, 0.45); background: rgba(34, 197, 94, 0.14); color: #86efac; font: inherit; font-size: 14px; font-weight: 750; display: flex; align-items: center; justify-content: center; gap: 8px; cursor: pointer; }
+.cimm-safe-end.is-confirm { padding: 4px; gap: 6px; background: rgba(34, 197, 94, 0.08); }
+.cimm-safe-end__yes { flex: 1; min-height: 38px; border: 0; border-radius: 11px; background: #16a34a; color: #fff; font: inherit; font-size: 13.5px; font-weight: 750; cursor: pointer; }
+.cimm-safe-end__no { min-height: 38px; padding: 0 14px; border-radius: 11px; border: 1px solid rgba(255, 255, 255, 0.14); background: rgba(255, 255, 255, 0.06); color: #e8e8ea; font: inherit; font-size: 13px; font-weight: 650; cursor: pointer; }

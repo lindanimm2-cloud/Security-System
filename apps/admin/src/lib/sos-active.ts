@@ -58,3 +58,23 @@ export function useActivePanic(): ActivePanic | null {
 }
 
 /** The pill asks the dock SOS launcher to reopen the received-panic fan. */
+
+/** SEC-17: bumped whenever a panic is ended (fan "I'm safe" or the vehicle card), so map cards refresh. */
+let endedSeq = 0;
+const endListeners = new Set<() => void>();
+export function notifyPanicEnded() {
+  endedSeq++;
+  endListeners.forEach((l) => l());
+}
+export function usePanicEndedSeq(): number {
+  return useSyncExternalStore(
+    (l) => {
+      endListeners.add(l);
+      return () => {
+        endListeners.delete(l);
+      };
+    },
+    () => endedSeq,
+    () => 0,
+  );
+}

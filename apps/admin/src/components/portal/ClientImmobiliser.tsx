@@ -7,6 +7,7 @@ import { createHoldPress, type HoldPress } from '@/lib/hold-press';
 import { CameraStaticFeed } from '@/components/portal/CameraStaticFeed';
 import { startControlRoomVoiceCall } from '@/lib/voice-call/signal';
 import { clientApi, type ApiResponse } from '@/lib/api-client';
+import { notifyPanicEnded, setActivePanic } from '@/lib/sos-active';
 
 export const IMMOBILISE_SPEED_LIMIT = 10;
 const HOLD_MS = 1200;
@@ -280,6 +281,7 @@ export function ClientPanicVehicleCard({
   place,
   panicAt,
   onImmobilisedChange,
+  onSafe,
 }: {
   vehicleId: string;
   vehicleName: string;
@@ -287,6 +289,8 @@ export function ClientPanicVehicleCard({
   place: string;
   panicAt?: string | null;
   onImmobilisedChange?: (immobilised: boolean) => void;
+  /** SEC-17: called after "I'm safe · end panic". */
+  onSafe?: () => void;
 }) {
   const [state, setState] = useState<ImmobiliserState | null>(null);
   const [sheet, setSheet] = useState<null | 'immobilise' | 'release'>(null);
@@ -407,6 +411,7 @@ export function ClientPanicVehicleCard({
             </button>
           </div>
         )}
+        <PanicSafeButton onEnded={onSafe} />
         {state?.requestedAt && !imm && <div className="cimm-reqnote">Immobilise requested from control room · {clockHM(state.requestedAt)}</div>}
         {toast && <div className="cimm-toast" role="status">{toast}</div>}
       </div>
@@ -426,5 +431,52 @@ export function ClientPanicVehicleCard({
         />
       )}
     </>
+  );
+}
+
+/** SEC-17: end the active panic from the live-map vehicle card. Same action as the SOS fan's "I'm safe". */
+function PanicSafeButton({ onEnded }: { onEnded?: () => void }) {
+  const [confirm, setConfirm] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => () => { if (timer.current) clearTimeout(timer.current); }, []);
+  const end = async () => {
+    setBusy(true);
+    try {
+      await clientApi.post('/client/panic/cancel', { reason: 'Client marked safe from SOS' });
+    } catch {
+      /* noop */
+    }
+    setActivePanic(null);
+    notifyPanicEnded();
+    setBusy(false);
+    setConfirm(false);
+    onEnded?.();
+  };
+  if (confirm) {
+    return (
+      <div className="cimm-safe-end is-confirm" role="group" aria-label="Confirm end panic" data-panic-safe-confirm>
+        <button type="button" className="cimm-safe-end__yes" disabled={busy} onClick={() => void end()}>
+          {busy ? 'Ending…' : 'Confirm · I\'m safe, end panic'}
+        </button>
+        <button type="button" className="cimm-safe-end__no" disabled={busy} onClick={() => setConfirm(false)}>
+          Cancel
+        </button>
+      </div>
+    );
+  }
+  return (
+    <button
+      type="button"
+      className="cimm-safe-end"
+      data-panic-safe
+      onClick={() => {
+        setConfirm(true);
+        if (timer.current) clearTimeout(timer.current);
+        timer.current = setTimeout(() => setConfirm(false), 6000);
+      }}
+    >
+      <span aria-hidden>✓</span> I&apos;m safe · end panic
+    </button>
   );
 }

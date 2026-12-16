@@ -27,7 +27,7 @@ import {
   VehiclePanicIcon,
 } from '@/components/portal/PanicNeuIcons';
 import { usePortalSosTarget } from '@/components/portal/PortalSosContext';
-import { setActivePanic, setPanicFanOpen, togglePanicFan, updateActivePanic, useActivePanic } from '@/lib/sos-active';
+import { notifyPanicEnded, setActivePanic, setPanicFanOpen, togglePanicFan, updateActivePanic, useActivePanic } from '@/lib/sos-active';
 
 /**
  * Client SOS — one raised round SOS button (phone tab bar centre, desktop
@@ -419,6 +419,7 @@ export function PortalSosLauncher(props: {
     }
     setDiscreet(null);
     setActivePanic(null);
+    notifyPanicEnded();
     onSentProp?.('panic');
     onSentReg?.('panic');
     close();

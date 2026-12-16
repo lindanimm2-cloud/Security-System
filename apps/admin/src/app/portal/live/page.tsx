@@ -33,6 +33,7 @@ import {
   positionOnRoute,
   routeForRegistration,
 } from '@/lib/nexus-demo/places';
+import { usePanicEndedSeq } from '@/lib/sos-active';
 
 type Overview = {
   user: { firstName: string; trackingEnabled: boolean; address: string | null; lastKnownLat?: number | null; lastKnownLng?: number | null };
@@ -101,6 +102,15 @@ function LiveContent() {
     if (isDemoMode() && new URLSearchParams(window.location.search).get('homepanic') === '1') startHomePanic();
     if (isDemoMode() && Number.isFinite(sp) && new URLSearchParams(window.location.search).has('speed')) setDemoSpeed(sp);
   }, []);
+  // SEC-17: refresh when a panic is ended from the SOS fan or the vehicle card.
+  const panicEndedSeq = usePanicEndedSeq();
+  useEffect(() => {
+    if (!panicEndedSeq) return;
+    setDemoPanic(false);
+    void reload({ silent: true });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [panicEndedSeq]);
+
   // Keep alarm / panic status live (e.g. after SOS or arm/disarm elsewhere).
   useEffect(() => {
     const t = window.setInterval(() => void reload({ silent: true }), 15000);
@@ -377,6 +387,10 @@ function LiveContent() {
           vehicleName={ownerView ? (panicVehicle.id === 'demo-veh-2' ? 'Work Bakkie' : 'Personal Sedan') : 'Sedan'}
           speedKph={demoSpeed ?? (demoPanic && !panicIncident ? 0 : panicVehicleAsset?.speed ?? 0)}
           place="Near Gateway mall"
+          onSafe={() => {
+            setDemoPanic(false);
+            void reload({ silent: true });
+          }}
           onImmobilisedChange={(imm) =>
             setImmobilisedIds((prev) => {
               const has = prev.includes(panicVehicle.id);
