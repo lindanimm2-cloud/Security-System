@@ -25,6 +25,7 @@ const PAGES: Record<string, Loader> = {
   'safe-zones': () => import('@/app/portal/safe-zones/page'),
   location: () => import('@/app/portal/location/page'),
   overview: () => import('@/app/portal/overview/page'),
+  dashboard: () => import('@/app/portal/dashboard/page'),
   protect: () => import('@/app/portal/protect/page'),
   requests: () => import('@/app/portal/requests/page'),
   messages: () => import('@/app/portal/messages/page'),

@@ -2,7 +2,9 @@
 
 import Link from 'next/link';
 import { useMemo, useState } from 'react';
-import { CctvLiveFeed, type CctvCamera } from '@/components/portal/CctvLiveFeed';
+import { useRouter } from 'next/navigation';
+import type { CctvCamera } from '@/components/portal/CctvLiveFeed';
+import { CctvTile } from '@/components/cctv/CctvTile';
 import { SlideCarousel, SlideCarouselCard } from '@/components/portal/SlideCarousel';
 import { LoadingSpinner } from '@/components/LoadingSpinner';
 import { useSubscriptionAccess } from '@/hooks/useSubscriptionAccess';
@@ -64,6 +66,34 @@ function useDashboardFeeds(kind: NonNullable<Props['kind']>, vehicleId?: string)
   }, [home, vehicles, kind, vehicleId]);
 
   return { sources, loading: accessLoading || loading };
+}
+
+function camOnline(c: CctvCamera) {
+  const st = (c.status ?? '').toLowerCase();
+  return c.isLiveCapable !== false && (st === 'online' || st === 'recording' || st === 'live');
+}
+
+function camSeed(id: string) {
+  let h = 0;
+  for (let i = 0; i < id.length; i++) h = (h * 31 + id.charCodeAt(i)) >>> 0;
+  return (h % 97) + 1;
+}
+
+/** CCTV tile (dark footage, LIVE CH n, name + location, fullscreen) for a portal camera. */
+function PortalCamTile({ camera, href, size = 'md' }: { camera: CctvCamera; href: string; size?: 'sm' | 'md' | 'lg' }) {
+  const router = useRouter();
+  return (
+    <CctvTile
+      name={camera.name}
+      location={camera.locationLabel}
+      channel={camera.channel}
+      online={camOnline(camera)}
+      streamUrl={(camera as CctvCamera & { streamUrl?: string | null }).streamUrl ?? null}
+      seed={camSeed(camera.id)}
+      size={size}
+      onSelect={() => router.push(href)}
+    />
+  );
 }
 
 /** Live CCTV — carousel on its own, or a compact pane inside Home Security. */
@@ -185,9 +215,9 @@ export function DashboardLiveCctv({
           </div>
         ) : null}
         <div className="home-sec__watch-grid">
-          <CctvLiveFeed camera={primary} href={selected.source.href} featured />
+          <PortalCamTile camera={primary} href={selected.source.href} size="lg" />
           {rest.map((c) => (
-            <CctvLiveFeed key={c.id} camera={c} href={selected.source.href} compact />
+            <PortalCamTile key={c.id} camera={c} href={selected.source.href} size="sm" />
           ))}
         </div>
         <Link href={selected.source.href} className="home-sec__watch-open">
@@ -225,9 +255,9 @@ export function DashboardLiveCctv({
               {source.subtitle && kind === 'vehicle' ? ` · ${source.subtitle}` : ''}
             </p>
             <div className="slide-carousel__feed-layout">
-              <CctvLiveFeed camera={feat} href={source.href} featured />
+              <PortalCamTile camera={feat} href={source.href} size="lg" />
               {extra.map((c) => (
-                <CctvLiveFeed key={c.id} camera={c} href={source.href} />
+                <PortalCamTile key={c.id} camera={c} href={source.href} size="sm" />
               ))}
             </div>
             <span className="slide-carousel__card-cta">View live →</span>

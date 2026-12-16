@@ -1,0 +1,245 @@
+/* SEC-11: night-vision CCTV tiles, glass portal pages, alarm modes, 3D house layout */
+
+/* ---------- Night-vision demo feed (no TV static) ---------- */
+.ccam-static.cctv-nv {
+  position: absolute; inset: 0; overflow: hidden;
+  background:
+    radial-gradient(ellipse 75% 60% at 50% 42%, rgba(34, 197, 94, 0.20), transparent 70%),
+    radial-gradient(ellipse 90% 80% at 50% 45%, #0d1712 0%, #060a08 60%, #030504 100%);
+}
+.cctv-nv--v1 { background-position: 10% 0, 0 0; }
+.cctv-nv::before { content: ''; position: absolute; inset: 0; background: repeating-linear-gradient(0deg, rgba(0, 0, 0, 0.18) 0 1px, transparent 1px 3px); pointer-events: none; }
+.cctv-nv::after { content: none; }
+.cctv-nv__glow { position: absolute; inset: 0; background: radial-gradient(ellipse 50% 40% at 50% 40%, rgba(74, 222, 128, 0.12), transparent 70%); animation: cctv-nv-glow 6s ease-in-out infinite; }
+.cctv-nv--v1 .cctv-nv__glow { background: radial-gradient(ellipse 50% 40% at 35% 45%, rgba(74, 222, 128, 0.12), transparent 70%); }
+.cctv-nv--v2 .cctv-nv__glow { background: radial-gradient(ellipse 55% 42% at 62% 38%, rgba(74, 222, 128, 0.12), transparent 70%); }
+.cctv-nv--v3 .cctv-nv__glow { background: radial-gradient(ellipse 45% 38% at 45% 55%, rgba(74, 222, 128, 0.11), transparent 70%); }
+.cctv-nv__gate {
+  position: absolute; left: 28%; right: 28%; bottom: 14%; height: 30%;
+  background:
+    linear-gradient(180deg, rgba(74, 222, 128, 0.10), rgba(74, 222, 128, 0.04)),
+    repeating-linear-gradient(90deg, rgba(134, 239, 172, 0.16) 0 2px, transparent 2px 11px);
+  border-top: 2px solid rgba(134, 239, 172, 0.16);
+  opacity: 0.75;
+}
+.cctv-nv__scan { position: absolute; left: 0; right: 0; top: -4%; height: 2px; background: linear-gradient(90deg, transparent, rgba(74, 222, 128, 0.35), transparent); box-shadow: 0 0 8px rgba(74, 222, 128, 0.25); animation: cctv-nv-scan 9s linear infinite; }
+.cctv-nv.is-off { background: #050606; }
+.cctv-nv.is-off .cctv-nv__glow, .cctv-nv.is-off .cctv-nv__scan { display: none; }
+.cctv-nv.is-off .cctv-nv__gate { opacity: 0.2; }
+@keyframes cctv-nv-scan { from { top: -4%; } to { top: 104%; } }
+@keyframes cctv-nv-glow { 50% { opacity: 0.55; } }
+@media (prefers-reduced-motion: reduce) { .cctv-nv__scan, .cctv-nv__glow { animation: none; } }
+
+/* Shared CCTV feed (control room / portal property pages): no noise layer, green night glow */
+.cctv-feed__noise { display: none !important; }
+.cctv-feed--online .cctv-feed__sim,
+.cctv-feed--recording .cctv-feed__sim {
+  background:
+    radial-gradient(ellipse 70% 55% at 50% 40%, rgba(34, 197, 94, 0.18), transparent 70%),
+    radial-gradient(ellipse 90% 80% at 50% 45%, #0d1712 0%, #060a08 60%, #030504 100%);
+}
+
+/* ---------- CCTV tile ---------- */
+.cctv-tile {
+  position: relative; overflow: hidden; border-radius: 16px; background: #040605;
+  aspect-ratio: 16 / 10; min-height: 0; color: #fff; isolation: isolate;
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.32);
+  -webkit-user-select: none; user-select: none;
+}
+.cctv-tile[role='button'] { cursor: pointer; }
+.cctv-tile:focus-visible { outline: 2px solid #34d399; outline-offset: 2px; }
+.cctv-tile.is-on { border-color: rgba(52, 211, 153, 0.7); box-shadow: 0 0 0 1px rgba(52, 211, 153, 0.5), 0 10px 24px rgba(0, 0, 0, 0.32); }
+.cctv-tile__feed { position: absolute; inset: 0; z-index: 0; }
+.cctv-tile__feed .ccam-feed__media { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.cctv-tile__tag {
+  position: absolute; top: 10px; left: 10px; z-index: 3;
+  display: inline-flex; align-items: center; gap: 6px; padding: 4px 9px; border-radius: 8px;
+  background: rgba(0, 0, 0, 0.62); color: #fff; font-size: 11px; font-weight: 800; letter-spacing: 0.06em;
+  backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px); white-space: nowrap; line-height: 1.2;
+}
+.cctv-tile__tag i { width: 7px; height: 7px; border-radius: 50%; background: #ef4444; box-shadow: 0 0 6px rgba(239, 68, 68, 0.8); display: inline-block; }
+.cctv-tile__tag.is-off i { background: #6b7280; box-shadow: none; }
+.cctv-tile__tag.is-off { color: #d1d5db; }
+.cctv-tile__cap {
+  position: absolute; left: 0; right: 0; bottom: 0; z-index: 2;
+  display: flex; flex-direction: column; gap: 1px; padding: 26px 54px 10px 12px;
+  background: linear-gradient(0deg, rgba(0, 0, 0, 0.72), transparent);
+  pointer-events: none; text-align: left;
+}
+.cctv-tile__cap small { color: #9ca3af !important; font-size: 11.5px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cctv-tile__cap strong { color: #fff !important; font-size: 14px; font-weight: 750; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cctv-tile__cap strong em { font-style: normal; color: #cbd5e1; font-weight: 600; }
+.cctv-tile__fs {
+  position: absolute; right: 10px; bottom: 10px; z-index: 4;
+  width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center;
+  background: rgba(0, 0, 0, 0.55); color: #fff; border: 1px solid rgba(255, 255, 255, 0.14); cursor: pointer;
+  backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px); padding: 0;
+}
+.cctv-tile__fs:hover { background: rgba(0, 0, 0, 0.75); }
+.cctv-tile__nosig { position: absolute; inset: 0; z-index: 1; display: grid; place-items: center; }
+.cctv-tile__nosig b { font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; color: #9ca3af; }
+.cctv-tile--sm .cctv-tile__tag { top: 8px; left: 8px; padding: 3px 7px; font-size: 10px; }
+.cctv-tile--sm .cctv-tile__cap { padding: 18px 42px 8px 9px; }
+.cctv-tile--sm .cctv-tile__cap small { font-size: 10.5px; }
+.cctv-tile--sm .cctv-tile__cap strong { font-size: 12px; }
+.cctv-tile--sm .cctv-tile__fs { width: 28px; height: 28px; right: 7px; bottom: 7px; border-radius: 8px; }
+.cctv-tile--sm .cctv-tile__fs svg { width: 13px; height: 13px; }
+.cctv-tile.is-fs { border-radius: 0; aspect-ratio: auto; }
+.cctv-tile.is-pseudo-fs { position: fixed; inset: 0; z-index: 10000; width: 100vw; height: 100dvh; border-radius: 0; aspect-ratio: auto; }
+.cctv-tile:fullscreen { width: 100%; height: 100%; border-radius: 0; aspect-ratio: auto; }
+.cctv-tile .ccam-now { position: absolute; top: 8px; right: 8px; z-index: 3; }
+
+/* Portal cameras page: mini + featured tiles use the CCTV look */
+.ccam .ccam-tile.cctv-tile { border-radius: 16px; }
+.ccam .ccam-feat.cctv-tile .ccam-time { right: 12px; left: auto; top: 12px; bottom: auto; }
+.ccam .ccam-feat .ccam-fbar.cctv-tile__cap { padding: 30px 58px 12px 12px; }
+.ccam .ccam-mini.cctv-tile { aspect-ratio: 16 / 10; }
+
+/* Dashboard / Home Security CCTV grid */
+.home-sec__watch-grid .cctv-tile--lg { grid-column: 1 / -1; }
+.home-sec__watch-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.slide-carousel__feed-layout .cctv-tile { width: 100%; }
+
+/* Control room camera wall tiles: same CCTV look */
+.ops-tile.cctv-tile--wall { aspect-ratio: auto; border-radius: 12px; box-shadow: none; }
+.ops-tile.cctv-tile--wall .ops-tile__top--cctv { background: none; justify-content: space-between; padding: 8px; }
+.ops-tile.cctv-tile--wall .ops-tile__top--cctv .cctv-tile__tag { position: static; }
+.ops-tile.cctv-tile--wall .ops-tile__top--cctv time { margin-left: auto; font-size: 10.5px; color: #d4d4d4; background: rgba(0, 0, 0, 0.5); padding: 3px 7px; border-radius: 7px; }
+.ops-tile.cctv-tile--wall .ops-tile__bottom--cctv { background: linear-gradient(0deg, rgba(0, 0, 0, 0.75), transparent); padding: 18px 8px 8px; align-items: flex-end; gap: 6px; }
+.ops-tile.cctv-tile--wall .ops-tile__cap { position: static; padding: 0; background: none; min-width: 0; flex: 1 1 auto; }
+.ops-tile.cctv-tile--wall .ops-tile__spacer { display: none; }
+.ops-tile.cctv-tile--wall .ops-tile__fsbtn { position: static; width: 28px; height: 28px; border-radius: 8px; flex: none; }
+.ops-tile.cctv-tile--wall .ops-tile__fsbtn svg { width: 13px; height: 13px; }
+.ops-tile.cctv-tile--wall .ops-tile__bottom--cctv > button:not(.ops-tile__fsbtn) { flex: none; }
+
+/* ---------- Alarm modes (Away / Stay / Night / Disarm), siren, 3D link ---------- */
+.hsec__modes { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.hsec__mode--stay.is-on { background: #2563eb; border-color: #2563eb; }
+.hsec__mode--night.is-on { background: #7c3aed; border-color: #7c3aed; }
+.hsec--night .hsec__house { color: #8b5cf6; }
+.hsec__status--night { color: #7c3aed; background: rgba(139, 92, 246, 0.16); }
+.hsec__btn--siren { flex: 1; }
+.hsec .hsec__btn--siren.hold-activate { background: #d97706; color: #fff !important; border: 0; }
+.hsec .hsec__btn--siren .hold-activate__label { color: #fff !important; }
+.hsec__btn--siren.is-on { background: #b45309; border-color: #b45309; color: #fff; animation: hsec-pulse 1.2s ease-in-out infinite; }
+.hsec__btn--layout { flex: 1; }
+
+/* ---------- 3D house layout ---------- */
+.house3d {
+  --h3-bg: rgba(20, 20, 22, 0.86); --h3-fg: #f4f4f5; --h3-mut: #a1a1aa; --h3-line: rgba(255, 255, 255, 0.09); --h3-soft: rgba(255, 255, 255, 0.06);
+  color: var(--h3-fg); background: var(--h3-bg); border: 1px solid var(--h3-line); border-radius: 22px; padding: 14px;
+  backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+  box-shadow: 0 14px 30px rgba(0, 0, 0, 0.38), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  display: flex; flex-direction: column; gap: 10px; margin-bottom: 12px; scroll-margin-top: 90px;
+}
+html[data-theme='light'] .house3d { --h3-bg: rgba(255, 255, 255, 0.94); --h3-fg: #111827; --h3-mut: #4b5563; --h3-line: rgba(15, 23, 42, 0.09); --h3-soft: rgba(15, 23, 42, 0.05); box-shadow: 0 14px 36px rgba(15, 23, 42, 0.16); }
+.house3d :is(strong, b) { color: var(--h3-fg) !important; }
+.house3d__head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.house3d__head strong { font-size: 15px; display: block; }
+.house3d__kicker { margin: 0 0 2px; font-size: 11px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: var(--h3-mut); }
+.house3d__mode { display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px; border-radius: 999px; font-size: 12px; font-weight: 800; background: var(--h3-soft); white-space: nowrap; }
+.house3d__mode i { width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+.house3d__mode--armed { color: #16a34a; }
+.house3d__mode--armed_stay { color: #2563eb; }
+.house3d__mode--armed_night { color: #7c3aed; }
+.house3d__mode--disarmed { color: var(--h3-mut); }
+.house3d__mode--panic { color: #fff; background: #dc2626; animation: hsec-pulse 1.2s ease-in-out infinite; }
+.house3d__alert { margin: 0; padding: 8px 10px; border-radius: 12px; background: rgba(220, 38, 38, 0.15); border: 1px solid rgba(220, 38, 38, 0.45); color: #ef4444; font-weight: 700; font-size: 13px; }
+.house3d__stage { position: relative; border-radius: 16px; overflow: hidden; background: radial-gradient(ellipse at 50% 35%, #1c2530, #0b0f14 75%); }
+.house3d__canvas { width: 100%; height: 320px; touch-action: none; }
+.house3d--compact .house3d__canvas { height: 240px; }
+.house3d__canvas canvas { display: block; width: 100% !important; height: 100% !important; touch-action: none; -webkit-user-select: none; user-select: none; }
+.house3d__ctl { position: absolute; right: 8px; top: 8px; display: flex; flex-direction: column; gap: 6px; }
+.house3d__ctl button { width: 34px; height: 34px; border-radius: 10px; border: 1px solid rgba(255, 255, 255, 0.14); background: rgba(0, 0, 0, 0.55); color: #fff; font-size: 17px; font-weight: 700; cursor: pointer; display: grid; place-items: center; padding: 0; }
+.house3d__hint { position: absolute; left: 10px; bottom: 8px; margin: 0; font-size: 11px; color: #cbd5e1; background: rgba(0, 0, 0, 0.45); padding: 3px 8px; border-radius: 8px; pointer-events: none; }
+.house3d__nogl { position: absolute; inset: 0; display: grid; place-items: center; margin: 0; color: #cbd5e1; font-size: 13px; }
+.house3d__legend { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px 12px; font-size: 12px; color: var(--h3-mut); }
+.house3d__legend li { display: inline-flex; align-items: center; gap: 5px; }
+.house3d__legend i { width: 10px; height: 10px; border-radius: 3px; display: inline-block; }
+.house3d__legend b { font-weight: 800; }
+.house3d__dot-sensor { background: #38bdf8; border-radius: 50% !important; }
+.house3d__dot-cam { background: #f4f4f5; border: 2px solid #ef4444; }
+.house3d__tip { margin: 0; font-size: 12px; color: var(--h3-mut); }
+.house3d__detail { border-radius: 14px; padding: 10px 12px; background: var(--h3-soft); border: 1px solid var(--h3-line); display: flex; flex-direction: column; gap: 4px; }
+.house3d__detail--triggered { border-color: rgba(239, 68, 68, 0.6); }
+.house3d__detail-head { display: flex; align-items: center; gap: 8px; }
+.house3d__detail-head strong { flex: 1; font-size: 14px; }
+.house3d__pill { font-size: 11px; font-weight: 800; padding: 3px 8px; border-radius: 999px; background: var(--h3-soft); }
+.house3d__pill--armed { color: #16a34a; background: rgba(34, 197, 94, 0.14); }
+.house3d__pill--bypassed { color: #d97706; background: rgba(245, 158, 11, 0.16); }
+.house3d__pill--open { color: #ea580c; background: rgba(249, 115, 22, 0.16); }
+.house3d__pill--triggered { color: #fff; background: #dc2626; }
+.house3d__pill--idle, .house3d__pill--none { color: var(--h3-mut); }
+.house3d__x { width: 28px; height: 28px; border-radius: 8px; border: 1px solid var(--h3-line); background: transparent; color: var(--h3-fg); font-size: 16px; cursor: pointer; padding: 0; }
+.house3d__detail-line { margin: 0; font-size: 12.5px; color: var(--h3-mut); }
+.house3d__bypass { align-self: flex-start; margin-top: 4px; min-height: 36px; padding: 0 14px; border-radius: 11px; border: 1px solid var(--h3-line); background: var(--h3-soft); color: var(--h3-fg); font-weight: 700; font-size: 12.5px; cursor: pointer; }
+.house3d__bypass.is-on { background: #d97706; border-color: #d97706; color: #fff; }
+
+/* ---------- Glass portal / owner pages (live map look; live map itself unchanged) ---------- */
+.shell--portal-ops:not(.shell--portal-live) {
+  --glass-bg: rgba(20, 20, 22, 0.86);
+  --glass-line: rgba(255, 255, 255, 0.09);
+  --glass-shadow: 0 14px 30px rgba(0, 0, 0, 0.38), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  --glass-soft: rgba(255, 255, 255, 0.07);
+  --glass-fg: #f4f4f5;
+}
+html[data-theme='light'] .shell--portal-ops:not(.shell--portal-live) {
+  --glass-bg: rgba(255, 255, 255, 0.92);
+  --glass-line: rgba(15, 23, 42, 0.08);
+  --glass-shadow: 0 12px 30px rgba(15, 23, 42, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.7);
+  --glass-soft: rgba(15, 23, 42, 0.05);
+  --glass-fg: #111827;
+}
+.shell--portal-ops:not(.shell--portal-live) .portal-shell-main {
+  background:
+    radial-gradient(ellipse 90% 50% at 20% 0%, rgba(52, 211, 153, 0.07), transparent 60%),
+    radial-gradient(ellipse 80% 50% at 100% 100%, rgba(59, 130, 246, 0.06), transparent 60%);
+}
+.shell--portal-ops:not(.shell--portal-live) .portal-main :is(.portal-card, .nx-card, .form-card, .card, .stat-card, .slide-carousel, .home-sec__watch):not(.portal-card--flat) {
+  background: var(--glass-bg) !important;
+  border: 1px solid var(--glass-line) !important;
+  border-radius: 20px !important;
+  box-shadow: var(--glass-shadow) !important;
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+}
+.shell--portal-ops:not(.shell--portal-live) .portal-main .nx-card .home-sec__watch,
+.shell--portal-ops:not(.shell--portal-live) .portal-main .portal-card .portal-card {
+  box-shadow: none !important;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+.shell--portal-ops:not(.shell--portal-live) .portal-main :is(.btn, .button):not(.btn-primary):not(.btn-danger) {
+  border-radius: 12px;
+  background: var(--glass-soft);
+  border: 1px solid var(--glass-line);
+  color: var(--glass-fg);
+  font-weight: 650;
+}
+.shell--portal-ops:not(.shell--portal-live) .portal-main :is(.btn-primary, .btn-danger) { border-radius: 12px; font-weight: 700; }
+.shell--portal-ops:not(.shell--portal-live) .portal-main .hsec-page { padding-left: 0; padding-right: 0; }
+.nx-dash-alarm { align-items: start; }
+.nx-dash-alarm .hsec { margin: 0; }
+.nx-dash-cctv .home-sec__watch { background: transparent !important; border: 0 !important; box-shadow: none !important; padding: 0; }
+
+/* Cameras page tweaks for the CCTV look */
+.ccam .ccam-feat .ccam-fbar.cctv-tile__cap { display: flex; flex-direction: column; align-items: flex-start; justify-content: flex-end; text-align: left; gap: 1px; }
+.ccam .ccam-feat .ccam-speed { bottom: 54px; }
+.ccam .ccam-mini.cctv-tile .cctv-tile__nosig { display: none; }
+.ccam .ccam-mini.cctv-tile .cctv-tile__cap { padding: 16px 38px 7px 8px; }
+.ccam .ccam-mini.cctv-tile .cctv-tile__cap strong { font-size: 11.5px; }
+.ccam .ccam-mini.cctv-tile .cctv-tile__cap small { font-size: 10px; }
+.ccam .ccam-mini.cctv-tile .cctv-tile__fs { width: 26px; height: 26px; right: 6px; bottom: 6px; }
+.ccam .ccam-mini.cctv-tile .cctv-tile__tag { top: 6px; left: 6px; }
+.ccam .ccam-mini.cctv-tile .ccam-now { top: 6px; right: 6px; }
+
+/* Grid cells must shrink on phones */
+.nx-dash-alarm > *, .home-sec__watch-grid > *, .nx-dash-cctv { min-width: 0; max-width: 100%; }
+.nx-dash-alarm .hsec { overflow: hidden; }
+.hsec__mode { min-width: 0; }
+.hsec .hsec__mode.hold-activate { min-width: 0; }
+html .cctv-tile .cctv-tile__cap strong, html[data-theme] .cctv-tile .cctv-tile__cap strong { color: #fff !important; }
+html .cctv-tile .cctv-tile__cap small, html[data-theme] .cctv-tile .cctv-tile__cap small { color: #9ca3af !important; }
+html[data-theme] .cctv-tile .cctv-tile__tag { color: #fff; }
+.nx-grid.nx-dash-alarm { grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); }

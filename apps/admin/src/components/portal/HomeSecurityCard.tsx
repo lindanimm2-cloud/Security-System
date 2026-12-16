@@ -8,11 +8,14 @@ export function HomeSecurityCard({
   propertyId,
   camerasHref,
   startPeek = false,
+  layoutHref,
 }: {
   propertyId: string;
   camerasHref?: string;
   /** Home panic: start collapsed so the zoomed-in house stays visible on the map. */
   startPeek?: boolean;
+  /** Opens the 3D house layout. */
+  layoutHref?: string;
 }) {
   const sheet = useBottomSheet<HTMLDivElement>(propertyId, startPeek ? 'peek' : 'compact');
   return (
@@ -20,7 +23,7 @@ export function HomeSecurityCard({
       <div className="sheet-drag__zone hsec-card__grab" {...sheet.dragProps}>
         <button className="portal-live-sheet__grab sheet-drag__handle" {...sheet.handleProps} aria-label="Expand home card" />
       </div>
-      <HomeSecurityPanel compact camerasHref={camerasHref} />
+      <HomeSecurityPanel compact camerasHref={camerasHref} layoutHref={layoutHref} />
     </div>
   );
 }

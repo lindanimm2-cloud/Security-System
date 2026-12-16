@@ -13,6 +13,9 @@ import {
   clearHomePanic,
   closeGate,
   homeStatusKey,
+  silenceSiren,
+  sirenOn,
+  soundSiren,
   openGate,
   setHomeMode,
   startHomePanic,
@@ -22,7 +25,7 @@ import {
   zoneStatus,
 } from '@/lib/home-security-demo';
 
-const STATUS_TEXT = { armed: 'Armed away', stay: 'Armed stay', disarmed: 'Disarmed', panic: 'HOME PANIC' } as const;
+const STATUS_TEXT = { armed: 'Armed away', stay: 'Armed stay', night: 'Armed night', disarmed: 'Disarmed', panic: 'HOME PANIC' } as const;
 
 function clock(at: number) {
   return new Date(at).toLocaleTimeString('en-ZA', { hour: '2-digit', minute: '2-digit' });
@@ -34,11 +37,14 @@ export function HomeSecurityPanel({
   alias,
   camerasHref = '/portal/cameras',
   title = 'Home',
+  layoutHref,
 }: {
   compact?: boolean;
   alias?: string;
   camerasHref?: string;
   title?: string;
+  /** Opens the 3D house layout (Home Security page). */
+  layoutHref?: string;
 }) {
   const [ownerAlias, setOwnerAlias] = useState<string | null>(null);
   useEffect(() => {
@@ -50,8 +56,9 @@ export function HomeSecurityPanel({
   const key = homeStatusKey(s);
   const blocked = blockingZones(s);
   const armed = s.mode !== 'DISARMED';
+  const siren = sirenOn(s);
 
-  function arm(mode: 'ARMED' | 'ARMED_STAY') {
+  function arm(mode: 'ARMED' | 'ARMED_STAY' | 'ARMED_NIGHT') {
     const r = setHomeMode(mode);
     setMsg(r.ok ? null : r.message);
   }
@@ -82,15 +89,18 @@ export function HomeSecurityPanel({
 
       <div className="hsec__modes" role="group" aria-label="Arm mode">
         <button type="button" className={`hsec__mode${s.mode === 'ARMED' ? ' is-on' : ''}`} aria-pressed={s.mode === 'ARMED'} onClick={() => arm('ARMED')}>
-          Arm
+          Away
         </button>
-        <button type="button" className={`hsec__mode${s.mode === 'ARMED_STAY' ? ' is-on' : ''}`} aria-pressed={s.mode === 'ARMED_STAY'} onClick={() => arm('ARMED_STAY')}>
-          Arm stay
+        <button type="button" className={`hsec__mode hsec__mode--stay${s.mode === 'ARMED_STAY' ? ' is-on' : ''}`} aria-pressed={s.mode === 'ARMED_STAY'} onClick={() => arm('ARMED_STAY')}>
+          Stay
+        </button>
+        <button type="button" className={`hsec__mode hsec__mode--night${s.mode === 'ARMED_NIGHT' ? ' is-on' : ''}`} aria-pressed={s.mode === 'ARMED_NIGHT'} onClick={() => arm('ARMED_NIGHT')}>
+          Night
         </button>
         {armed ? (
           <HoldToActivate
             className="hsec__mode hsec__mode--disarm"
-            label="Disarm · hold"
+            label="Disarm"
             holdLabel="Keep holding…"
             holdMs={1200}
             tone="neutral"
@@ -165,9 +175,23 @@ export function HomeSecurityPanel({
         {s.panic ? null : (
           <HoldToActivate className="hsec__btn hsec__btn--panic" label="Home panic · hold" holdLabel="Keep holding…" holdMs={1500} tone="danger" hideHint keepLabel onActivate={() => startHomePanic()} />
         )}
+        {siren ? (
+          <button type="button" className="hsec__btn hsec__btn--siren is-on" onClick={() => silenceSiren()}>
+            Siren on · tap to silence
+          </button>
+        ) : (
+          <HoldToActivate className="hsec__btn hsec__btn--siren" label="Siren · hold" holdLabel="Keep holding…" holdMs={1200} tone="warn" hideHint keepLabel onActivate={() => soundSiren()} />
+        )}
+      </div>
+      <div className="hsec__row">
         <Link href={camerasHref} className="hsec__btn hsec__btn--cams">
           Home cameras
         </Link>
+        {layoutHref ? (
+          <Link href={layoutHref} className="hsec__btn hsec__btn--layout" data-house-3d-link>
+            3D layout
+          </Link>
+        ) : null}
       </div>
 
       <div className="hsec__sec">

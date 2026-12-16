@@ -3,7 +3,8 @@
 import Link from 'next/link';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { PortalAlertsBell } from '@/components/portal/PortalAlertsBell';
-import { CameraStaticFeed, useCameraStreamUrl } from '@/components/portal/CameraStaticFeed';
+import { CctvTag, CctvTile, FullscreenIcon } from '@/components/cctv/CctvTile';
+import { CameraStaticFeed } from '@/components/portal/CameraStaticFeed';
 import { ClientImmobiliserSheet } from '@/components/portal/ClientImmobiliser';
 import { clientApi, type ApiResponse } from '@/lib/api-client';
 import { isDemoMode } from '@/lib/demo/is-demo-mode';
@@ -123,7 +124,6 @@ export function ClientCamerasView() {
 
   const featured =
     (featuredId ? shown.find((c) => c.id === featuredId) : undefined) ?? shown.find((c) => c.online) ?? shown[0] ?? null;
-  const featuredReal = useCameraStreamUrl(featured?.streamUrl);
 
   const vehicleName = 'Sedan';
   const speed = 25;
@@ -174,33 +174,24 @@ export function ClientCamerasView() {
   const time = now ? hhmmss(now) : '--:--:--';
   const dash = featured?.group === 'vehicle';
 
+  const chOf = (c: Cam) => Math.max(1, cams.findIndex((x) => x.id === c.id) + 1);
+  const locOf = (c: Cam) => (c.group === 'vehicle' ? `${vehicleName} · Vehicle` : 'Home · CCTV');
+
   const mini = (c: Cam) => (
-    <button
+    <CctvTile
       key={c.id}
-      type="button"
       className={`ccam-tile ccam-mini${featured?.id === c.id ? ' is-viewing' : ''}${c.online ? '' : ' is-offline'}`}
-      onClick={() => setFeaturedId(c.id)}
-      aria-pressed={featured?.id === c.id}
-      aria-label={`${c.name}${c.online ? '' : ', offline'}`}
-    >
-      <CameraStaticFeed streamUrl={c.streamUrl} offline={!c.online} seed={seedOf(c.id)} label={c.name} />
-      {c.online ? (
-        <>
-          <span className="ccam-live"><i />LIVE</span>
-          {!useCameraStreamUrlStatic(c.streamUrl) && <span className="ccam-demo">DEMO FEED</span>}
-        </>
-      ) : (
-        <div className="ccam-nosig"><b><i />OFFLINE · No signal</b></div>
-      )}
-      {featured?.id === c.id && <span className="ccam-now">VIEWING</span>}
-      <div className="ccam-mlab">
-        <strong>{c.name}</strong>
-        <small>
-          <span className={`ccam-dot${c.online ? '' : ' off'}`} />
-          {c.online ? 'Online' : `Offline${c.offlineFor ? ` · ${c.offlineFor}` : ''}`} · {c.group === 'vehicle' ? 'Vehicle' : 'Home'}
-        </small>
-      </div>
-    </button>
+      name={c.name}
+      location={c.online ? locOf(c) : `${locOf(c)} · Offline${c.offlineFor ? ` · ${c.offlineFor}` : ''}`}
+      channel={chOf(c)}
+      online={c.online}
+      streamUrl={c.streamUrl}
+      seed={seedOf(c.id)}
+      size="sm"
+      selected={featured?.id === c.id}
+      onSelect={() => setFeaturedId(c.id)}
+      badge={featured?.id === c.id ? <span className="ccam-now">VIEWING</span> : null}
+    />
   );
 
   return (
@@ -235,7 +226,7 @@ export function ClientCamerasView() {
         </div>
         <div className="ccam-top__right">
           <PortalAlertsBell />
-          <Link href="/portal/overview" className="ccam-glass ccam-sq" aria-label="Overview">
+          <Link href="/portal/dashboard" className="ccam-glass ccam-sq" aria-label="Dashboard">
             <svg className="ccam-ico" width="21" height="21" viewBox="0 0 24 24"><path d="m12 3 9 5-9 5-9-5z" /><path d="m3 12 9 5 9-5" /><path d="m3 16 9 5 9-5" /></svg>
           </Link>
         </div>
@@ -266,28 +257,26 @@ export function ClientCamerasView() {
 
       <div className="ccam-glass ccam-panel">
         {featured && (
-          <div ref={featRef} className={`ccam-tile ccam-feat${featured.online ? '' : ' is-offline'}`}>
+          <div ref={featRef} className={`ccam-tile ccam-feat cctv-tile cctv-tile--lg${featured.online ? '' : ' is-offline'}`}>
             <CameraStaticFeed streamUrl={featured.streamUrl} offline={!featured.online} seed={seedOf(featured.id)} label={featured.name} />
             {featured.online ? (
-              <>
-                <span className="ccam-live"><i />LIVE</span>
-                {!featuredReal && <span className="ccam-demo">DEMO FEED</span>}
-              </>
+              <CctvTag channel={chOf(featured)} online />
             ) : (
-              <div className="ccam-nosig"><b><i />OFFLINE · No signal</b></div>
+              <>
+                <CctvTag channel={chOf(featured)} online={false} />
+                <div className="ccam-nosig"><b><i />OFFLINE · No signal</b></div>
+              </>
             )}
             <span className="ccam-time">{time}</span>
+            <button type="button" className="cctv-tile__fs ccam-feat__fs" onClick={fullscreen} aria-label={`Fullscreen ${featured.name}`}>
+              <FullscreenIcon />
+            </button>
             {dash && featured.online && (
               <span className="ccam-speed"><b>{speed}</b><small>km/h</small></span>
             )}
-            <div className="ccam-fbar">
-              <div className="ccam-nm">
-                <strong>{featured.name}</strong>
-                <small>
-                  <span className={`ccam-dot${featured.online ? '' : ' off'}`} />
-                  {featured.group === 'vehicle' ? `${vehicleName} · Vehicle` : 'Home · CCTV'} · {featured.online ? 'Online' : 'Offline'}
-                </small>
-              </div>
+            <div className="ccam-fbar cctv-tile__cap">
+              <small>{featured.name}</small>
+              <strong>{locOf(featured)}{featured.online ? '' : ' · Offline'}</strong>
             </div>
           </div>
         )}
@@ -385,8 +374,4 @@ export function ClientCamerasView() {
       )}
     </div>
   );
-}
-
-function useCameraStreamUrlStatic(s?: string | null) {
-  return Boolean(s && s.trim() && s !== 'demo' && !s.startsWith('demo:'));
 }

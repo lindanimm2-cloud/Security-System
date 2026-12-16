@@ -299,8 +299,8 @@ function LiveContent() {
 
       {pickerOpen && (
         <div className="portal-live-picker">
-          <Link href="/portal/overview" className="portal-live-picker__dash portal-live-picker__home">
-            <HouseGlyph size={16} /> Home overview
+          <Link href="/portal/dashboard" className="portal-live-picker__dash portal-live-picker__home">
+            <HouseGlyph size={16} /> Dashboard
           </Link>
           {groups.map((g) => (
             <div key={g.title} style={{ display: 'contents' }}>
@@ -386,7 +386,7 @@ function LiveContent() {
           }
         />
       ) : selectedProperty && selected ? (
-        <HomeSecurityCard propertyId={selectedProperty.id} camerasHref={ownerView ? '/owner/cameras' : '/portal/cameras'} startPeek={homePanicNow} />
+        <HomeSecurityCard propertyId={selectedProperty.id} camerasHref={ownerView ? '/owner/cameras' : '/portal/cameras'} layoutHref={ownerView ? '/owner/home#house-3d' : '/portal/home-security#house-3d'} startPeek={homePanicNow} />
       ) : (
       <PortalLiveSheet
         asset={selected}

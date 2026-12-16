@@ -2,11 +2,14 @@
 
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
+import { usePathname } from 'next/navigation';
 import { useMemo, useState } from 'react';
 import { ErrorAlert } from '@/components/ErrorAlert';
 import { LoadingSpinner } from '@/components/LoadingSpinner';
 import { NxBars, NxIcon, useNxToast, type NxIconName } from '@/components/nexus/ui';
 import { PortalSosLauncher } from '@/components/portal/PortalSosLauncher';
+import { HomeSecurityPanel } from '@/components/portal/HomeSecurityPanel';
+import { DashboardLiveCctv } from '@/components/portal/DashboardLiveCctv';
 import type { PortalLiveAsset } from '@/components/portal/PortalLiveSheet';
 import { useApi } from '@/hooks/useApi';
 import { clientApi, type ApiResponse } from '@/lib/api-client';
@@ -60,7 +63,9 @@ function greeting() {
   return h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening';
 }
 
-export function PortalHomeOverview() {
+export function PortalHomeOverview({ dashboard = false }: { dashboard?: boolean } = {}) {
+  const pathname = usePathname() ?? '';
+  const ownerView = pathname.startsWith('/owner/');
   const { data, loading, error, reload } = useApi(() => clientApi.get<ApiResponse<Overview>>('/client/overview'), []);
   const toast = useNxToast();
   const [busy, setBusy] = useState<string | null>(null);
@@ -204,7 +209,7 @@ export function PortalHomeOverview() {
     <div className="nx nx-home">
       <header className="nx-head">
         <div>
-          <span className="nx-eyebrow">Home</span>
+          <span className="nx-eyebrow">{dashboard ? 'Dashboard' : 'Home'}</span>
           <h1>
             {greeting()}, {ov?.user.firstName || 'there'}
           </h1>
@@ -233,6 +238,19 @@ export function PortalHomeOverview() {
         <Kpi icon="check" label="Driver safety" value={`${score}/100`} sub={score >= 85 ? 'Excellent driving' : 'Room to improve'} tone={score >= 85 ? 'up' : 'down'} />
         <Kpi icon="alert" label="Alarm activity" value={`${alarmWeek.reduce((a, b) => a + b, 0)} events`} sub="Last 7 days" />
       </div>
+
+      {dashboard ? (
+        <div className="nx-grid nx-grid--2 nx-dash-alarm">
+          <HomeSecurityPanel
+            title="Alarm"
+            camerasHref={ownerView ? '/owner/cameras' : '/portal/cameras'}
+            layoutHref={ownerView ? '/owner/home#house-3d' : '/portal/home-security#house-3d'}
+          />
+          <section className="nx-card nx-dash-cctv">
+            <DashboardLiveCctv embedded kind="home" />
+          </section>
+        </div>
+      ) : null}
 
       <div className="nx-grid nx-grid--side">
         <section className="nx-card nx-card--flush nx-home__map">

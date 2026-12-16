@@ -95,11 +95,11 @@ export function PortalHomeSheet({
           </span>
           Cameras
         </Link>
-        <Link href="/portal/overview" className="portal-live-action">
+        <Link href="/portal/dashboard" className="portal-live-action">
           <span className="portal-live-action__icon" aria-hidden>
             <HouseGlyph size={16} />
           </span>
-          Home
+          Dashboard
         </Link>
       </div>
       {msg ? <p className="portal-home-sheet__msg">{msg}</p> : null}

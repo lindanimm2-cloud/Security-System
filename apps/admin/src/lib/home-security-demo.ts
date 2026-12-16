@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from 'react';
 
 /** Demo home security state (arm mode, zones, gate, home panic, log) kept in localStorage. */
-export type HomeArmMode = 'ARMED' | 'ARMED_STAY' | 'DISARMED';
+export type HomeArmMode = 'ARMED' | 'ARMED_STAY' | 'ARMED_NIGHT' | 'DISARMED';
 export type ZoneStatus = 'secure' | 'open' | 'triggered' | 'bypassed';
 export type GateStatus = 'closed' | 'opening' | 'open' | 'closing';
 
@@ -26,6 +26,8 @@ export type HomeSecurityState = {
   gateUntil: number | null;
   panic: boolean;
   panicZone: string | null;
+  /** Demo siren sounding until this time (ms). */
+  sirenUntil?: number | null;
   log: HomeLogEntry[];
 };
 
@@ -128,6 +130,39 @@ export function blockingZones(s: HomeSecurityState): HomeZone[] {
   return s.zones.filter((z) => !z.bypassed && z.base === 'open');
 }
 
+export const HOME_MODE_LABEL: Record<HomeArmMode, string> = {
+  ARMED: 'Armed away',
+  ARMED_STAY: 'Armed stay',
+  ARMED_NIGHT: 'Armed night',
+  DISARMED: 'Disarmed',
+};
+
+/**
+ * Which zones each arm mode watches.
+ * Away: everything. Stay: perimeter only (doors, garage, beam). Night: perimeter + living areas.
+ */
+export function zoneArmedInMode(z: HomeZone, mode: HomeArmMode): boolean {
+  if (mode === 'DISARMED') return false;
+  if (mode === 'ARMED') return true;
+  if (mode === 'ARMED_STAY') return z.kind !== 'pir';
+  return true; // ARMED_NIGHT: perimeter + kitchen/lounge PIRs (bedrooms have no sensors)
+}
+
+export const SIREN_MS = 12000;
+
+export function sirenOn(s: HomeSecurityState, now = Date.now()): boolean {
+  return !!s.sirenUntil && s.sirenUntil > now;
+}
+
+/** Demo: sound the house siren (hold control). */
+export function soundSiren() {
+  update((s) => ({ ...s, sirenUntil: Date.now() + SIREN_MS, log: addLog(s.log, 'Siren sounded from app · control room notified') }));
+}
+
+export function silenceSiren() {
+  update((s) => (s.sirenUntil ? { ...s, sirenUntil: null, log: addLog(s.log, 'Siren silenced') } : s));
+}
+
 export function setHomeMode(mode: HomeArmMode): { ok: boolean; message: string } {
   let result = { ok: true, message: '' };
   update((s) => {
@@ -138,7 +173,7 @@ export function setHomeMode(mode: HomeArmMode): { ok: boolean; message: string }
         return s;
       }
     }
-    const label = mode === 'ARMED' ? 'Armed away' : mode === 'ARMED_STAY' ? 'Armed stay' : 'Disarmed';
+    const label = HOME_MODE_LABEL[mode];
     result = { ok: true, message: label };
     const zones = mode === 'DISARMED' ? s.zones.map((z) => ({ ...z, triggered: false })) : s.zones;
     return {
@@ -147,6 +182,7 @@ export function setHomeMode(mode: HomeArmMode): { ok: boolean; message: string }
       zones,
       panic: mode === 'DISARMED' ? false : s.panic,
       panicZone: mode === 'DISARMED' ? null : s.panicZone,
+      sirenUntil: mode === 'DISARMED' ? null : s.sirenUntil ?? null,
       log: addLog(s.log, label + (mode !== 'DISARMED' && s.zones.some((z) => z.bypassed) ? ` · bypassed: ${s.zones.filter((z) => z.bypassed).map((z) => z.name).join(', ')}` : '')),
     };
   });
@@ -223,9 +259,10 @@ export function useHomeSecurity(): HomeSecurityState {
   return state;
 }
 
-export function homeStatusKey(s: HomeSecurityState): 'armed' | 'stay' | 'disarmed' | 'panic' {
+export function homeStatusKey(s: HomeSecurityState): 'armed' | 'stay' | 'night' | 'disarmed' | 'panic' {
   if (s.panic) return 'panic';
   if (s.mode === 'ARMED') return 'armed';
   if (s.mode === 'ARMED_STAY') return 'stay';
+  if (s.mode === 'ARMED_NIGHT') return 'night';
   return 'disarmed';
 }

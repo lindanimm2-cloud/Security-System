@@ -1,5 +1,6 @@
 'use client';
 
+import { CctvTag, FullscreenIcon } from '@/components/cctv/CctvTile';
 import Link from 'next/link';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { CctvLiveFeed, type CctvCamera } from '@/components/portal/CctvLiveFeed';
@@ -648,7 +649,7 @@ function CameraTile({
   return (
     <article
       ref={tileRef}
-      className={`ops-tile ${online ? '' : 'ops-tile--offline'} ${feed.hasEvent ? 'ops-tile--event' : ''} ${selected ? 'ops-tile--on' : ''} ${isFs ? 'ops-tile--fs' : ''}`}
+      className={`ops-tile cctv-tile cctv-tile--wall ${online ? '' : 'ops-tile--offline'} ${feed.hasEvent ? 'ops-tile--event' : ''} ${selected ? 'ops-tile--on' : ''} ${isFs ? 'ops-tile--fs' : ''}`}
       onClick={(event) => {
         if ((event.target as HTMLElement).closest('button, a')) return;
         onSelect(feed);
@@ -659,12 +660,7 @@ function CameraTile({
         {isDemoMode() && !useCameraStreamUrl((feed.camera as { streamUrl?: string | null }).streamUrl) ? (
           <>
             <CameraStaticFeed offline={!online} seed={number * 7 + 3} label={feed.camera.name} />
-            {online ? (
-              <>
-                <span className="ops-tile__demolive"><i />LIVE</span>
-                <span className="ops-tile__demotag">DEMO FEED</span>
-              </>
-            ) : (
+            {online ? null : (
               <div className="ops-tile__nosig"><b><i />OFFLINE · No signal</b></div>
             )}
           </>
@@ -678,18 +674,23 @@ function CameraTile({
         />
         )}
       </div>
-      <header className="ops-tile__top">
-        <strong title={feed.camera.name}>{feed.camera.name}</strong>
-        <span className={online ? 'ops-tile__live' : 'ops-tile__off'}>{online ? 'Live' : 'Offline'}</span>
+      <header className="ops-tile__top ops-tile__top--cctv">
+        <CctvTag channel={feed.camera.channel || number} online={online} />
+        <span className="ops-tile__id" hidden>{label}</span>
         <TileClock />
       </header>
-      <footer className="ops-tile__bottom">
-        <span className="ops-tile__id">{label}</span>
-        <span className={online ? 'ops-tile__ok' : 'ops-tile__bad'}>{online ? 'Online' : 'No signal'}</span>
+      <footer className="ops-tile__bottom ops-tile__bottom--cctv">
+        <span className="cctv-tile__cap ops-tile__cap">
+          <small title={feed.camera.name}>{feed.camera.name}</small>
+          <strong title={`${feed.camera.locationLabel} · ${feed.siteName}`}>
+            {feed.camera.locationLabel || feed.siteName}
+            {feed.camera.locationLabel && feed.siteName ? <em> · {feed.siteName}</em> : null}
+          </strong>
+        </span>
         {feed.hasEvent ? <span className="ops-tile__flag" title="Event at this property">Event</span> : null}
         <span className="ops-tile__spacer" />
-        <button type="button" aria-label={`Fullscreen ${feed.camera.name}`} onClick={toggleFullscreen}>
-          <ExpandIcon />
+        <button type="button" className="cctv-tile__fs ops-tile__fsbtn" aria-label={`Fullscreen ${feed.camera.name}`} onClick={toggleFullscreen}>
+          <FullscreenIcon exit={isFs} />
         </button>
         <button
           type="button"
@@ -763,14 +764,6 @@ function cameraOnline(camera: CctvCamera) {
 function isActive(status?: string) {
   const value = (status ?? '').toUpperCase();
   return value !== 'RESOLVED' && value !== 'CLOSED' && value !== 'CANCELLED';
-}
-
-function ExpandIcon() {
-  return (
-    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden>
-      <path d="M9 4H4v5M15 4h5v5M20 15v5h-5M4 15v5h5" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
-    </svg>
-  );
 }
 
 function MoreIcon() {

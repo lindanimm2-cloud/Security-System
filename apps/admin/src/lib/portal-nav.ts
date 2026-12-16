@@ -22,9 +22,10 @@ export const PORTAL_NAV: PortalNavSection[] = [
     title: 'Overview',
     icon: 'overview',
     items: [
-      { href: '/portal/overview', label: 'Home', icon: 'home' },
-      { href: '/portal/live', label: 'Live map', icon: 'live-map' },
-      { href: '/portal', label: 'Dashboard', icon: 'dashboard', exact: true },
+      { href: '/portal/live', label: 'Home', icon: 'home' },
+      { href: '/portal/dashboard', label: 'Dashboard', icon: 'dashboard' },
+      // Job desk for job-only temp clients (hidden for everyone else; /portal opens the live map).
+      { href: '/portal', label: 'Job desk', icon: 'dashboard', exact: true },
       { href: '/portal/bot', label: '4DS Assistant', icon: 'chat' },
       { href: '/portal/assistant', label: 'AI reports', icon: 'report' },
       { href: '/portal/chat', label: 'Control Room Chat', icon: 'dispatch-chat' },
@@ -114,7 +115,9 @@ export function filterPortalNav(
   options?: { jobOnly?: boolean },
 ): PortalNavSection[] {
   if (loading || !access) {
-    return nav.filter((section) => section.title === 'Overview' || section.title === 'Account');
+    return nav
+      .filter((section) => section.title === 'Overview' || section.title === 'Account')
+      .map((section) => ({ ...section, items: section.items.filter((item) => item.href !== '/portal') }));
   }
 
   const jobOnly = Boolean(options?.jobOnly);
@@ -124,7 +127,7 @@ export function filterPortalNav(
       ...section,
       items: section.items.filter((item) => {
         if (item.requiresAccess && !access[item.requiresAccess]) return false;
-        if (!jobOnly) return true;
+        if (!jobOnly) return item.href !== '/portal';
         if (section.title === 'Home' || section.title === 'Vehicle' || section.title === 'Family') {
           return false;
         }
@@ -175,7 +178,7 @@ const PORTAL_MOBILE_PREFERRED: Array<{
   exact?: boolean;
   requiresAccess?: keyof AccessMap;
 }> = [
-  { href: '/portal/live', mobileLabel: 'Live', icon: 'live-map' },
+  { href: '/portal/live', mobileLabel: 'Home', icon: 'home' },
   { href: '/portal/cameras', mobileLabel: 'Cameras', icon: 'surveillance', requiresAccess: 'home' },
   { href: '/portal/incidents', mobileLabel: 'History', icon: 'history', requiresAccess: 'emergency' },
   { href: '/portal/more', mobileLabel: 'More', icon: 'more' },
@@ -269,8 +272,8 @@ export function portalRailDock(
     byHref('/portal/live') && {
       id: 'live',
       href: '/portal/live',
-      label: 'Live',
-      icon: 'live-map' as NavIconName,
+      label: 'Home',
+      icon: 'home' as NavIconName,
     },
     byHref('/portal/bot') && {
       id: 'bot',
@@ -290,12 +293,11 @@ export function portalRailDock(
       label: 'Cameras',
       icon: 'surveillance' as NavIconName,
     },
-    byHref('/portal') && {
+    byHref('/portal/dashboard') && {
       id: 'dashboard',
-      href: '/portal',
+      href: '/portal/dashboard',
       label: 'Dashboard',
       icon: 'dashboard' as NavIconName,
-      exact: true,
     },
   ]
     .filter(Boolean)
