@@ -862,3 +862,4 @@ button.sos-sheet__row { width: 100%; text-align: left; font: inherit; cursor: po
 .sos-fan__hint { max-width: 19rem; }
 .sos-radial.is-status .sos-radial__opt.sos-fan__opt,
 .sos-radial.is-status .sos-radial__chip.sos-fan__chip { display: grid; }
+.sos-fan__opt, .sos-fan__chip, .sos-fan__opt *, .sos-fan__chip * { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }

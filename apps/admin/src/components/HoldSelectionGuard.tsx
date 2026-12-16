@@ -52,7 +52,10 @@ export function HoldSelectionGuard() {
       document.body.classList.add(BODY_CLASS);
       const t = e.target as Element;
       // Hold controls only (not tab-bar links): stop the default long-press behaviour.
-      if (e.cancelable && t.closest(HOLD_CONTROLS) && !t.closest('a')) e.preventDefault();
+      // Tap-only buttons in the received-panic fan (types, Call, I'm safe) need their touch to
+      // produce a click, so don't cancel their touchstart. They stay non-selectable via CSS.
+      const tapOnly = t.closest('.sos-fan__opt, .sos-fan__chip');
+      if (!tapOnly && e.cancelable && t.closest(HOLD_CONTROLS) && !t.closest('a')) e.preventDefault();
     };
     document.addEventListener('touchstart', lockTouch, { capture: true, passive: false });
     document.addEventListener('pointerup', unlock, true);
