@@ -176,7 +176,7 @@ const PORTAL_MOBILE_PREFERRED: Array<{
   requiresAccess?: keyof AccessMap;
 }> = [
   { href: '/portal/live', mobileLabel: 'Live', icon: 'live-map' },
-  { href: '/portal/home', mobileLabel: 'Cameras', icon: 'surveillance', requiresAccess: 'home' },
+  { href: '/portal/cameras', mobileLabel: 'Cameras', icon: 'surveillance', requiresAccess: 'home' },
   { href: '/portal/incidents', mobileLabel: 'History', icon: 'history', requiresAccess: 'emergency' },
   { href: '/portal/more', mobileLabel: 'More', icon: 'more' },
 ];
@@ -286,7 +286,7 @@ export function portalRailDock(
     },
     byHref('/portal/home') && {
       id: 'home',
-      href: '/portal/home',
+      href: '/portal/cameras',
       label: 'Cameras',
       icon: 'surveillance' as NavIconName,
     },

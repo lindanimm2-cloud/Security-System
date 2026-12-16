@@ -1,8 +1,8 @@
 'use client';
 
 import { useEffect } from 'react';
-import { MapContainer, Marker, Polyline, useMap } from 'react-leaflet';
 import L from 'leaflet';
+import { MapContainer, Marker, Polyline, useMap } from 'react-leaflet';
 import 'leaflet/dist/leaflet.css';
 import { MapBasemap } from '@/components/maps/MapBasemap';
 import { clientIcon, vehicleIcon } from '@/components/maps/map-icons';
@@ -72,6 +72,23 @@ function AssetMarkers({
           />
         );
       })}
+      {assets
+        .filter((a) => a.kind === 'vehicle' && a.immobilised)
+        .map((a) => (
+          <Marker
+            key={`${a.id}-immobilised`}
+            position={[a.lat, a.lng]}
+            interactive={false}
+            keyboard={false}
+            zIndexOffset={900}
+            icon={L.divIcon({
+              className: 'cimm-marker-wrap',
+              html: '<span class="cimm-marker-anchor"><span class="cimm-marker-badge"><i class="cimm-marker-lock"></i>IMMOBILISED</span></span>',
+              iconSize: [0, 0],
+              iconAnchor: [0, 0],
+            })}
+          />
+        ))}
     </>
   );
 }

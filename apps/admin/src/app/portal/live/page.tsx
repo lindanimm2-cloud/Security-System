@@ -18,6 +18,8 @@ import { ClientVehicleRemote } from '@/components/vehicle/ClientVehicleRemote';
 import { PortalSosLauncher } from '@/components/portal/PortalSosLauncher';
 import { useRegisterPortalSos } from '@/components/portal/PortalSosContext';
 import { PortalAlertsBell } from '@/components/portal/PortalAlertsBell';
+import { ClientPanicVehicleCard } from '@/components/portal/ClientImmobiliser';
+import { isDemoMode } from '@/lib/demo/is-demo-mode';
 import { BasemapSwitcher, useBasemapStyle } from '@/components/maps/BasemapSwitcher';
 import { HouseGlyph, PortalHomeSheet } from '@/components/portal/PortalHomeSheet';
 import {
@@ -74,11 +76,20 @@ function LiveContent() {
   const [pickerOpen, setPickerOpen] = useState(false);
   const [mapStyle, setMapStyle] = useBasemapStyle();
   const [tick, setTick] = useState(() => Date.now());
+  const [immobilisedIds, setImmobilisedIds] = useState<string[]>([]);
+  const [demoPanic, setDemoPanic] = useState(false);
+  const [demoSpeed, setDemoSpeed] = useState<number | null>(null);
 
   // Demo vehicles advance along road-snapped routes; refresh positions every few seconds.
   useEffect(() => {
     const t = window.setInterval(() => setTick(Date.now()), 3000);
     return () => window.clearInterval(t);
+  }, []);
+  useEffect(() => {
+    // Demo preview: /portal/live?panic=1 shows the active-panic immobiliser card.
+    setDemoPanic(isDemoMode() && new URLSearchParams(window.location.search).get('panic') === '1');
+    const sp = Number(new URLSearchParams(window.location.search).get('speed'));
+    if (isDemoMode() && Number.isFinite(sp) && new URLSearchParams(window.location.search).has('speed')) setDemoSpeed(sp);
   }, []);
   // Keep alarm / panic status live (e.g. after SOS or arm/disarm elsewhere).
   useEffect(() => {
@@ -109,6 +120,7 @@ function LiveContent() {
         headingDeg: pos?.headingDeg,
         online: true,
         href: `/portal/vehicles/${v.id}`,
+        immobilised: immobilisedIds.includes(v.id),
       });
     });
     const panicOpen = (ov.recentIncidents ?? []).some((i) => i.status === 'OPEN' && (i.type === 'PANIC' || i.isSilent));
@@ -180,7 +192,7 @@ function LiveContent() {
     }
     return list;
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [data, tick]);
+  }, [data, tick, immobilisedIds]);
 
   useEffect(() => {
     if (!selectedId && assets[0]) setSelectedId(assets[0].id);
@@ -207,6 +219,15 @@ function LiveContent() {
   const selPos = selRoute ? positionOnRoute(selRoute, liveProgress(selRoute, Math.max(0, vIdx), tick)) : null;
   const selectedProperty =
     selected?.kind === 'home' ? (data?.data?.properties ?? []).find((p) => `home:${p.id}` === selected.id) ?? null : null;
+  const panicIncident = (data?.data?.recentIncidents ?? []).find(
+    (i) => i.status === 'OPEN' && (i.type === 'PANIC' || i.isSilent),
+  );
+  const panicVehicles = data?.data?.vehicles ?? [];
+  const panicVehicle =
+    (selectedVehicle && panicVehicles.includes(selectedVehicle) ? selectedVehicle : null) ?? panicVehicles[0] ?? null;
+  const panicVehicleAsset = panicVehicle ? assets.find((a) => a.id === panicVehicle.id) ?? null : null;
+  const panicActive = Boolean(panicVehicle) && (Boolean(panicIncident) || demoPanic);
+
   const groups: { title: string; items: PortalLiveAsset[] }[] = [
     { title: 'Vehicles', items: assets.filter((a) => a.kind === 'vehicle') },
     { title: 'Properties', items: assets.filter((a) => a.kind === 'home') },
@@ -309,7 +330,21 @@ function LiveContent() {
         />
       </div>
 
-      {selectedProperty && selected ? (
+      {panicActive && panicVehicle ? (
+        <ClientPanicVehicleCard
+          vehicleId={panicVehicle.id}
+          vehicleName="Sedan"
+          speedKph={demoSpeed ?? (demoPanic && !panicIncident ? 0 : panicVehicleAsset?.speed ?? 0)}
+          place="Near Gateway mall"
+          onImmobilisedChange={(imm) =>
+            setImmobilisedIds((prev) => {
+              const has = prev.includes(panicVehicle.id);
+              if (imm === has) return prev;
+              return imm ? [...prev, panicVehicle.id] : prev.filter((id) => id !== panicVehicle.id);
+            })
+          }
+        />
+      ) : selectedProperty && selected ? (
         <PortalHomeSheet
           propertyId={selectedProperty.id}
           name={selectedProperty.name}

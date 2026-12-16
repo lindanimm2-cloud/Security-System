@@ -1098,6 +1098,58 @@ const demoFamilyMessages: {
   },
 ];
 
+type ClientImmobiliserRecord = {
+  vehicleId: string;
+  immobilised: boolean;
+  immobilisedAt: string | null;
+  immobilisedBy: string | null;
+  requestedAt: string | null;
+  panicAt: string | null;
+  timeline: { id: string; kind: string; text: string; at: string }[];
+};
+const clientImmobiliserStore = new Map<string, ClientImmobiliserRecord>();
+function clientImmobiliserState(vehicleId: string): ClientImmobiliserRecord {
+  let st = clientImmobiliserStore.get(vehicleId);
+  if (!st) {
+    // Panic is shown as sent 5 minutes before "now" so the timeline stays consistent across screens.
+    st = {
+      vehicleId,
+      immobilised: false,
+      immobilisedAt: null,
+      immobilisedBy: null,
+      requestedAt: null,
+      panicAt: new Date(Date.now() - 5 * 60_000).toISOString(),
+      timeline: [],
+    };
+    clientImmobiliserStore.set(vehicleId, st);
+  }
+  return st;
+}
+const CLIENT_IMMOBILISER_KEY = '4ds-demo-client-immobiliser-v1';
+function persistClientImmobiliser() {
+  if (typeof window === 'undefined') return;
+  try {
+    window.localStorage.setItem(CLIENT_IMMOBILISER_KEY, JSON.stringify([...clientImmobiliserStore.entries()]));
+  } catch {
+    /* ignore */
+  }
+}
+function restoreClientImmobiliser() {
+  if (typeof window === 'undefined' || clientImmobiliserStore.size) return;
+  try {
+    const raw = window.localStorage.getItem(CLIENT_IMMOBILISER_KEY);
+    if (!raw) return;
+    for (const [k, v] of JSON.parse(raw) as [string, ClientImmobiliserRecord][]) clientImmobiliserStore.set(k, v);
+  } catch {
+    /* ignore */
+  }
+}
+function setDemoVehicleImmobiliser(vehicleId: string, on: boolean) {
+  const target = demoClientVehicles.find((v) => v.id === vehicleId);
+  if (target) target.immobiliserOn = on;
+  if (vehicleId === 'demo-veh-1') demoVehicleState.immobiliserOn = on;
+}
+
 let demoVehicleState = {
   phoneTrackingEnabled: false,
   theftRecovery: true,
@@ -4166,6 +4218,58 @@ export async function handleDemoRequest<T>({
       message:
         'Property submitted. Our control room will verify ownership and link your alarm & cameras.',
     }) as T;
+  }
+  // Client cameras + car immobiliser (client portal, demo mode)
+  {
+    const immMatch = clean.match(/^\/client\/vehicles\/([^/]+)\/immobiliser(?:\/(immobilise|release|request))?$/);
+    if (immMatch && (m === 'GET' || m === 'POST')) {
+      const vehicleId = immMatch[1];
+      const action = immMatch[2];
+      restoreClientImmobiliser();
+      const st = clientImmobiliserState(vehicleId);
+      const now = Date.now();
+      const speed = Number(payload.speedKph ?? 0);
+      if (m === 'POST' && action) {
+        if (action === 'immobilise') {
+          if (Number.isFinite(speed) && speed >= 10) {
+            return { success: false as const, message: 'Vehicle moving, immobiliser unlocks below 10 km/h' } as T;
+          }
+          if (!st.immobilised) {
+            st.immobilised = true;
+            st.immobilisedAt = new Date(now).toISOString();
+            st.immobilisedBy = 'you';
+            st.timeline.push({ id: `imm-${now}`, kind: 'immobilise', text: 'Immobilised by you · control room notified', at: st.immobilisedAt });
+          }
+          setDemoVehicleImmobiliser(vehicleId, true);
+        } else if (action === 'release') {
+          if (st.immobilised) {
+            st.timeline.push({ id: `rel-${now}`, kind: 'release', text: 'Immobiliser released by you · control room notified', at: new Date(now).toISOString() });
+          }
+          st.immobilised = false;
+          st.immobilisedAt = null;
+          st.immobilisedBy = null;
+          setDemoVehicleImmobiliser(vehicleId, false);
+        } else if (action === 'request') {
+          st.requestedAt = new Date(now).toISOString();
+          st.timeline.push({ id: `req-${now}`, kind: 'request', text: 'Control room asked to immobilise', at: st.requestedAt });
+        }
+      }
+      if (m === 'POST') persistClientImmobiliser();
+      return ok({ ...st, speedLimitKph: 10, doorsLocked: vehicleId === 'demo-veh-1' ? demoVehicleState.doorsLocked : true }) as T;
+    }
+  }
+  if (clean === '/client/cameras/alert' && m === 'POST') {
+    const camName = String(payload.cameraName ?? 'camera');
+    demoClientNotifications.unshift({
+      id: `demo-cn-${Date.now()}`,
+      type: 'CAMERA_ALERT',
+      title: 'Control room alerted',
+      body: `You alerted the control room about ${camName}.`,
+      isRead: false,
+      createdAt: new Date().toISOString(),
+      href: '/portal/cameras',
+    } as (typeof demoClientNotifications)[number]);
+    return ok({ ok: true, message: `Control room alerted about ${camName}` }) as T;
   }
   if (clean === '/client/loyalty' && m === 'GET') {
     return ok({

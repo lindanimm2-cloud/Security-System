@@ -20,6 +20,8 @@ export type PortalLiveAsset = {
   online?: boolean;
   updatedAt?: string | null;
   href?: string;
+  /** Vehicle immobilised by the client (shows a lock badge on the marker) */
+  immobilised?: boolean;
 };
 
 export function PortalLiveSheet({

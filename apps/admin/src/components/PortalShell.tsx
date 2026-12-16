@@ -177,14 +177,14 @@ function PortalShellInner({
       {handoff.overlay}
       <div
         className={`shell shell--portal shell--ops shell--portal-ops shell--with-bottom-nav${
-          pathname === '/portal/live' || pathname.startsWith('/portal/live/')
+          (pathname === '/portal/live' || pathname.startsWith('/portal/live/') || pathname === '/portal/cameras')
             ? ' shell--portal-live'
             : ''
         }`}
         data-portal-ambient={ambient}
         data-job-mode={jobMode ? '1' : undefined}
         data-portal-live={
-          pathname === '/portal/live' || pathname.startsWith('/portal/live/') ? '1' : undefined
+          (pathname === '/portal/live' || pathname.startsWith('/portal/live/') || pathname === '/portal/cameras') ? '1' : undefined
         }
       >
         <header className="mobile-shell-header mobile-shell-header--portal">
