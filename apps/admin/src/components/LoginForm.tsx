@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { usePathname, useRouter, useSearchParams } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { FormEvent, Suspense, useEffect, useState } from 'react';
 import {
   AuthPortal,
@@ -45,25 +45,21 @@ type LoginFormProps = {
 
 const REMEMBER_KEY = '4ds-login-remember';
 
-const PORTAL_LINKS: {
+/** The only portals offered on the login pages, each with its existing demo account. */
+const QUICK_LOGINS: {
+  key: 'officer' | 'control' | 'client';
   label: string;
-  href: string;
+  hint: string;
+  portal: AuthPortal;
+  email: string;
+  home: string;
   icon: SketchIconName;
 }[] = [
-  { label: 'Control Panel', href: '/login', icon: 'monitor' },
-  { label: 'Client Portal', href: '/portal/login', icon: 'shield' },
-  { label: 'Officer App', href: '/officer/login', icon: 'officer' },
-  { label: 'Technician', href: '/tech/login', icon: 'building' },
-  { label: 'Medical', href: '/medical/login', icon: 'secure' },
+  { key: 'officer', label: 'Officer', hint: 'Field officer app', portal: 'officer', email: 'ndlovu@4ds.local', home: '/officer', icon: 'officer' },
+  { key: 'control', label: 'Control Panel', hint: 'Control room', portal: 'admin', email: 'admin@demo.local', home: '/control-room', icon: 'monitor' },
+  { key: 'client', label: 'Client', hint: 'Client portal', portal: 'client', email: 'client@demo.local', home: '/portal', icon: 'shield' },
 ];
 
-function loginPathFor(portal: AuthPortal, redirectTo: string) {
-  if (redirectTo === '/medical' || redirectTo.startsWith('/medical')) return '/medical/login';
-  if (portal === 'admin') return '/login';
-  if (portal === 'client') return '/portal/login';
-  if (portal === 'officer') return '/officer/login';
-  return '/tech/login';
-}
 
 export function LoginForm(props: LoginFormProps) {
   return (
@@ -92,7 +88,6 @@ function LoginFormInner({
   demoEmail,
 }: LoginFormProps) {
   const router = useRouter();
-  const pathname = usePathname();
   const searchParams = useSearchParams();
   const asDeveloper = portal === 'admin' && searchParams.get('as') === 'developer';
   const presetEmail =
@@ -127,7 +122,6 @@ function LoginFormInner({
   const [setupToken, setSetupToken] = useState<string | null>(null);
   const [backupCodes, setBackupCodes] = useState<string[] | null>(null);
   const [pendingSessionRole, setPendingSessionRole] = useState<string | null>(null);
-  const [pendingPortal, setPendingPortal] = useState<string | null>(null);
   const [passkeyReady, setPasskeyReady] = useState(false);
   const [passkeyBusy, setPasskeyBusy] = useState(false);
   const [passkeyLabel, setPasskeyLabel] = useState('Sign in with passkey / biometrics');
@@ -155,10 +149,6 @@ function LoginFormInner({
       /* ignore */
     }
   }, [portal]);
-
-  useEffect(() => {
-    setPendingPortal(null);
-  }, [pathname]);
 
   useEffect(() => {
     setPasskeyReady(passkeysAvailable());
@@ -356,8 +346,42 @@ function LoginFormInner({
     }
   }
 
-  const currentPath = loginPathFor(portal, redirectTo);
-  const otherPortals = PORTAL_LINKS.filter((p) => p.href !== currentPath);
+  const [quickBusy, setQuickBusy] = useState<string | null>(null);
+
+  /** Fill in the chosen portal's demo account and sign straight in, landing on its home. */
+  async function quickLogin(q: (typeof QUICK_LOGINS)[number]) {
+    if (quickBusy || loading) return;
+    setError('');
+    setQuickBusy(q.key);
+    setEmail(q.email);
+    setPassword(DEMO_PASSWORD);
+    try {
+      const result = await login(q.portal, q.email, DEMO_PASSWORD, 'demo', {
+        authSource: q.portal === 'client' ? 'portal' : undefined,
+      });
+      if (isMfaChallenge(result)) {
+        setError('This account needs a verification code. Sign in with the form instead.');
+        setQuickBusy(null);
+        return;
+      }
+      applyTabTitle(result, q.portal);
+      setActionKind('sign-in');
+      setRedirecting(true);
+      if (q.portal === 'client') {
+        router.push(
+          nextPortalPathAfterAuth({
+            mustChangePassword: result.user.mustChangePassword,
+            email: result.user.email,
+          }),
+        );
+      } else {
+        router.push(q.home);
+      }
+    } catch (err) {
+      setError(friendlyErrorMessage(err, 'login'));
+      setQuickBusy(null);
+    }
+  }
 
   if (redirecting) {
     return <LoadingSpinner brand fullScreen action="sign-in" />;
@@ -743,40 +767,35 @@ function LoginFormInner({
             </div>
           )}
 
-          {/* Control panel /login is card-only — never show other portal links */}
-          {!isControlPanel && !(portal === 'client' && oauthProvider) ? (
+          {/* Quick login: only Officer, Control Panel and Client are offered */}
+          {!(portal === 'client' && oauthProvider) && !mfaChallenge ? (
             <>
               <div className="login-divider">
-                <span>or continue as</span>
+                <span>or quick login as</span>
               </div>
 
-              <div className="login-portal-switch">
-                {otherPortals.map((p) => {
-                  const waiting = pendingPortal === p.href;
+              <div className="login-quick" role="group" aria-label="Quick login">
+                {QUICK_LOGINS.map((q) => {
+                  const waiting = quickBusy === q.key;
                   return (
-                    <Link
-                      key={p.href}
-                      href={p.href}
-                      className={`login-portal-btn${waiting ? ' login-portal-btn--busy' : ''}`}
+                    <button
+                      key={q.key}
+                      type="button"
+                      className={`login-quick__card login-quick__card--${q.key}${waiting ? ' is-busy' : ''}`}
+                      disabled={Boolean(quickBusy) || loading}
                       aria-busy={waiting || undefined}
-                      aria-label={waiting ? `Loading ${p.label}` : p.label}
-                      onClick={(e) => {
-                        if (pendingPortal) {
-                          e.preventDefault();
-                          return;
-                        }
-                        setPendingPortal(p.href);
-                      }}
+                      aria-label={`Quick login as ${q.label}`}
+                      data-quick-login={q.key}
+                      onClick={() => void quickLogin(q)}
                     >
-                      {waiting ? (
-                        <ButtonSpinner />
-                      ) : (
-                        <>
-                          <SketchIcon name={p.icon} size={17} />
-                          {p.label}
-                        </>
-                      )}
-                    </Link>
+                      <span className="login-quick__icon" aria-hidden>
+                        {waiting ? <ButtonSpinner /> : <SketchIcon name={q.icon} size={18} />}
+                      </span>
+                      <span className="login-quick__text">
+                        <b>{q.label}</b>
+                        <small>{waiting ? 'Signing in…' : q.hint}</small>
+                      </span>
+                    </button>
                   );
                 })}
               </div>

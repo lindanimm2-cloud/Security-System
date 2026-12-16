@@ -58780,3 +58780,55 @@ button.list-row,
   width: 100%;
   min-width: 0;
 }
+
+
+/* Login: quick login cards (Officer, Control Panel, Client) */
+.login-quick {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin: 4px 0 14px;
+}
+.login-quick__card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 14px 8px 12px;
+  border-radius: 16px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: linear-gradient(160deg, rgba(255, 255, 255, 0.08), rgba(255, 255, 255, 0.02));
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  color: #e8eef7;
+  cursor: pointer;
+  text-align: center;
+  transition: border-color 0.15s, background 0.15s, transform 0.15s;
+}
+.login-quick__card:hover:not(:disabled) {
+  border-color: rgba(120, 190, 255, 0.55);
+  background: linear-gradient(160deg, rgba(120, 190, 255, 0.16), rgba(255, 255, 255, 0.03));
+  transform: translateY(-1px);
+}
+.login-quick__card:disabled { opacity: 0.6; cursor: default; }
+.login-quick__card.is-busy { opacity: 1; border-color: rgba(120, 190, 255, 0.7); }
+.login-quick__icon {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 12px;
+  background: rgba(90, 160, 255, 0.14);
+  border: 1px solid rgba(120, 190, 255, 0.25);
+  color: #9cc8ff;
+}
+.login-quick__card--officer .login-quick__icon { color: #7ee0b5; background: rgba(80, 210, 160, 0.12); border-color: rgba(80, 210, 160, 0.28); }
+.login-quick__card--client .login-quick__icon { color: #ffd27a; background: rgba(255, 190, 80, 0.12); border-color: rgba(255, 190, 80, 0.28); }
+.login-quick__text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.login-quick__text b { font-size: 13px; font-weight: 600; }
+.login-quick__text small { font-size: 10.5px; opacity: 0.65; line-height: 1.25; }
+@media (max-width: 420px) {
+  .login-quick { gap: 8px; }
+  .login-quick__card { padding: 12px 4px 10px; }
+  .login-quick__text small { display: none; }
+}
