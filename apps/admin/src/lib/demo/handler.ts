@@ -3666,7 +3666,7 @@ export async function handleDemoRequest<T>({
         firstName: user?.firstName ?? 'Demo',
         trackingEnabled:
           demoClientProfiles[user?.id ?? 'demo-user-client-demo-local']?.trackingEnabled ?? true,
-        address: 'Client Home (demo) · near Gateway Mall',
+        address: '12 Jacaranda Close, Sunnyvale Estate',
       },
       stats: {
       contactCount: demoContacts.length,
@@ -3692,8 +3692,8 @@ export async function handleDemoRequest<T>({
         {
           id: 'demo-veh-1',
           registration: 'ND 123-456',
-          make: 'Tesla',
-          model: 'Model 3',
+          make: 'Sedan',
+          model: '',
           year: 2024,
           color: 'White',
           theftRecovery: demoVehicleState.theftRecovery,
@@ -3704,8 +3704,8 @@ export async function handleDemoRequest<T>({
         {
           id: 'demo-veh-2',
           registration: 'ND 882-441',
-          make: 'Audi',
-          model: 'TT RS',
+          make: 'Hatchback',
+          model: '',
           year: 2019,
           color: 'Silver',
           theftRecovery: false,
@@ -4623,8 +4623,8 @@ export async function handleDemoRequest<T>({
       const v = live ?? {
         id: vehicleId,
         registration: 'ND 123-456',
-        make: 'Tesla',
-        model: 'Model 3',
+        make: 'Sedan',
+        model: '',
         variant: 'Long Range',
         year: 2024,
         color: 'White',

@@ -3,6 +3,8 @@
 import Link from 'next/link';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { CctvLiveFeed, type CctvCamera } from '@/components/portal/CctvLiveFeed';
+import { CameraStaticFeed, useCameraStreamUrl } from '@/components/portal/CameraStaticFeed';
+import { isDemoMode } from '@/lib/demo/is-demo-mode';
 import { EventQuickActions } from '@/components/control-room/EventQuickActions';
 import {
   isOpsVehicleScope,
@@ -654,6 +656,19 @@ function CameraTile({
       onDoubleClick={toggleFullscreen}
     >
       <div className="ops-tile__stage">
+        {isDemoMode() && !useCameraStreamUrl((feed.camera as { streamUrl?: string | null }).streamUrl) ? (
+          <>
+            <CameraStaticFeed offline={!online} seed={number * 7 + 3} label={feed.camera.name} />
+            {online ? (
+              <>
+                <span className="ops-tile__demolive"><i />LIVE</span>
+                <span className="ops-tile__demotag">DEMO FEED</span>
+              </>
+            ) : (
+              <div className="ops-tile__nosig"><b><i />OFFLINE · No signal</b></div>
+            )}
+          </>
+        ) : (
         <CctvLiveFeed
           camera={feed.camera}
           compact={!isFs}
@@ -661,6 +676,7 @@ function CameraTile({
           dockedControls={isFs}
           onSelect={() => onSelect(feed)}
         />
+        )}
       </div>
       <header className="ops-tile__top">
         <strong title={feed.camera.name}>{feed.camera.name}</strong>

@@ -198,3 +198,25 @@
 .cimm-marker-anchor .cimm-marker-badge{bottom:auto;top:-62px}
 .cimm-marker-lock{width:10px;height:10px;display:inline-block;border:1.6px solid #fff;border-radius:2px;position:relative;margin-top:3px}
 .cimm-marker-lock::before{content:"";position:absolute;left:1.5px;top:-5px;width:4px;height:5px;border:1.6px solid #fff;border-bottom:0;border-radius:4px 4px 0 0}
+
+/* Light theme: keep text on the dark glass panels light and readable */
+html[data-theme='light'] :is(.ccam, .cimm-card, .cimm-modal) :is(h1, h2, h3, h4, strong, b) {
+  color: #f4f4f5 !important;
+}
+html[data-theme='light'] .ccam .ccam-chip:not(.on) { color: #b9b9c0; }
+html[data-theme='light'] .ccam .ccam-chip.on { color: #fff; }
+html[data-theme='light'] .cimm-modal .cimm-safe b { color: #86efac !important; }
+html[data-theme='light'] .cimm-modal .cimm-safe.warn b { color: #fcd34d !important; }
+html[data-theme='light'] .cimm-card .cimm-stats b.red { color: #fca5a5 !important; }
+
+/* Keep the live-map vehicle sheet and the panic immobiliser card clear of the tab bar and raised SOS */
+@media (max-width: 900px) {
+  .shell--portal-live:has(.mobile-bottom-nav--centered) .portal-live-sheet.sheet-drag,
+  .shell--portal-live .portal-live-sheet.sheet-drag {
+    bottom: calc(8.4rem + env(safe-area-inset-bottom, 0px));
+  }
+  .shell--portal-live .portal-live .cimm-card {
+    bottom: calc(8.4rem + env(safe-area-inset-bottom, 0px));
+  }
+}
+.cimm-toast { bottom: calc(8.6rem + 150px); }

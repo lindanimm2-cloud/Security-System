@@ -1,26 +1,113 @@
 'use client';
 
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import L from 'leaflet';
 import { MapContainer, Marker, Polyline, useMap } from 'react-leaflet';
 import 'leaflet/dist/leaflet.css';
-import { MapBasemap } from '@/components/maps/MapBasemap';
+import { PortalBasemap } from '@/components/portal/PortalBasemap';
 import { clientIcon, vehicleIcon } from '@/components/maps/map-icons';
 import { houseMarkerIcon } from '@/components/maps/house-marker';
 import { demoTelemetryFor } from '@/lib/demo-telemetry';
 import type { PortalLiveAsset } from './PortalLiveSheet';
 
-function FocusSelected({ asset }: { asset: PortalLiveAsset | null }) {
+export type PortalCameraMode = 'fit' | 'car-panic' | 'home-panic' | 'home';
+
+/**
+ * Camera behaviour:
+ * - fit (default): show the house and the selected car together; widens as the car drives further from home.
+ * - car-panic: follow the car (previous behaviour).
+ * - home-panic: zoom into the house.
+ * - home: the house card is open; centre on the house.
+ */
+function CameraController({
+  assets,
+  selectedId,
+  mode,
+  homeId,
+  focusNonce,
+}: {
+  assets: PortalLiveAsset[];
+  selectedId: string | null;
+  mode: PortalCameraMode;
+  homeId: string | null;
+  focusNonce: number;
+}) {
   const map = useMap();
+  const home = assets.find((a) => a.id === homeId) ?? assets.find((a) => a.kind === 'home') ?? null;
+  const selected = assets.find((a) => a.id === selectedId) ?? null;
+  const car =
+    selected?.kind === 'vehicle' ? selected : assets.find((a) => a.kind === 'vehicle') ?? null;
+  const userMoved = useRef(false);
+  const lastKey = useRef<string>('');
+
   useEffect(() => {
     map.invalidateSize();
+    const onDrag = () => {
+      userMoved.current = true;
+    };
+    map.on('dragstart', onDrag);
+    return () => {
+      map.off('dragstart', onDrag);
+    };
   }, [map]);
+
+  const key = `${mode}|${selectedId ?? ''}|${focusNonce}`;
   useEffect(() => {
-    if (!asset) return;
-    map.flyTo([asset.lat, asset.lng], Math.max(map.getZoom(), 16), { duration: 0.55 });
-    // follow the selected asset by id only — live position ticks shouldn't re-fly
+    // A new selection / mode / tap resets manual panning.
+    userMoved.current = false;
+    lastKey.current = key;
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [asset?.id, map]);
+  }, [key]);
+
+  const homeLat = home?.lat;
+  const homeLng = home?.lng;
+  const carLat = car?.lat;
+  const carLng = car?.lng;
+  const selLat = selected?.lat;
+  const selLng = selected?.lng;
+
+  useEffect(() => {
+    if (assets.length === 0) return;
+    if (userMoved.current && lastKey.current === key) return;
+    const size = map.getSize();
+    const phone = size.x <= 900;
+    const padding: L.FitBoundsOptions = {
+      paddingTopLeft: [40, phone ? 130 : 90],
+      paddingBottomRight: [40, phone ? 330 : 220],
+      maxZoom: 16,
+    };
+    if (mode === 'home-panic' && homeLat != null && homeLng != null) {
+      map.flyTo([homeLat, homeLng], 18, { duration: 0.8 });
+      return;
+    }
+    if (mode === 'home' && homeLat != null && homeLng != null) {
+      map.flyTo([homeLat, homeLng], 17, { duration: 0.6 });
+      return;
+    }
+    if (mode === 'car-panic') {
+      const t = selected?.kind === 'vehicle' ? selected : car;
+      if (t) map.flyTo([t.lat, t.lng], Math.max(map.getZoom(), 16), { duration: 0.55 });
+      return;
+    }
+    // fit
+    if (selected && selected.kind !== 'vehicle' && selected.kind !== 'home' && selLat != null && selLng != null) {
+      map.flyTo([selLat, selLng], Math.max(map.getZoom(), 16), { duration: 0.55 });
+      return;
+    }
+    if (homeLat != null && homeLng != null && carLat != null && carLng != null) {
+      const bounds = L.latLngBounds([homeLat, homeLng], [carLat, carLng]);
+      if (lastKey.current === key && map.getBounds().contains(bounds.pad(0.05))) {
+        // both still comfortably in view: leave the camera alone
+        const inner = map.getBounds().pad(-0.12);
+        if (inner.contains([carLat, carLng]) && inner.contains([homeLat, homeLng])) return;
+      }
+      map.fitBounds(bounds, { ...padding, animate: true, duration: 0.6 });
+      return;
+    }
+    const t = selected ?? assets[0];
+    if (t) map.flyTo([t.lat, t.lng], Math.max(map.getZoom(), 15), { duration: 0.55 });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [map, key, mode, homeLat, homeLng, carLat, carLng, selLat, selLng, assets.length]);
   return null;
 }
 
@@ -29,7 +116,7 @@ function BasemapSwitch({ style }: { style: 'road' | 'sat' | 'hybrid' }) {
   useEffect(() => {
     map.invalidateSize();
   }, [map, style]);
-  return <MapBasemap key={style} light style={style} />;
+  return <PortalBasemap key={style} style={style} />;
 }
 
 /** Markers that always select + fly/zoom on click or tap, even when already selected. */
@@ -42,7 +129,6 @@ function AssetMarkers({
   selectedId: string | null;
   onSelect: (id: string) => void;
 }) {
-  const map = useMap();
   return (
     <>
       {assets.map((asset) => {
@@ -66,7 +152,6 @@ function AssetMarkers({
             eventHandlers={{
               click: () => {
                 onSelect(asset.id);
-                map.flyTo([asset.lat, asset.lng], Math.min(18, Math.max(map.getZoom() + 1, 17)), { duration: 0.6 });
               },
             }}
           />
@@ -100,6 +185,9 @@ export default function PortalLiveMapCanvas({
   mapStyle = 'road',
   trail,
   route,
+  cameraMode = 'fit',
+  homeId = null,
+  focusNonce = 0,
 }: {
   assets: PortalLiveAsset[];
   selectedId: string | null;
@@ -109,6 +197,10 @@ export default function PortalLiveMapCanvas({
   trail?: [number, number][] | null;
   /** Full planned/typical road route for context */
   route?: [number, number][] | null;
+  cameraMode?: PortalCameraMode;
+  homeId?: string | null;
+  /** Bumped on every marker / picker tap so re-selecting re-frames the map. */
+  focusNonce?: number;
 }) {
   const center = assets[0]
     ? ([assets[0].lat, assets[0].lng] as [number, number])
@@ -117,7 +209,13 @@ export default function PortalLiveMapCanvas({
   return (
     <MapContainer center={center} zoom={15} scrollWheelZoom zoomControl={false} className="portal-live-map leaflet-map">
       <BasemapSwitch style={mapStyle} />
-      <FocusSelected asset={assets.find((a) => a.id === selectedId) ?? assets[0] ?? null} />
+      <CameraController
+        assets={assets}
+        selectedId={selectedId}
+        mode={cameraMode}
+        homeId={homeId}
+        focusNonce={focusNonce}
+      />
       {route && route.length > 1 ? (
         <Polyline positions={route} pathOptions={{ color: '#111827', weight: 4, opacity: 0.18, dashArray: '2 8', lineCap: 'round' }} interactive={false} />
       ) : null}

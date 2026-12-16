@@ -1,0 +1,14 @@
+'use client';
+
+import { PortalLayout } from '@/components/portal/PortalLayout';
+import { HomeSecurityPanel } from '@/components/portal/HomeSecurityPanel';
+
+export default function OwnerHomePage() {
+  return (
+    <PortalLayout>
+      <div className="hsec-page">
+        <HomeSecurityPanel camerasHref="/owner/cameras" title="My home" />
+      </div>
+    </PortalLayout>
+  );
+}

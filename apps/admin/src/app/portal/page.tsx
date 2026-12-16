@@ -102,13 +102,25 @@ export default function ClientPortalPage() {
 function OverviewDashboard() {
   const router = useRouter();
   const calls = useCallsOptional();
+  const { access, engagement, jobOnly, loading: accessLoading, reload: reloadAccess } = useSubscriptionAccess();
+  // Classic dashboard only when explicitly requested, or for job-only temp clients
+  // (their /portal is the job desk). Everyone else goes straight to the Live map,
+  // and only a neutral loading screen shows until then (no old panic console flash).
+  const [classic, setClassic] = useState<boolean | null>(null);
   useEffect(() => {
-    if (typeof window === 'undefined') return;
     const params = new URLSearchParams(window.location.search);
-    if (params.get('dashboard') === '1') return;
-    if (params.get('stay') === '1') return;
+    if (params.get('dashboard') === '1' || params.get('stay') === '1') {
+      setClassic(true);
+      return;
+    }
+    if (accessLoading) return;
+    if (jobOnly) {
+      setClassic(true);
+      return;
+    }
+    setClassic(false);
     router.replace('/portal/live');
-  }, [router]);
+  }, [router, accessLoading, jobOnly]);
   const [panicLoading, setPanicLoading] = useState(false);
   const [silentLoading, setSilentLoading] = useState(false);
   const [medicalLoading, setMedicalLoading] = useState(false);
@@ -121,7 +133,6 @@ function OverviewDashboard() {
     () => clientApi.get<ApiResponse<Overview>>('/client/overview'),
     [],
   );
-  const { access, engagement, jobOnly, reload: reloadAccess } = useSubscriptionAccess();
   const { data: contactsPayload } = useApi(
     () =>
       clientApi.get<
@@ -319,6 +330,9 @@ function OverviewDashboard() {
         ? 'attention'
         : 'ok';
 
+  if (classic !== true) {
+    return <LoadingSpinner label="Opening live map…" fullScreen />;
+  }
   return (
     <div className="portal-dash">
       <div className="portal-dash__stage">

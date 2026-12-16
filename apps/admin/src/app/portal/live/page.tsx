@@ -21,7 +21,9 @@ import { PortalAlertsBell } from '@/components/portal/PortalAlertsBell';
 import { ClientPanicVehicleCard } from '@/components/portal/ClientImmobiliser';
 import { isDemoMode } from '@/lib/demo/is-demo-mode';
 import { BasemapSwitcher, useBasemapStyle } from '@/components/maps/BasemapSwitcher';
-import { HouseGlyph, PortalHomeSheet } from '@/components/portal/PortalHomeSheet';
+import { HouseGlyph } from '@/components/portal/PortalHomeSheet';
+import { HomeSecurityCard } from '@/components/portal/HomeSecurityCard';
+import { HOME_ALIAS, startHomePanic, useHomeSecurity } from '@/lib/home-security-demo';
 import {
   HOUSE_STATUS_META,
   PROPERTY_PLACES,
@@ -79,6 +81,10 @@ function LiveContent() {
   const [immobilisedIds, setImmobilisedIds] = useState<string[]>([]);
   const [demoPanic, setDemoPanic] = useState(false);
   const [demoSpeed, setDemoSpeed] = useState<number | null>(null);
+  const [demoHomePanic, setDemoHomePanic] = useState(false);
+  const [ownerView, setOwnerView] = useState(false);
+  const [focusNonce, setFocusNonce] = useState(0);
+  const homeSec = useHomeSecurity();
 
   // Demo vehicles advance along road-snapped routes; refresh positions every few seconds.
   useEffect(() => {
@@ -89,6 +95,9 @@ function LiveContent() {
     // Demo preview: /portal/live?panic=1 shows the active-panic immobiliser card.
     setDemoPanic(isDemoMode() && new URLSearchParams(window.location.search).get('panic') === '1');
     const sp = Number(new URLSearchParams(window.location.search).get('speed'));
+    setDemoHomePanic(isDemoMode() && new URLSearchParams(window.location.search).get('homepanic') === '1');
+    setOwnerView(window.location.pathname.startsWith('/owner'));
+    if (isDemoMode() && new URLSearchParams(window.location.search).get('homepanic') === '1') startHomePanic();
     if (isDemoMode() && Number.isFinite(sp) && new URLSearchParams(window.location.search).has('speed')) setDemoSpeed(sp);
   }, []);
   // Keep alarm / panic status live (e.g. after SOS or arm/disarm elsewhere).
@@ -130,17 +139,17 @@ function LiveContent() {
     );
     (ov.properties ?? []).forEach((p, idx) => {
       const place = PROPERTY_PLACES[p.id];
-      if (!place) return;
+      if (!place || idx > 0) return;
       list.push({
         id: `home:${p.id}`,
         kind: 'home',
         label: idx === 0 ? 'Home' : p.name.split('—')[0].trim(),
-        address: place.alias,
+        address: HOME_ALIAS,
         lat: place.lat,
         lng: place.lng,
         speed: 0,
         online: p.alarmLinked,
-        houseStatus: houseStatusFrom(idx === 0 && emergencyOpen ? 'ALARM' : p.alarmStatus, { panic: idx === 0 && panicOpen, offline: !p.alarmLinked }),
+        houseStatus: houseStatusFrom(homeSec.mode, { panic: homeSec.panic || demoHomePanic || (idx === 0 && panicOpen) }),
         href: '/portal/home',
       });
     });
@@ -190,13 +199,29 @@ function LiveContent() {
         href: '/portal/vehicles',
       });
     }
+    if (ownerView) {
+      for (const a of list) {
+        if (a.id === 'demo-veh-1') a.label = 'Personal Sedan';
+        if (a.id === 'demo-veh-2') a.label = 'Work Bakkie';
+      }
+    }
     return list;
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [data, tick, immobilisedIds]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [data, tick, immobilisedIds, homeSec.mode, homeSec.panic, demoHomePanic, ownerView]);
 
   useEffect(() => {
     if (!selectedId && assets[0]) setSelectedId(assets[0].id);
   }, [assets, selectedId]);
+
+  // Home panic: zoom into the house and open the home card (shows the triggered zone).
+  const homePanicNow = homeSec.panic || demoHomePanic;
+  useEffect(() => {
+    if (!homePanicNow) return;
+    const home = assets.find((a) => a.kind === 'home');
+    if (home) setSelectedId(home.id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [homePanicNow, assets.length]);
 
   // SOS context for the tab-bar SOS (phones) and the map SOS (desktop).
   const sosSel = assets.find((a) => a.id === selectedId) ?? assets[0] ?? null;
@@ -286,6 +311,7 @@ function LiveContent() {
                   className={`portal-live-picker__row ${asset.id === selected?.id ? 'is-active' : ''}`}
                   onClick={() => {
                     setSelectedId(asset.id);
+                    setFocusNonce((n) => n + 1);
                     setPickerOpen(false);
                   }}
                 >
@@ -323,17 +349,31 @@ function LiveContent() {
         <LiveMap
           assets={assets}
           selectedId={selected?.id ?? null}
-          onSelect={setSelectedId}
+          onSelect={(id) => {
+            setSelectedId(id);
+            setFocusNonce((n) => n + 1);
+          }}
           mapStyle={mapStyle}
           trail={selPos?.trail ?? null}
           route={selPos?.full ?? null}
+          cameraMode={
+            homeSec.panic || demoHomePanic
+              ? 'home-panic'
+              : panicActive
+                ? 'car-panic'
+                : selected?.kind === 'home'
+                  ? 'home'
+                  : 'fit'
+          }
+          homeId={assets.find((a) => a.kind === 'home')?.id ?? null}
+          focusNonce={focusNonce}
         />
       </div>
 
       {panicActive && panicVehicle ? (
         <ClientPanicVehicleCard
           vehicleId={panicVehicle.id}
-          vehicleName="Sedan"
+          vehicleName={ownerView ? (panicVehicle.id === 'demo-veh-2' ? 'Work Bakkie' : 'Personal Sedan') : 'Sedan'}
           speedKph={demoSpeed ?? (demoPanic && !panicIncident ? 0 : panicVehicleAsset?.speed ?? 0)}
           place="Near Gateway mall"
           onImmobilisedChange={(imm) =>
@@ -345,19 +385,7 @@ function LiveContent() {
           }
         />
       ) : selectedProperty && selected ? (
-        <PortalHomeSheet
-          propertyId={selectedProperty.id}
-          name={selectedProperty.name}
-          alias={selected.address ?? ''}
-          status={selected.houseStatus ?? 'disarmed'}
-          alarmStatus={selectedProperty.alarmStatus}
-          lastEvent={
-            (data?.data?.recentIncidents ?? []).find((i) => i.status === 'OPEN')?.title ??
-            (data?.data?.recentActivity ?? [])[0]?.title ??
-            null
-          }
-          onChanged={() => void reload({ silent: true })}
-        />
+        <HomeSecurityCard propertyId={selectedProperty.id} camerasHref={ownerView ? '/owner/cameras' : '/portal/cameras'} startPeek={homePanicNow} />
       ) : (
       <PortalLiveSheet
         asset={selected}

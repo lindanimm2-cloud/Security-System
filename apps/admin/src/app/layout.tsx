@@ -20,6 +20,10 @@ import './density.css';
 import './light-floating.css';
 import './portal-sos-orb.css';
 import './portal-cameras.css';
+import './portal-float-header.css';
+import './ops-wall-demo.css';
+import './owner-personal.css';
+import './home-security.css';
 import './control-room-ops.css';
 
 export const metadata: Metadata = {

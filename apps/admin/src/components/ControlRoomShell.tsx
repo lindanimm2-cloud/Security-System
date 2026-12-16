@@ -3,6 +3,7 @@
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { OpsRail } from '@/components/control-room/OpsRail';
+import { OwnerTabBar } from '@/components/owner/OwnerTabBar';
 import { OpsStatusBar } from '@/components/control-room/OpsStatusBar';
 import { OpsTopBar } from '@/components/control-room/OpsTopBar';
 import { OpsDeskProvider, type OpsDeskStats, type OpsOfficer, type OpsSite, type OpsVehicleHit } from '@/components/control-room/ops-desk';
@@ -335,6 +336,7 @@ export function ControlRoomShell({
           <main className="ops-stage">{children}</main>
         </div>
         <OpsStatusBar networkOnline={networkOnline} />
+        <OwnerTabBar />
         {helpOpen ? (
           <div className="ops-dialog" role="dialog" aria-modal="true" aria-labelledby="ops-help-title">
             <h2 id="ops-help-title">Control room</h2>

@@ -305,7 +305,7 @@ export const demoSurveillanceSites: DemoSurveillanceSite[] = [
   {
     id: 'demo-prop-1',
     name: 'Home — Umhlanga',
-    address: 'Client Home (demo) · near Gateway Mall',
+    address: '12 Jacaranda Close, Sunnyvale Estate',
     propertyType: 'HOUSE',
     alarmStatus: 'ARMED',
     alarmLinked: true,
@@ -381,8 +381,8 @@ export const demoSurveillanceSites: DemoSurveillanceSite[] = [
       {
         id: 'demo-veh-1',
         registration: 'ND 123-456',
-        make: 'Tesla',
-        model: 'Model 3',
+        make: 'Sedan',
+        model: '',
         color: 'White',
         year: 2024,
         trackerStatus: 'ONLINE',
@@ -1002,7 +1002,7 @@ export const demoVehicleCameraFeeds: DemoVehicleFeed[] = [
   {
     vehicleId: 'demo-veh-1',
     registration: 'ND 123-456',
-    label: 'Tesla Model 3',
+    label: 'Sedan',
     cameras: [
       cam('demo-vcam-1', 'Dash forward', 'Windscreen', 1),
       cam('demo-vcam-2', 'Cabin', 'Interior', 2, { isInterior: true, placement: 'INTERIOR' }),
@@ -1012,7 +1012,7 @@ export const demoVehicleCameraFeeds: DemoVehicleFeed[] = [
   {
     vehicleId: 'demo-veh-2',
     registration: 'ND 882-441',
-    label: 'Audi TT RS',
+    label: 'Hatchback',
     cameras: [cam('demo-vcam-21', 'Dash forward', 'Windscreen', 1)],
   },
   {
@@ -1086,8 +1086,8 @@ export const demoClientVehicles: DemoClientVehicle[] = [
   {
     id: 'demo-veh-1',
     registration: 'ND 123-456',
-    make: 'Tesla',
-    model: 'Model 3',
+    make: 'Sedan',
+    model: '',
     variant: 'Long Range',
     year: 2024,
     color: 'White',
@@ -1107,8 +1107,8 @@ export const demoClientVehicles: DemoClientVehicle[] = [
   {
     id: 'demo-veh-2',
     registration: 'ND 882-441',
-    make: 'Audi',
-    model: 'TT RS',
+    make: 'Hatchback',
+    model: '',
     year: 2019,
     color: 'Silver',
     vin: 'TRUZZZ8J0K1123456',

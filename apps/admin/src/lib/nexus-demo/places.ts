@@ -10,13 +10,13 @@ export type DemoPropertyPlace = { alias: string; lat: number; lng: number; landm
 
 /** Property id → alias + coordinates beside a public landmark. */
 export const PROPERTY_PLACES: Record<string, DemoPropertyPlace> = {
-  'demo-prop-1': { alias: 'Client Home (demo) · near Gateway Mall', landmark: PUBLIC_PLACES.gateway.name, lat: -29.7262, lng: 31.0646 },
-  'demo-prop-2': { alias: 'Client Flat (demo) · near Cornubia Mall', landmark: PUBLIC_PLACES.cornubia.name, lat: -29.7108, lng: 31.0447 },
+  'demo-prop-1': { alias: '12 Jacaranda Close, Sunnyvale Estate', landmark: PUBLIC_PLACES.gateway.name, lat: -29.7262, lng: 31.0646 },
+  'demo-prop-2': { alias: '4 Milkwood Lane, Fernridge Estate', landmark: PUBLIC_PLACES.cornubia.name, lat: -29.7108, lng: 31.0447 },
   'demo-prop-3': { alias: 'Warehouse (demo) · Prospecton industrial', landmark: PUBLIC_PLACES.isipingo.name, lat: -29.9701, lng: 30.9466 },
   'demo-prop-4': { alias: 'Retail site (demo) · Gateway Mall', landmark: PUBLIC_PLACES.gateway.name, lat: -29.7282, lng: 31.0676 },
-  'demo-prop-5': { alias: 'Farmstead (demo) · near Hillcrest Corner', landmark: PUBLIC_PLACES.hillcrest.name, lat: -29.7794, lng: 30.7661 },
+  'demo-prop-5': { alias: '27 Protea Ridge Road, Hilltop Estate', landmark: PUBLIC_PLACES.hillcrest.name, lat: -29.7794, lng: 30.7661 },
   'demo-prop-6': { alias: 'Clinic (demo) · near La Lucia Mall', landmark: PUBLIC_PLACES.lalucia.name, lat: -29.7458, lng: 31.0581 },
-  'demo-prop-7': { alias: 'Guest house (demo) · near Florida Rd', landmark: PUBLIC_PLACES.florida.name, lat: -29.8261, lng: 31.0141 },
+  'demo-prop-7': { alias: '8 Willowbend Crescent, Riverside Estate', landmark: PUBLIC_PLACES.florida.name, lat: -29.8261, lng: 31.0141 },
 };
 
 export const CLIENT_HOME_ALIAS = PROPERTY_PLACES['demo-prop-1'].alias;

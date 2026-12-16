@@ -26,6 +26,36 @@ import { PortalSosLauncher } from './portal/PortalSosLauncher';
 import { PortalSosProvider } from './portal/PortalSosContext';
 
 /** Pages reached from the More tab (no tab of their own). */
+const PORTAL_PAGE_TITLES: [RegExp, string][] = [
+  [/^\/owner\/home/, 'My home'],
+  [/^\/portal\/more/, 'More'],
+  [/^\/portal\/settings/, 'Settings'],
+  [/^\/portal\/profile/, 'Profile'],
+  [/^\/portal\/updates/, 'Alerts'],
+  [/^\/portal\/subscription/, 'Subscription'],
+  [/^\/portal\/billing/, 'Payments & billing'],
+  [/^\/portal\/family/, 'Family'],
+  [/^\/portal\/medical/, 'Medical'],
+  [/^\/portal\/vehicles/, 'Vehicles'],
+  [/^\/portal\/home/, 'Home security'],
+  [/^\/portal\/home-security/, 'Home security'],
+  [/^\/portal\/incidents/, 'History'],
+  [/^\/portal\/security/, 'Security'],
+  [/^\/portal\/messages|^\/portal\/communications|^\/portal\/chat/, 'Messages'],
+  [/^\/portal\/contacts/, 'Contacts'],
+  [/^\/portal\/safe-zones/, 'Safe zones'],
+  [/^\/portal\/location/, 'Location'],
+  [/^\/portal\/documents/, 'Documents'],
+  [/^\/portal\/theft/, 'Theft recovery'],
+  [/^\/portal\/protect|^\/portal\/emergency/, 'Protect'],
+  [/^\/portal\/requests/, 'Requests'],
+  [/^\/portal\/overview/, 'Overview'],
+  [/^\/portal\/welcome/, 'Welcome'],
+];
+function portalPageTitle(pathname: string) {
+  return PORTAL_PAGE_TITLES.find(([re]) => re.test(pathname))?.[1] ?? '4DS Protect';
+}
+
 function isMoreRoute(pathname: string) {
   return /^\/portal\/(?:more|updates|settings|profile|subscription|billing|security|personal|requests|documents|messages|communications|family|safe-zones|location|vehicles|theft|medical|contacts|evidence|bot|assistant|ai|chat|protect|emergency)(?:\/|$)/.test(pathname);
 }
@@ -177,41 +207,54 @@ function PortalShellInner({
       {handoff.overlay}
       <div
         className={`shell shell--portal shell--ops shell--portal-ops shell--with-bottom-nav${
-          (pathname === '/portal/live' || pathname.startsWith('/portal/live/') || pathname === '/portal/cameras')
+          (pathname === '/portal/live' || pathname.startsWith('/portal/live/') || pathname === '/portal/cameras' || pathname === '/owner/live' || pathname === '/owner/cameras')
             ? ' shell--portal-live'
             : ''
         }`}
         data-portal-ambient={ambient}
         data-job-mode={jobMode ? '1' : undefined}
         data-portal-live={
-          (pathname === '/portal/live' || pathname.startsWith('/portal/live/') || pathname === '/portal/cameras') ? '1' : undefined
+          (pathname === '/portal/live' || pathname.startsWith('/portal/live/') || pathname === '/portal/cameras' || pathname === '/owner/live' || pathname === '/owner/cameras') ? '1' : undefined
         }
       >
-        <header className="mobile-shell-header mobile-shell-header--portal">
-          <button
-            type="button"
-            className="menu-toggle"
-            onClick={() => {
-              setMobileMenuOpen((open) => {
-                const next = !open;
-                if (!next) setMoreOpen(false);
-                return next;
-              });
-            }}
-            aria-expanded={mobileMenuOpen}
-            aria-label={mobileMenuOpen ? 'Close menu' : 'Open menu'}
-          >
-            <span className={`menu-toggle-icon ${mobileMenuOpen ? 'menu-toggle-icon--open' : ''}`} />
-          </button>
-          <BrandMark variant="portal" compact showProduct={false} />
-          <h1 className="mobile-shell-header__title">
-            {jobMode && engagement ? jobKickerForEngagementKind(engagement.kind) : '4DS Protect'}
-          </h1>
-          <div className="mobile-topbar-actions">
-            <ShellRouteActions homeHref="/portal" compact />
-            {jobOnly ? null : <PortalHomeStatusLight compact />}
-            <ThemeToggle className="theme-toggle--compact" />
-            <PortalNotificationCenter bellId="portal-notification-bell-mobile" />
+        <header className="mobile-shell-header mobile-shell-header--portal portal-float-header">
+          <div className="portal-float-header__card portal-float-header__title-card">
+            <button
+              type="button"
+              className="portal-float-header__btn"
+              aria-label="Go back"
+              onClick={() => {
+                if (typeof window !== 'undefined' && window.history.length > 1) router.back();
+                else router.push('/portal/live');
+              }}
+            >
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                <path d="m15 6-6 6 6 6" />
+              </svg>
+            </button>
+            <h1 className="portal-float-header__title">
+              {jobMode && engagement ? jobKickerForEngagementKind(engagement.kind) : portalPageTitle(pathname)}
+            </h1>
+          </div>
+          <div className="portal-float-header__actions">
+            <button
+              type="button"
+              className="portal-float-header__card portal-float-header__sq menu-toggle"
+              onClick={() => {
+                setMobileMenuOpen((open) => {
+                  const next = !open;
+                  if (!next) setMoreOpen(false);
+                  return next;
+                });
+              }}
+              aria-expanded={mobileMenuOpen}
+              aria-label={mobileMenuOpen ? 'Close menu' : 'Open menu'}
+            >
+              <span className={`menu-toggle-icon ${mobileMenuOpen ? 'menu-toggle-icon--open' : ''}`} />
+            </button>
+            <span className="portal-float-header__card portal-float-header__sq portal-float-header__bell">
+              <PortalNotificationCenter bellId="portal-notification-bell-mobile" />
+            </span>
           </div>
         </header>
 

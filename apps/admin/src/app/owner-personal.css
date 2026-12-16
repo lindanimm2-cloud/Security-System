@@ -1,0 +1,16 @@
+/* Owner-only personal section + owner mobile tab bar */
+.owner-tabbar { display: none; }
+@media (max-width: 900px) {
+  .owner-tabbar { display: contents; }
+  .ops-console:has(.owner-tabbar .mobile-bottom-nav) > .ops-status { margin-bottom: calc(6.6rem + env(safe-area-inset-bottom, 0px)); }
+  .ops-console.ops-console--live-map:has(.owner-tabbar .mobile-bottom-nav) > .ops-status { margin-bottom: 0; }
+  .ops-console.ops-console--live-map:has(.owner-tabbar .mobile-bottom-nav) .ops-stage { padding-bottom: calc(6.6rem + env(safe-area-inset-bottom, 0px)); }
+  
+}
+/* Inside the personal section use the owner tab bar instead of the client one */
+.owner-personal .mobile-bottom-nav:not(.owner-tabbar .mobile-bottom-nav) { display: none !important; }
+.owner-personal .portal-float-header__actions .menu-toggle { display: none; }
+@media (min-width: 901px) {
+  .owner-tabbar .mobile-bottom-nav { display: none !important; }
+}
+.owner-tabbar .mobile-bottom-nav { z-index: 1200; }
