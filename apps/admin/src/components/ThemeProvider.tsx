@@ -33,7 +33,8 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
 
   const syncResolvedTheme = useCallback(
     (nextPreference: ThemePreference, persist: boolean, nextScope: ThemeScope) => {
-      const resolved = resolveTheme(nextPreference);
+      // SEC-14: dark mode only outside the control panel.
+      const resolved = nextScope !== 'control' ? 'dark' : resolveTheme(nextPreference);
       setThemeState(resolved);
       if (persist) {
         applyThemePreference(nextPreference, { scope: nextScope });

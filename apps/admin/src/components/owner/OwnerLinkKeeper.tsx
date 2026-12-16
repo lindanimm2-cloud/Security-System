@@ -10,7 +10,8 @@ const COPIED = new Set([
   'location', 'overview', 'protect', 'requests', 'messages',
   'bot', 'assistant', 'chat', 'emergency', 'evidence', 'family/chat', 'personal', 'communications', 'theft', 'documents', 'policies',
   'documents/terms/view', 'documents/privacy/view', 'documents/devices/view',
-  'documents/membership/view', 'documents/home-installation/view', 'documents/vehicle-fitment/view',
+  'documents/membership/view', 'documents/home-installation/view', 'documents/vehicle-fitment/view', 'documents/emergency-protection/view',
+  'documents/policies/view', 'documents/evidence/view',
 ]);
 
 /** Map a client portal href to its owner equivalent (null = leave as is). */

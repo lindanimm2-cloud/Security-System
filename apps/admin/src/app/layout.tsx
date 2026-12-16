@@ -28,6 +28,7 @@ import './home-security.css';
 import './hold-no-select.css';
 import './portal-glass.css';
 import './portal-sec12.css';
+import './charcoal-strips.css';
 import './control-room-ops.css';
 
 export const metadata: Metadata = {
@@ -92,7 +93,8 @@ const themeScript = `
         }
       }
     }
-    document.documentElement.setAttribute('data-theme', resolve(pref || 'dark'));
+    // SEC-14: dark mode only outside the control panel.
+    document.documentElement.setAttribute('data-theme', isControl ? resolve(pref || 'dark') : 'dark');
   } catch (e) {
     document.documentElement.setAttribute('data-theme', 'dark');
   }
@@ -107,6 +109,7 @@ export default function RootLayout({
   return (
     <html lang="en" data-theme="dark" data-scroll-behavior="smooth" suppressHydrationWarning>
       <head>
+        <meta name="theme-color" content="#1c1d20" />
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
       </head>
       <body>

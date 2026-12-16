@@ -11,7 +11,6 @@ import { PortalPermissionsBanner } from './portal/PortalPermissions';
 import { PortalNavClock } from './portal/PortalNavClock';
 import { PortalProtectionBadge } from './portal/PortalProtectionBadge';
 import { BrandMark } from './BrandMark';
-import { ThemeToggle } from './ThemeToggle';
 import { MobileBottomNav } from './nav/MobileBottomNav';
 import { clientApi } from '@/lib/api-client';
 import { useActionHandoff } from '@/hooks/useActionHandoff';
@@ -327,7 +326,6 @@ function PortalShellInner({
             <div className="topbar-actions">
               <ShellRouteActions homeHref="/portal" />
               <PortalNavClock />
-              <ThemeToggle className="theme-toggle--compact" />
               {jobOnly ? null : <PortalHomeStatusLight />}
               <PortalProtectionBadge />
               <span className="portal-topbar-notify">

@@ -1,11 +1,12 @@
 'use client';
 import type { ReactNode } from 'react';
+import Link from 'next/link';
 
 import { useEffect, useState } from 'react';
 import { CONSENT_VERSION, POLICY_VERSION } from '@/lib/device-security';
 import { isOwnerPersonalProfile } from '@/lib/owner-personal';
 import {
-  buildProtectionDoc,
+  buildDetailedProtectionDoc,
   CLIENT_HOME_ALIAS,
   OWNER_HOME_ALIAS_DOC,
   type ProtectionDocContext,
@@ -27,7 +28,14 @@ export function useProtectionDocContext() {
       devices: [],
     };
     clientApi
-      .get<ApiResponse<Device[]>>('/client/security/devices')
+      .get<ApiResponse<{ id: string; type: string; title: string | null; status: string; createdAt: string; media: { fileName: string }[] }[]>>('/client/incidents/evidence')
+      .then((r) => {
+        base.evidence = (r?.data ?? [])
+          .filter((i) => (i.media ?? []).length > 0)
+          .map((i) => ({ id: i.id, type: i.type, title: i.title, status: i.status, createdAt: i.createdAt, files: i.media.map((m) => m.fileName) }));
+      })
+      .catch(() => undefined)
+      .then(() => clientApi.get<ApiResponse<Device[]>>('/client/security/devices'))
       .then((r) => {
         if (!alive) return;
         setCtx({
@@ -52,7 +60,7 @@ export function useProtectionDocContext() {
 /** On-screen protection-file document in the Trusted devices "protection file" style. */
 export function ProtectionFileDoc({ slug, actions }: { slug: string; actions?: ReactNode }) {
   const ctx = useProtectionDocContext();
-  const doc = ctx ? buildProtectionDoc(slug, ctx) : null;
+  const doc = ctx ? buildDetailedProtectionDoc(slug, ctx) : null;
   if (!ctx) return <p className="text-muted">Loading document…</p>;
   if (!doc) return <p className="alert">Document not found.</p>;
   return (
@@ -69,6 +77,25 @@ export function ProtectionFileDoc({ slug, actions }: { slug: string; actions?: R
           <div><dt>{doc.dateLabel}</dt><dd>{doc.date}</dd></div>
         </dl>
         {actions ? <div className="pfile__actions">{actions}</div> : null}
+        {doc.detail.status ? (
+          <p className="pfile__status">
+            <span className="pfile__status-label">{doc.detail.status.label}</span>
+            <span className={`pfile__pill pfile__pill--${doc.detail.status.pill.tone}`}>{doc.detail.status.pill.label}</span>
+            {doc.detail.status.note ? <span className="pfile__status-note">{doc.detail.status.note}</span> : null}
+          </p>
+        ) : null}
+        <nav className="pfile__index" aria-label="Document index">
+          <p className="pfile__index-kicker">Index</p>
+          <ol>
+            {doc.sections.map((s, i) => (
+              <li key={s.title}>
+                <a href={`#sec-${i + 1}`}>
+                  <span>{String(i + 1).padStart(2, '0')}</span> {s.title}
+                </a>
+              </li>
+            ))}
+          </ol>
+        </nav>
       </header>
       <div className="sec-doc__body">
         {doc.sections.map((s, i) => (
@@ -76,8 +103,41 @@ export function ProtectionFileDoc({ slug, actions }: { slug: string; actions?: R
             <header className="sec-article__head">
               <span>{String(i + 1).padStart(2, '0')}</span>
               <h2>{s.title}</h2>
+              {(doc.detail.pills?.[i] ?? []).map((pl) => (
+                <span key={pl.label} className={`pfile__pill pfile__pill--${pl.tone}`}>{pl.label}</span>
+              ))}
             </header>
             <div className="sec-article__copy">
+              {doc.detail.rows?.[i]?.length ? (
+                <dl className="pfile__rows">
+                  {doc.detail.rows[i].map((r) => (
+                    <div key={r.label + r.value}>
+                      <dt>{r.label}</dt>
+                      <dd>
+                        <span>{r.value}</span>
+                        {r.pill ? <span className={`pfile__pill pfile__pill--${r.pill.tone}`}>{r.pill.label}</span> : null}
+                      </dd>
+                    </div>
+                  ))}
+                </dl>
+              ) : null}
+              {doc.detail.steps?.[i]?.length ? (
+                <ol className="pfile__steps">
+                  {doc.detail.steps[i].map((st, si) => (
+                    <li key={st.title}>
+                      <em>{String(si + 1).padStart(2, '0')}</em>
+                      <div><strong>{st.title}</strong><p>{st.text}</p></div>
+                    </li>
+                  ))}
+                </ol>
+              ) : null}
+              {doc.detail.contacts?.[i]?.length ? (
+                <ul className="pfile__contacts">
+                  {doc.detail.contacts[i].map((c) => (
+                    <li key={c.name}><strong>{c.name}</strong><span>{c.role}</span><small>{c.detail}</small></li>
+                  ))}
+                </ul>
+              ) : null}
               {s.facts?.length ? (
                 <dl className="pfile__facts">
                   {s.facts.map((f) => (
@@ -99,6 +159,27 @@ export function ProtectionFileDoc({ slug, actions }: { slug: string; actions?: R
           </section>
         ))}
       </div>
+      <section className="pfile__sign" aria-label={doc.detail.signature.heading}>
+        <h2>{doc.detail.signature.heading}</h2>
+        <p>{doc.detail.signature.statement}</p>
+        <div className="pfile__sign-grid">
+          {doc.detail.signature.parties.map((pt) => (
+            <div key={pt.role}>
+              <span className="pfile__sign-line" aria-hidden />
+              <strong>{pt.name}</strong>
+              <span>{pt.role}</span>
+              <small>Date: {pt.date}</small>
+            </div>
+          ))}
+        </div>
+      </section>
+      {doc.detail.related?.length ? (
+        <p className="pfile-page__links pfile__related">
+          {doc.detail.related.map((r) => (
+            <Link key={r.slug} href={`/portal/documents/${r.slug}/view`}>{r.label} →</Link>
+          ))}
+        </p>
+      ) : null}
       <footer className="sec-doc__end">
         <p>End of file{doc.footer ? ` · ${doc.footer}` : ''}</p>
       </footer>

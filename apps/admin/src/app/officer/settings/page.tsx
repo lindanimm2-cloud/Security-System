@@ -38,7 +38,6 @@ function OfficerSettingsContent() {
             href: '/officer/profile',
             hint: 'Passkey unlock on this phone',
           },
-          { id: 'appearance', label: 'Appearance', icon: 'personal', hint: 'Dark (default), light, or system', onClick: () => setAppearanceOpen(true) },
           { id: 'calls', label: 'Call settings', icon: 'calls', href: '/officer/calls' },
           { id: 'dispatch', label: 'Dispatch chat', icon: 'dispatch-chat', href: '/officer/messages' },
         ],

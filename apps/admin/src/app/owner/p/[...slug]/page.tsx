@@ -46,6 +46,9 @@ const PAGES: Record<string, Loader> = {
   'documents/membership/view': () => import('@/app/portal/documents/[kind]/view/page'),
   'documents/home-installation/view': () => import('@/app/portal/documents/[kind]/view/page'),
   'documents/vehicle-fitment/view': () => import('@/app/portal/documents/[kind]/view/page'),
+  'documents/emergency-protection/view': () => import('@/app/portal/documents/[kind]/view/page'),
+  'documents/policies/view': () => import('@/app/portal/documents/[kind]/view/page'),
+  'documents/evidence/view': () => import('@/app/portal/documents/[kind]/view/page'),
 };
 
 export default async function OwnerPortalCopyPage({ params }: { params: Promise<{ slug: string[] }> }) {

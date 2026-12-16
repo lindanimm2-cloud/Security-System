@@ -33,7 +33,6 @@ function PortalMoreContent() {
       items: [
         { id: 'settings', label: 'Settings', icon: 'settings', href: '/portal/settings', hint: 'Security, devices, plan' },
         { id: 'profile', label: 'Profile', icon: 'profile', href: '/portal/profile' },
-        { id: 'appearance', label: 'Appearance', icon: 'personal', hint: 'Light, dark, or system', onClick: () => setAppearanceOpen(true) },
         { id: 'alerts', label: 'Alerts', icon: 'updates', href: '/portal/updates', hint: 'Notifications & security updates' },
       ],
     };

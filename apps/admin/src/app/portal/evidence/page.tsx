@@ -116,6 +116,9 @@ function EvidenceContent() {
           <h1>Evidence vault</h1>
           <p className="text-muted">Secure storage for photos, videos, documents, and evidence.</p>
         </div>
+        <Link href="/portal/documents/evidence/view" className="btn-secondary evault__file" data-evidence-file>
+          Evidence vault file · PDF
+        </Link>
       </div>
 
       {withMedia.length === 0 ? (

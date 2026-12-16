@@ -5,7 +5,7 @@ import { useParams, usePathname } from 'next/navigation';
 import { useState } from 'react';
 import { PortalLayout } from '@/components/portal/PortalLayout';
 import { ProtectionFileDoc, useProtectionDocContext } from '@/components/portal/ProtectionFileDoc';
-import { buildProtectionDoc } from '@/lib/protection-docs';
+import { buildDetailedProtectionDoc } from '@/lib/protection-docs';
 import { downloadProtectionDocPdf } from '@/lib/protection-doc-pdf';
 
 function ProtectionDocumentContent() {
@@ -20,7 +20,7 @@ function ProtectionDocumentContent() {
 
   async function download() {
     if (!ctx) return;
-    const doc = buildProtectionDoc(slug, ctx);
+    const doc = buildDetailedProtectionDoc(slug, ctx);
     if (!doc) return;
     setBusy(true);
     setMsg('');

@@ -10,7 +10,6 @@ import { navHrefIsActive } from '@/lib/nav-active';
 import { OfficerQuickRecordFab } from './officer/OfficerQuickRecordFab';
 import { BrandMark } from './BrandMark';
 import { NavClock } from './NavClock';
-import { ThemeToggle } from './ThemeToggle';
 import { OfficerStatusBadge } from './officer/StatusBadges';
 import { useOfficerStatus } from './officer/OfficerStatusProvider';
 import { MobileBottomNav } from './nav/MobileBottomNav';
@@ -122,7 +121,6 @@ export function OfficerShell({
           <div className="mobile-topbar-actions">
             <ShellRouteActions homeHref="/officer" compact />
             <NavClock compact />
-            <ThemeToggle className="theme-toggle--compact" />
           </div>
         </header>
 
@@ -212,7 +210,6 @@ export function OfficerShell({
               <div className="officer-topbar__actions">
                 <ShellRouteActions homeHref="/officer" />
                 <NavClock compact />
-                <ThemeToggle className="theme-toggle--compact" />
                 <OfficerStatusBadge status={status} linkToProfile />
               </div>
             </header>

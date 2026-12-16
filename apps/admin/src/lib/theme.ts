@@ -104,6 +104,8 @@ function isValidPreference(value: string | null): value is ThemePreference {
 }
 
 export function getStoredPreference(scope: ThemeScope = 'app'): ThemePreference {
+  // SEC-14: dark mode only outside the control panel.
+  if ((scope as string) !== 'control') return 'dark';
   const fallback = defaultPreference(scope);
   if (typeof window === 'undefined') return fallback;
 
@@ -133,6 +135,7 @@ export function applyThemePreference(
   options?: { persist?: boolean; scope?: ThemeScope },
 ) {
   const scope = options?.scope ?? 'app';
+  if (scope !== 'control') preference = 'dark';
   const resolved = resolveTheme(preference);
   document.documentElement.setAttribute('data-theme', resolved);
   if (options?.persist === false) return;

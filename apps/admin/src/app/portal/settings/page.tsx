@@ -31,7 +31,6 @@ function PortalSettingsContent() {
           { id: 'profile', label: 'Profile details', icon: 'profile', href: '/portal/profile' },
           { id: 'password', label: 'Password', icon: 'key', onClick: () => setPasswordOpen(true) },
           { id: 'notifications', label: 'Notifications', icon: 'updates', href: '/portal/updates' },
-          { id: 'appearance', label: 'Appearance', icon: 'personal', hint: 'Light, dark, or system', onClick: () => setAppearanceOpen(true) },
           { id: 'calls', label: 'Call settings', icon: 'calls', href: '/portal/chat', hint: 'Control room line' },
         ],
       },

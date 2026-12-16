@@ -1,0 +1,53 @@
+/* SEC-14: charcoal (#1c1d20) behind the sticky header and around the tab dock on every
+   portal, owner and officer page. The control panel / control room is left alone.
+   Only the loading / splash screen stays pure black. */
+html:not([data-theme='light']):has(.shell--portal-ops),
+html:not([data-theme='light']):has(.shell--officer),
+html:not([data-theme='light']):has(.owner-tabbar),
+html:not([data-theme='light']):has(.owner-personal) {
+  background: #1c1d20 !important;
+  background-color: #1c1d20 !important;
+}
+html:not([data-theme='light']):has(.shell--portal-ops) body,
+html:not([data-theme='light']):has(.shell--officer) body,
+html:not([data-theme='light']):has(.owner-tabbar) body,
+html:not([data-theme='light']):has(.owner-personal) body {
+  background: #1c1d20 !important;
+  background-color: #1c1d20 !important;
+}
+
+/* Page canvas */
+html:not([data-theme='light']) .shell--portal-ops,
+html[data-theme='dark'] .shell--ops.shell--officer,
+html:not([data-theme='light']) .shell--officer {
+  background: #1c1d20 !important;
+  background-color: #1c1d20 !important;
+}
+html:not([data-theme='light']) .shell--officer { --bg: #1c1d20; }
+
+/* Sticky / floating header backdrop */
+html:not([data-theme='light']) .shell--portal .mobile-shell-header--portal.portal-float-header,
+html:not([data-theme='light']) .shell--portal-ops .portal-float-header,
+html:not([data-theme='light']) .shell--officer .mobile-shell-header--officer,
+html[data-theme='dark'] .shell--ops.shell--officer .mobile-shell-header--officer,
+html:not([data-theme='light']) .shell--officer .topbar {
+  background: linear-gradient(180deg, #1c1d20 0%, rgba(28, 29, 32, 0.92) 70%, rgba(28, 29, 32, 0) 100%) !important;
+  background-color: transparent !important;
+}
+
+/* Tab dock backdrop and safe-area padding */
+html:not([data-theme='light']) .mobile-bottom-nav,
+html:not([data-theme='light']) .shell--officer .mobile-bottom-nav,
+html:not([data-theme='light']) .owner-tabbar .mobile-bottom-nav {
+  background: linear-gradient(180deg, rgba(28, 29, 32, 0) 0%, rgba(28, 29, 32, 0.92) 35%, #1c1d20 100%) !important;
+}
+
+/* SEC-14: dark mode only in the portal, owner and officer areas. */
+html:has(.shell--portal-ops),
+html:has(.shell--officer),
+html:has(.owner-tabbar),
+html:has(.owner-personal),
+html:has(.login-page__inner):not(:has(.control-login)) {
+  color-scheme: dark;
+}
+
