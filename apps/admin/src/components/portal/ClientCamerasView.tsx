@@ -8,6 +8,8 @@ import { CameraStaticFeed } from '@/components/portal/CameraStaticFeed';
 import { ClientImmobiliserSheet } from '@/components/portal/ClientImmobiliser';
 import { clientApi, type ApiResponse } from '@/lib/api-client';
 import { isDemoMode } from '@/lib/demo/is-demo-mode';
+import { CameraHomeArmRow, CameraHomeZonesCard } from '@/components/portal/CameraHomeAlarm';
+import { HOME_MODE_LABEL, useHomeSecurity } from '@/lib/home-security-demo';
 
 type Group = 'vehicle' | 'home';
 type Cam = {
@@ -65,6 +67,7 @@ const Ico = {
 };
 
 export function ClientCamerasView() {
+  const homeSec = useHomeSecurity();
   const demo = isDemoMode();
   const [tab, setTab] = useState<'all' | Group>('all');
   const [sites, setSites] = useState<Site[] | null>(null);
@@ -322,7 +325,7 @@ export function ClientCamerasView() {
               <span className="ccam-strip__car ccam-strip__car--home">{Ico.home}</span>
               <span>
                 <strong>Home · CCTV</strong>
-                <small><span className="ccam-dot" />{homeCams.filter((c) => c.online).length} of {homeCams.length} online · {(sites?.[0]?.alarmStatus ?? 'ARMED') === 'DISARMED' ? 'Disarmed' : 'Armed'}</small>
+                <small><span className="ccam-dot" />{homeCams.filter((c) => c.online).length} of {homeCams.length} online · {homeSec.panic ? 'Home panic' : HOME_MODE_LABEL[homeSec.mode]}</small>
               </span>
             </div>
             <div className="ccam-hstat">
@@ -332,6 +335,7 @@ export function ClientCamerasView() {
             </div>
           </div>
         )}
+        {tab === 'home' ? <CameraHomeArmRow /> : null}
 
         <div className="ccam-sec">
           <strong>
@@ -352,6 +356,8 @@ export function ClientCamerasView() {
             shown.map(mini)
           )}
         </div>
+
+        {tab === 'home' ? <CameraHomeZonesCard /> : null}
 
         {tab !== 'all' && (
           <div className="ccam-note">{Ico.info}<span>Live feeds only · recordings and playback history are not shown on this page.</span></div>

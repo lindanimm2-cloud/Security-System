@@ -220,3 +220,50 @@ html[data-theme='light'] .cimm-card .cimm-stats b.red { color: #fca5a5 !importan
   }
 }
 .cimm-toast { bottom: calc(8.6rem + 150px); }
+
+/* SEC-16: home alarm controls on the Cameras page (Home tab), charcoal styling. */
+.ccam-alarm { margin: 0.6rem 0 0.2rem; padding: 0.7rem 0.75rem; border-radius: 16px; background: #2a2b2f; border: 1px solid rgba(255, 255, 255, 0.07); color: #e8e8ea; }
+.ccam-alarm__top { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; margin-bottom: 0.55rem; }
+.ccam-alarm__title { font-size: 0.82rem; font-weight: 700; }
+.ccam-alarm__pill { display: inline-flex; align-items: center; gap: 0.35rem; padding: 0.2rem 0.55rem; border-radius: 999px; font-size: 0.7rem; font-weight: 700; background: rgba(255, 255, 255, 0.06); color: #d4d4d8; white-space: nowrap; }
+.ccam-alarm__pill i { width: 7px; height: 7px; border-radius: 50%; background: #9a9ba0; }
+.ccam-alarm__pill--armed, .ccam-alarm__pill--stay, .ccam-alarm__pill--night { color: #4ade80; background: rgba(34, 197, 94, 0.12); }
+.ccam-alarm__pill--armed i, .ccam-alarm__pill--stay i, .ccam-alarm__pill--night i { background: #22c55e; }
+.ccam-alarm__pill--panic { color: #f87171; background: rgba(239, 68, 68, 0.14); }
+.ccam-alarm__pill--panic i { background: #ef4444; }
+.ccam-alarm__btns { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.45rem; }
+.ccam-alarm__btn { min-height: 42px; padding: 0 0.4rem; border-radius: 12px; border: 1px solid rgba(255, 255, 255, 0.09); background: #34353a; color: #e8e8ea; font: inherit; font-size: 0.8rem; font-weight: 700; cursor: pointer; }
+.ccam-alarm__btn--arm.is-on { background: #16a34a; border-color: #16a34a; color: #fff; }
+.ccam-alarm__btn--stay.is-on { background: rgba(34, 197, 94, 0.22); border-color: rgba(74, 222, 128, 0.5); color: #bbf7d0; }
+.ccam-alarm__btn--disarm { color: #fca5a5; border-color: rgba(248, 113, 113, 0.35); }
+.ccam-alarm__btn--disarm.is-on { color: #d4d4d8; border-color: rgba(255, 255, 255, 0.09); }
+.ccam-alarm__btn:disabled { cursor: default; opacity: 0.85; }
+.ccam-alarm__msg { margin: 0.5rem 0 0; font-size: 0.74rem; color: #fbbf24; }
+.ccam-zones { margin: 0.8rem 0 0.6rem; border-radius: 16px; background: #2a2b2f; border: 1px solid rgba(255, 255, 255, 0.07); color: #e8e8ea; overflow: hidden; }
+.ccam-zones__head { width: 100%; display: flex; align-items: center; gap: 0.6rem; padding: 0.75rem 0.85rem; border: 0; background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.ccam-zones__head > span:first-child { flex: 1; min-width: 0; display: grid; }
+.ccam-zones__head strong { font-size: 0.88rem; }
+.ccam-zones__head small { font-size: 0.72rem; color: #9a9ba0; }
+.ccam-zones__chev { transition: transform 0.2s; color: #9a9ba0; }
+.ccam-zones__chev.is-open { transform: rotate(180deg); }
+.ccam-zones__body { padding: 0 0.85rem 0.85rem; display: grid; gap: 0.6rem; }
+.ccam-zones__list { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.35rem; }
+.ccam-zones__zone { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 0.5rem; padding: 0.5rem 0.6rem; border-radius: 12px; background: #232427; }
+.ccam-zones__name { display: grid; min-width: 0; font-size: 0.82rem; font-weight: 650; }
+.ccam-zones__name small { font-size: 0.68rem; font-weight: 500; color: #9a9ba0; }
+.ccam-zones__st { display: inline-flex; align-items: center; gap: 0.3rem; font-size: 0.72rem; font-weight: 700; color: #4ade80; }
+.ccam-zones__st i { width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+.ccam-zones__st--open { color: #fbbf24; }
+.ccam-zones__st--triggered { color: #f87171; }
+.ccam-zones__st--bypassed { color: #9a9ba0; }
+.ccam-zones__bypass { display: inline-flex; align-items: center; gap: 0.3rem; border: 0; background: transparent; color: #9a9ba0; font: inherit; font-size: 0.7rem; cursor: pointer; padding: 0.2rem; }
+.ccam-zones__bypass > span { position: relative; width: 32px; height: 18px; border-radius: 999px; background: #4b4c52; transition: background 0.15s; }
+.ccam-zones__bypass > span::after { content: ''; position: absolute; top: 2px; left: 2px; width: 14px; height: 14px; border-radius: 50%; background: #fff; transition: transform 0.15s; }
+.ccam-zones__bypass.is-on { color: #e8e8ea; }
+.ccam-zones__bypass.is-on > span { background: #16a34a; }
+.ccam-zones__bypass.is-on > span::after { transform: translateX(14px); }
+.ccam-zones__gate { display: flex; align-items: center; justify-content: space-between; gap: 0.6rem; padding: 0.55rem 0.6rem; border-radius: 12px; background: #232427; }
+.ccam-zones__act { min-height: 40px; padding: 0 0.8rem; border-radius: 12px; border: 1px solid rgba(255, 255, 255, 0.1); background: #34353a; color: #e8e8ea; font: inherit; font-size: 0.76rem; font-weight: 750; text-transform: uppercase; letter-spacing: 0.03em; cursor: pointer; }
+.ccam-zones__act--panic { width: 100%; background: #dc2626; border-color: #dc2626; color: #fff; }
+.ccam-zones__panic { display: grid; gap: 0.3rem; padding: 0.6rem; border-radius: 12px; background: rgba(239, 68, 68, 0.12); border: 1px solid rgba(248, 113, 113, 0.35); font-size: 0.78rem; }
+html[data-theme='light'] .ccam-alarm, html[data-theme='light'] .ccam-zones { background: #2a2b2f; }
