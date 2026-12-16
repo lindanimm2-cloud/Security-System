@@ -9,7 +9,6 @@
 }
 /* Inside the personal section use the owner tab bar instead of the client one */
 .owner-personal .mobile-bottom-nav:not(.owner-tabbar .mobile-bottom-nav) { display: none !important; }
-.owner-personal .portal-float-header__actions .menu-toggle { display: none; }
 @media (min-width: 901px) {
   .owner-tabbar .mobile-bottom-nav { display: none !important; }
 }

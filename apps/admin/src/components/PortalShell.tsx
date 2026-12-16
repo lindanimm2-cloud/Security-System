@@ -53,6 +53,7 @@ const PORTAL_PAGE_TITLES: [RegExp, string][] = [
   [/^\/portal\/welcome/, 'Welcome'],
 ];
 function portalPageTitle(pathname: string) {
+  pathname = pathname.replace(/^\/owner\/p\//, '/portal/');
   return PORTAL_PAGE_TITLES.find(([re]) => re.test(pathname))?.[1] ?? '4DS Protect';
 }
 
@@ -85,15 +86,18 @@ function PortalShellInner({
 }) {
   const { ambient } = usePortalAmbient();
   const router = useRouter();
-  const pathname = usePathname();
+  const rawPathname = usePathname();
+  // Owner copies of portal pages live under /owner/p/<path>; treat them as the portal path.
+  const pathname = (rawPathname ?? '').replace(/^\/owner\/p\//, '/portal/');
   const [moreOpen, setMoreOpen] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const handoff = useActionHandoff();
   const { access, loading: accessLoading, tierCode, engagement, jobOnly } = useSubscriptionAccess();
   const jobMode = Boolean(engagement);
-  const hideQuickActions = /^\/portal\/(?:chat|messages|communications|family\/chat|contacts)(?:\/|$)/.test(
-    pathname,
-  );
+  const hideQuickActions =
+    /^\/portal\/(?:chat|messages|communications|family\/chat|contacts)(?:\/|$)/.test(pathname) ||
+    // More is a list of rows; the chat bubble would sit on top of them (Family Chat / Control Room Chat are in the list).
+    pathname === '/portal/more';
   const hasPanicConsole =
     pathname === '/portal' ||
     pathname === '/portal/live' ||
@@ -273,7 +277,7 @@ function PortalShellInner({
         <PortalOpsRail
           sections={navSections}
           pathname={pathname}
-          expanded={moreOpen}
+          expanded={moreOpen || mobileMenuOpen}
           mobileOpen={mobileMenuOpen}
           onToggle={() => {
             setMoreOpen((open) => {

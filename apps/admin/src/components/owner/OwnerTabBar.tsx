@@ -20,7 +20,7 @@ export function OwnerTabBar() {
     { href: '/control-room', label: 'Control Panel', icon: 'dashboard' },
     { href: '/owner/live', label: 'Map', icon: 'live-map' },
     { href: '/owner/cameras', label: 'Cameras', icon: 'surveillance' },
-    { href: '/portal/more', label: 'More', icon: 'more' },
+    { href: '/owner/p/more', label: 'More', icon: 'more' },
   ];
   return (
     <div className={`owner-tabbar${inOwner ? ' owner-tabbar--owner' : ''}`}>
