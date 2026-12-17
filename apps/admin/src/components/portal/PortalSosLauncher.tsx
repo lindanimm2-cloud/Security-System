@@ -27,7 +27,7 @@ import {
   VehiclePanicIcon,
 } from '@/components/portal/PanicNeuIcons';
 import { usePortalSosTarget } from '@/components/portal/PortalSosContext';
-import { notifyPanicEnded, setActivePanic, setPanicFanOpen, togglePanicFan, updateActivePanic, useActivePanic } from '@/lib/sos-active';
+import { endPanicEverywhere, onPanicEndedReset, setActivePanic, setPanicFanOpen, togglePanicFan, updateActivePanic, useActivePanic } from '@/lib/sos-active';
 
 /**
  * Client SOS — one raised round SOS button (phone tab bar centre, desktop
@@ -412,18 +412,25 @@ export function PortalSosLauncher(props: {
   );
 
   const cancelAlert = async () => {
-    try {
-      await clientApi.post('/client/panic/cancel', { reason: 'Client marked safe from SOS' });
-    } catch {
-      /* noop */
-    }
     setDiscreet(null);
-    setActivePanic(null);
-    notifyPanicEnded();
+    close();
     onSentProp?.('panic');
     onSentReg?.('panic');
-    close();
+    await endPanicEverywhere((path, body) => clientApi.post(path, body));
   };
+
+  // SEC-19: panic ended elsewhere (e.g. the live-map vehicle card) — close this launcher's
+  // sent/received overlay so the old "Received by control room" card can't reappear.
+  const endResetRef = useRef<() => void>(() => {});
+  endResetRef.current = () => {
+    setDiscreet(null);
+    setSheet(false);
+    setHolding(null);
+    setOpen(false);
+    setPhase({ step: 'menu' });
+    setClassify({ picked: null, busy: null, error: null });
+  };
+  useEffect(() => onPanicEndedReset(() => endResetRef.current()), []);
 
   const classifyPanic = async (incidentId: string | null | undefined, t: (typeof PANIC_TYPES)[number]) => {
     setClassify((c) => ({ ...c, busy: t.key, error: null }));

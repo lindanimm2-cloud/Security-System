@@ -33,7 +33,7 @@ import {
   positionOnRoute,
   routeForRegistration,
 } from '@/lib/nexus-demo/places';
-import { usePanicEndedSeq } from '@/lib/sos-active';
+import { isPanicSuppressed, usePanicEndedSeq } from '@/lib/sos-active';
 
 type Overview = {
   user: { firstName: string; trackingEnabled: boolean; address: string | null; lastKnownLat?: number | null; lastKnownLng?: number | null };
@@ -256,7 +256,7 @@ function LiveContent() {
   const selectedProperty =
     selected?.kind === 'home' ? (data?.data?.properties ?? []).find((p) => `home:${p.id}` === selected.id) ?? null : null;
   const panicIncident = (data?.data?.recentIncidents ?? []).find(
-    (i) => i.status === 'OPEN' && (i.type === 'PANIC' || i.isSilent),
+    (i) => i.status === 'OPEN' && (i.type === 'PANIC' || i.isSilent) && !isPanicSuppressed(i.id),
   );
   const panicVehicles = data?.data?.vehicles ?? [];
   const panicVehicle =

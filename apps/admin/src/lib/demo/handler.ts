@@ -3694,8 +3694,13 @@ export async function handleDemoRequest<T>({
     return ok({ updated: true, id: inc.id, type: inc.type, title: inc.title, category: key }) as T;
   }
   if (clean === '/client/panic/cancel' && m === 'POST') {
-    const open = demoIncidents.find((i) => i.status === 'OPEN' && (i.type === 'PANIC' || i.isSilent));
-    if (open) open.status = 'CANCELLED';
+    // SEC-19: close every active panic (incl. dispatched / in progress), not just the first OPEN one.
+    const open = demoIncidents.filter(
+      (i) => ['OPEN', 'DISPATCHED', 'IN_PROGRESS', 'ACKNOWLEDGED'].includes(i.status) && (i.type === 'PANIC' || i.isSilent),
+    );
+    open.forEach((i) => {
+      i.status = 'CANCELLED';
+    });
     return ok({ cancelled: Boolean(open) }) as T;
   }
   if (clean === '/alerts/escalate' && m === 'POST') {

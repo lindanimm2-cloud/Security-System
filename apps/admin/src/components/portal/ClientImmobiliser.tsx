@@ -7,7 +7,7 @@ import { createHoldPress, type HoldPress } from '@/lib/hold-press';
 import { CameraStaticFeed } from '@/components/portal/CameraStaticFeed';
 import { startControlRoomVoiceCall } from '@/lib/voice-call/signal';
 import { clientApi, type ApiResponse } from '@/lib/api-client';
-import { notifyPanicEnded, setActivePanic } from '@/lib/sos-active';
+import { endPanicEverywhere } from '@/lib/sos-active';
 
 export const IMMOBILISE_SPEED_LIMIT = 10;
 const HOLD_MS = 1200;
@@ -442,13 +442,7 @@ function PanicSafeButton({ onEnded }: { onEnded?: () => void }) {
   useEffect(() => () => { if (timer.current) clearTimeout(timer.current); }, []);
   const end = async () => {
     setBusy(true);
-    try {
-      await clientApi.post('/client/panic/cancel', { reason: 'Client marked safe from SOS' });
-    } catch {
-      /* noop */
-    }
-    setActivePanic(null);
-    notifyPanicEnded();
+    await endPanicEverywhere((path, body) => clientApi.post(path, body));
     setBusy(false);
     setConfirm(false);
     onEnded?.();

@@ -21,6 +21,11 @@ function emit() {
 
 export function setActivePanic(next: ActivePanic | null) {
   current = next;
+  if (next) {
+    // A new panic started: only suppress the incidents ended before it.
+    endedAll = false;
+    if (next.incidentId) endedIncidentIds.delete(next.incidentId);
+  }
   emit();
 }
 
@@ -77,4 +82,55 @@ export function usePanicEndedSeq(): number {
     () => endedSeq,
     () => 0,
   );
+}
+
+/**
+ * SEC-19: one shared "I'm safe / end panic" used by the SOS fan and the live-map vehicle card.
+ * Clears the shared active-panic state at once, closes the overlay of every mounted SOS launcher,
+ * tells the live page to drop the panic UI, then cancels on the server.
+ */
+type EndListener = () => void;
+const resetListeners = new Set<EndListener>();
+export function onPanicEndedReset(l: EndListener) {
+  resetListeners.add(l);
+  return () => {
+    resetListeners.delete(l);
+  };
+}
+
+let endedAt = 0;
+let endedIncidentIds = new Set<string>();
+let endedAll = false;
+
+/** True while stale polling data for a panic that was ended must not re-show panic UI. */
+export function isPanicSuppressed(incidentId?: string | null): boolean {
+  if (!endedAt) return false;
+  if (endedAll) return true;
+  if (incidentId && endedIncidentIds.has(incidentId)) return true;
+  // A different, newer incident is a new panic.
+  return false;
+}
+
+export function clearPanicSuppression() {
+  endedAt = 0;
+  endedAll = false;
+  endedIncidentIds = new Set();
+}
+
+export async function endPanicEverywhere(
+  post: (path: string, body: unknown) => Promise<unknown>,
+): Promise<void> {
+  const a = current;
+  endedAt = Date.now();
+  if (a?.incidentId) endedIncidentIds.add(a.incidentId);
+  else endedAll = true;
+  setActivePanic(null);
+  resetListeners.forEach((l) => l());
+  notifyPanicEnded();
+  try {
+    await post('/client/panic/cancel', { reason: 'Client marked safe from SOS' });
+  } catch {
+    /* the local UI is cleared regardless */
+  }
+  notifyPanicEnded();
 }
