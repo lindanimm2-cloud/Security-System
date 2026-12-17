@@ -299,3 +299,47 @@ html[data-theme='light'] .ccam-alarm, html[data-theme='light'] .ccam-zones { bac
 .cimm-safe-end.is-confirm { padding: 4px; gap: 6px; background: rgba(34, 197, 94, 0.08); }
 .cimm-safe-end__yes { flex: 1; min-height: 38px; border: 0; border-radius: 11px; background: #16a34a; color: #fff; font: inherit; font-size: 13.5px; font-weight: 750; cursor: pointer; }
 .cimm-safe-end__no { min-height: 38px; padding: 0 14px; border-radius: 11px; border: 1px solid rgba(255, 255, 255, 0.14); background: rgba(255, 255, 255, 0.06); color: #e8e8ea; font: inherit; font-size: 13px; font-weight: 650; cursor: pointer; }
+
+/* SEC-18: iOS-style camera action row — flat dark buttons, tinted icon/label, no glossy pills. */
+.ccam-actrow--ios { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 8px; align-items: stretch; }
+.ccam-actrow--ios .ccam-act,
+.ccam-actrow--ios .ccam-act.icon {
+  flex: none;
+  width: auto;
+  min-width: 0;
+  height: auto;
+  min-height: 54px;
+  padding: 7px 4px 6px;
+  border-radius: 14px;
+  flex-direction: column;
+  gap: 4px;
+  background: #2a2b2f;
+  border: 0.5px solid rgba(255, 255, 255, 0.1);
+  box-shadow: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  color: #e5e5ea;
+  font-size: 11.5px;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  line-height: 1.15;
+  white-space: normal;
+  text-align: center;
+  transition: transform 0.12s ease, background-color 0.15s ease, filter 0.12s ease;
+}
+.ccam-actrow--ios .ccam-act span { display: block; max-width: 100%; overflow-wrap: anywhere; text-wrap: balance; }
+.ccam-actrow--ios .ccam-act small { font-size: 9.5px; font-weight: 500; opacity: 0.75; }
+.ccam-actrow--ios .ccam-act svg { width: 18px; height: 18px; flex: none; }
+.ccam-actrow--ios .ccam-act--immob,
+.ccam-actrow--ios .ccam-act--alert { flex: none; background: #2a2b2f; border-color: rgba(255, 255, 255, 0.1); color: #ff6b6b; }
+.ccam-actrow--ios .ccam-act--immob.is-pending { color: #fbbf24; }
+.ccam-actrow--ios .ccam-act.is-done { background: rgba(48, 209, 88, 0.16); border-color: rgba(48, 209, 88, 0.32); color: #30d158; }
+.ccam-actrow--ios .ccam-act:active:not(:disabled) { transform: scale(0.97); filter: brightness(1.15); }
+.ccam-actrow--ios .ccam-act:disabled { opacity: 0.4; cursor: default; }
+.ccam-actrow--ios .ccam-act[aria-busy='true'] { opacity: 0.75; }
+
+/* SEC-18: "I'm safe · end panic" in the same flat style. */
+.cimm-safe-end { border-radius: 14px; border: 0.5px solid rgba(48, 209, 88, 0.35); background: rgba(48, 209, 88, 0.14); color: #30d158; font-weight: 600; transition: transform 0.12s ease, filter 0.12s ease; }
+.cimm-safe-end:active { transform: scale(0.97); filter: brightness(1.12); }
+.cimm-safe-end__yes { border-radius: 11px; background: rgba(48, 209, 88, 0.9); font-weight: 600; }
+.cimm-safe-end__no { border-radius: 11px; border-width: 0.5px; }

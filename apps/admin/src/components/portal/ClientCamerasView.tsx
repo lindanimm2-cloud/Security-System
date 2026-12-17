@@ -5,7 +5,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { PortalAlertsBell } from '@/components/portal/PortalAlertsBell';
 import { CctvTag, CctvTile, FullscreenIcon } from '@/components/cctv/CctvTile';
 import { CameraStaticFeed } from '@/components/portal/CameraStaticFeed';
-import { ClientImmobiliserSheet } from '@/components/portal/ClientImmobiliser';
+import { ClientImmobiliserSheet, fetchImmobiliser, type ImmobiliserState } from '@/components/portal/ClientImmobiliser';
 import { clientApi, type ApiResponse } from '@/lib/api-client';
 import { isDemoMode } from '@/lib/demo/is-demo-mode';
 import { CameraHomeArmRow, CameraHomeZonesCard } from '@/components/portal/CameraHomeAlarm';
@@ -63,6 +63,8 @@ const Ico = {
   full: <svg className="ccam-ico" viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" /></svg>,
   alert: <svg className="ccam-ico" viewBox="0 0 24 24"><path d="M12 3 2.5 20h19z" /><path d="M12 9v5M12 17v.5" /></svg>,
   stop: <svg className="ccam-ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5" /><path d="M12 7.5V12" /><path d="M8.5 4.5 7 3M15.5 4.5 17 3" /></svg>,
+  check: <svg className="ccam-ico" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5" /></svg>,
+  lock: <svg className="ccam-ico" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2" /><path d="M8 11V8a4 4 0 0 1 8 0v3" /></svg>,
   info: <svg className="ccam-ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" /><path d="M12 11v5M12 8v.5" /></svg>,
 };
 
@@ -78,6 +80,22 @@ export function ClientCamerasView() {
   const [immOpen, setImmOpen] = useState(false);
   const [alertBusy, setAlertBusy] = useState(false);
   const featRef = useRef<HTMLDivElement>(null);
+  /** SEC-18: per-button state for the action row. */
+  const [immState, setImmState] = useState<ImmobiliserState | null>(null);
+  const [immMode, setImmMode] = useState<'immobilise' | 'release'>('immobilise');
+  const [snapSaved, setSnapSaved] = useState(false);
+  const [alertDone, setAlertDone] = useState(false);
+  const snapTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const immVehicleId = vehicle?.id ?? 'demo-veh-1';
+  const loadImm = useCallback(() => {
+    fetchImmobiliser(immVehicleId).then((st) => setImmState(st)).catch(() => undefined);
+  }, [immVehicleId]);
+  useEffect(() => {
+    loadImm();
+    const t = window.setInterval(loadImm, 10000);
+    return () => window.clearInterval(t);
+  }, [loadImm]);
+  useEffect(() => setAlertDone(false), [featuredId]);
 
   useEffect(() => {
     setNow(new Date());
@@ -146,12 +164,20 @@ export function ClientCamerasView() {
         a.download = name;
         a.click();
         flash('Snapshot saved');
+        markSaved();
         return;
       }
     } catch {
       /* fall through */
     }
     flash('Snapshot saved to your device');
+    markSaved();
+  }
+
+  function markSaved() {
+    setSnapSaved(true);
+    if (snapTimer.current) clearTimeout(snapTimer.current);
+    snapTimer.current = setTimeout(() => setSnapSaved(false), 1800);
   }
 
   function fullscreen() {
@@ -167,6 +193,7 @@ export function ClientCamerasView() {
     try {
       await clientApi.post('/client/cameras/alert', { cameraId: featured.id, cameraName: featured.name, group: featured.group });
       flash(`Control room alerted about ${featured.name}`);
+      setAlertDone(true);
     } catch {
       flash('Could not reach the control room. Try again.');
     } finally {
@@ -284,20 +311,50 @@ export function ClientCamerasView() {
           </div>
         )}
 
-        <div className="ccam-actrow">
-          {dash && (
-            <button type="button" className="ccam-act ccam-act--immob" onClick={() => setImmOpen(true)}>
-              {Ico.stop}Immobilise
-            </button>
-          )}
-          <button type="button" className={`ccam-act${dash ? ' icon' : ''}`} onClick={snapshot} aria-label="Snapshot" disabled={!featured?.online}>
-            {Ico.snap}{dash ? '' : 'Snapshot'}
+        <div className="ccam-actrow ccam-actrow--ios" data-cam-actions>
+          {dash && (() => {
+            const imm = Boolean(immState?.immobilised);
+            const requested = Boolean(immState?.requestedAt) && !imm;
+            const busy = immOpen && !imm && immMode === 'immobilise';
+            return (
+              <button
+                type="button"
+                className={`ccam-act ccam-act--immob${imm ? ' is-done' : ''}${requested ? ' is-pending' : ''}`}
+                data-imm-state={imm ? 'immobilised' : requested ? 'requested' : busy ? 'immobilising' : 'idle'}
+                onClick={() => {
+                  setImmMode(imm ? 'release' : 'immobilise');
+                  setImmOpen(true);
+                }}
+              >
+                {imm ? Ico.lock : Ico.stop}
+                <span>{imm ? 'Immobilised' : requested ? 'Requested' : busy ? 'Immobilising…' : 'Immobilise'}</span>
+                {imm ? <small>Tap to release</small> : null}
+              </button>
+            );
+          })()}
+          <button
+            type="button"
+            className={`ccam-act ccam-act--snap${snapSaved ? ' is-done' : ''}`}
+            onClick={snapshot}
+            aria-label="Snapshot"
+            disabled={!featured?.online}
+          >
+            {snapSaved ? Ico.check : Ico.snap}
+            <span>{snapSaved ? 'Saved' : 'Snapshot'}</span>
           </button>
-          <button type="button" className={`ccam-act${dash ? ' icon' : ''}`} onClick={fullscreen} aria-label="Fullscreen">
-            {Ico.full}{dash ? '' : 'Fullscreen'}
+          <button type="button" className="ccam-act ccam-act--full" onClick={fullscreen} aria-label="Fullscreen">
+            {Ico.full}
+            <span>Fullscreen</span>
           </button>
-          <button type="button" className="ccam-act ccam-act--alert" onClick={() => void alertControlRoom()} disabled={alertBusy}>
-            {Ico.alert}Alert control room
+          <button
+            type="button"
+            className={`ccam-act ccam-act--alert${alertDone ? ' is-done' : ''}`}
+            onClick={() => void alertControlRoom()}
+            disabled={alertBusy}
+            aria-busy={alertBusy}
+          >
+            {alertDone && !alertBusy ? Ico.check : Ico.alert}
+            <span>{alertBusy ? 'Alerting…' : alertDone ? 'Control room alerted' : 'Alert control room'}</span>
           </button>
         </div>
 
@@ -372,11 +429,27 @@ export function ClientCamerasView() {
           vehicleName={vehicleName}
           speedKph={0}
           onClose={() => setImmOpen(false)}
-          onChanged={(msg) => flash(msg)}
+          mode={immMode}
+          onChanged={(msg, st) => {
+            flash(msg);
+            setImmState(st);
+            loadImm();
+          }}
         />
       )}
       {immOpen && !vehicle && (
-        <ClientImmobiliserSheet vehicleId="demo-veh-1" vehicleName={vehicleName} speedKph={0} onClose={() => setImmOpen(false)} onChanged={(msg) => flash(msg)} />
+        <ClientImmobiliserSheet
+          vehicleId="demo-veh-1"
+          vehicleName={vehicleName}
+          speedKph={0}
+          mode={immMode}
+          onClose={() => setImmOpen(false)}
+          onChanged={(msg, st) => {
+            flash(msg);
+            setImmState(st);
+            loadImm();
+          }}
+        />
       )}
     </div>
   );

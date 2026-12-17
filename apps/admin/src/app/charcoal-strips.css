@@ -122,3 +122,41 @@ html:has(.login-page__inner):not(:has(.control-login)) {
 
 /* SEC-15: collapsed received panic — only the RECEIVED toggle stays, nothing covers the page. */
 .sos-radial.is-collapsed { background: none !important; }
+
+/* SEC-18: RECEIVED toggle + round panic type buttons in a flat iOS style (no glossy sticker look). */
+.sos-radial__core.is-sent[data-received-toggle] {
+  padding: 3px;
+  background: #2a2b2f;
+  box-shadow: 0 0 0 0.5px rgba(255, 255, 255, 0.14), 0 8px 20px rgba(0, 0, 0, 0.38);
+}
+.sos-radial__core.is-sent[data-received-toggle] .sos-radial__core-face {
+  background: rgba(255, 69, 58, 0.14) !important;
+  background-image: none !important;
+  box-shadow: inset 0 0 0 0.5px rgba(255, 69, 58, 0.35) !important;
+  color: #ff6961;
+}
+.sos-radial__core.is-sent[data-received-toggle] .sos-radial__core-label {
+  color: #ff6961;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-shadow: none;
+}
+.sos-radial__core.is-sent[data-received-toggle] .sos-radial__core-face .portal-sos__svg,
+.sos-radial__core.is-sent[data-received-toggle] .sos-radial__core-face svg { stroke-width: 2.2; }
+.sos-radial__core.is-sent[data-received-toggle]:active { transform: translate(-50%, -50%) scale(0.96); }
+
+.sos-fan__opt .sos-radial__btn {
+  background: #2a2b2f !important;
+  background-image: none !important;
+  color: var(--tone) !important;
+  box-shadow: 0 0 0 0.5px color-mix(in srgb, var(--tone) 45%, rgba(255, 255, 255, 0.12)), 0 6px 14px rgba(0, 0, 0, 0.3) !important;
+}
+.sos-fan__opt.is-picked .sos-radial__btn {
+  background: color-mix(in srgb, var(--tone) 24%, #2a2b2f) !important;
+  box-shadow: 0 0 0 1.5px var(--tone), 0 6px 14px rgba(0, 0, 0, 0.3) !important;
+}
+.sos-fan__chip .sos-radial__chip-btn {
+  background: #2a2b2f !important;
+  background-image: none !important;
+  box-shadow: 0 0 0 0.5px rgba(255, 255, 255, 0.14), 0 4px 10px rgba(0, 0, 0, 0.28) !important;
+}
