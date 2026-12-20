@@ -52,6 +52,7 @@ export type RecordingsResponse = {
 };
 
 export type ExportJobStatus = 'QUEUED' | 'RUNNING' | 'PAUSED' | 'DONE' | 'CANCELLED' | 'FAILED';
+export type ExportFormat = 'PDF' | 'MP3' | 'MP4' | 'MKV' | 'HEIC' | 'PNG' | 'AVI';
 
 export type ExportJob = {
   id: string;
@@ -60,7 +61,7 @@ export type ExportJob = {
   siteName: string;
   start: string;
   end: string;
-  format: 'MP4' | 'AVI';
+  format: ExportFormat;
   incidentRef: string | null;
   status: ExportJobStatus;
   progress: number;

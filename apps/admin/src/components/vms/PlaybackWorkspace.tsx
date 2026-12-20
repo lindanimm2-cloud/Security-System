@@ -6,6 +6,12 @@ import { useApi } from '@/hooks/useApi';
 import { adminApi, type ApiResponse } from '@/lib/api-client';
 import { logOpsAudit } from '@/lib/vms/api';
 import {
+  ANALYSIS_CAPABILITIES,
+  EXPORT_FORMAT_META,
+  EXPORT_FORMATS,
+  movementOnlyHiddenKinds,
+} from '@/lib/vms/media-capabilities';
+import {
   DAY_MS,
   SEGMENT_META,
   dayStart,
@@ -13,12 +19,14 @@ import {
   formatClock,
   toDateKey,
   type ExportJob,
+  type ExportFormat,
   type RecordingSegment,
   type RecordingsResponse,
   type SegmentKind,
   type VmsCamera,
   type VmsTree,
 } from '@/lib/vms/types';
+import { PlaybackAnalysisPanel } from './PlaybackAnalysisPanel';
 import { CalendarPicker } from './CalendarPicker';
 import { ResourceTree } from './ResourceTree';
 import { Timeline24h, type TimeRange, type TimelineZoom } from './Timeline24h';
@@ -75,11 +83,14 @@ export function PlaybackWorkspace({
   const [activeIndex, setActiveIndex] = useState(0);
   const [zoom, setZoom] = useState<TimelineZoom>(initialAt ? 2 : 24);
   const [hiddenKinds, setHiddenKinds] = useState<SegmentKind[]>([]);
+  const [movementOnly, setMovementOnly] = useState(false);
+  const [voiceFocus, setVoiceFocus] = useState(false);
   const [selectMode, setSelectMode] = useState(false);
   const [selection, setSelection] = useState<TimeRange | null>(null);
   const [eventKinds, setEventKinds] = useState<SegmentKind[]>(['ALARM', 'MOTION', 'ANALYTICS']);
   const [notice, setNotice] = useState<string | null>(null);
   const [exporting, setExporting] = useState(false);
+  const [clipFormat, setClipFormat] = useState<ExportFormat>('MP4');
   const loggedRef = useRef<string>('');
 
   const shown = checked.slice(0, MAX_CAMS);
@@ -171,7 +182,7 @@ export function PlaybackWorkspace({
           cameraId,
           start: new Date(selection.start).toISOString(),
           end: new Date(selection.end).toISOString(),
-          format: 'MP4',
+          format: clipFormat,
         })),
       });
       setNotice(`${res.data.length} clip${res.data.length === 1 ? '' : 's'} queued for export.`);
@@ -280,12 +291,20 @@ export function PlaybackWorkspace({
             activeIndex={activeIndex}
             onActivate={setActiveIndex}
             emptyHint="Tick cameras in the tree"
-            renderPane={(cam: VmsCamera) => {
+            renderPane={(cam: VmsCamera, index: number) => {
               const t = timeFor(cam.id);
-              const seg = segmentAt(segMap.get(cam.id), t);
+              const visibleSegments = (segMap.get(cam.id) ?? []).filter((segment) => !hiddenKinds.includes(segment.kind));
+              const seg = segmentAt(visibleSegments, t);
               return (
                 <div className={`vms-pb-pane ${seg ? '' : 'is-gap'}`}>
-                  <CctvLiveFeed camera={cam} compact showControls={false} onSelect={() => undefined} />
+                  <CctvLiveFeed
+                    camera={cam}
+                    compact
+                    showControls={false}
+                    voiceFocus={voiceFocus}
+                    audioEnabled={voiceFocus && index === activeIndex}
+                    onSelect={() => undefined}
+                  />
                   <span className="vms-pane__tag">
                     {cam.name} · {formatClock(t)}
                   </span>
@@ -312,6 +331,38 @@ export function PlaybackWorkspace({
           onSync={changeSync}
           extra={
             <>
+              <button
+                type="button"
+                className={`btn btn-sm ${voiceFocus ? 'btn-primary' : 'btn-ghost'}`}
+                aria-pressed={voiceFocus}
+                title={ANALYSIS_CAPABILITIES.voiceIsolation.detail}
+                onClick={() => {
+                  const next = !voiceFocus;
+                  setVoiceFocus(next);
+                  setNotice(
+                    next
+                      ? 'Voice focus is auditioning the active camera only; exported evidence keeps the original audio.'
+                      : 'Voice focus off.',
+                  );
+                }}
+              >
+                Voice focus
+              </button>
+              <button
+                type="button"
+                className={`btn btn-sm ${movementOnly ? 'btn-primary' : 'btn-ghost'}`}
+                aria-pressed={movementOnly}
+                title={ANALYSIS_CAPABILITIES.movementFilter.detail}
+                onClick={() => {
+                  setMovementOnly((enabled) => {
+                    const next = !enabled;
+                    setHiddenKinds(movementOnlyHiddenKinds(next));
+                    return next;
+                  });
+                }}
+              >
+                Movement only
+              </button>
               <button type="button" className="btn btn-ghost btn-sm" onClick={snapshot} disabled={!activeCam}>
                 Snapshot
               </button>
@@ -327,12 +378,33 @@ export function PlaybackWorkspace({
                 {selectMode ? 'Drag on timeline…' : 'Clip'}
               </button>
               {selection ? (
-                <button type="button" className="btn btn-primary btn-sm" onClick={() => void exportSelection()} disabled={exporting}>
-                  Export {formatClock(selection.start)}–{formatClock(selection.end)}
-                </button>
+                <>
+                  <label className="vms-inline-field">
+                    <span className="sr-only">Clip export format</span>
+                    <select
+                      value={clipFormat}
+                      onChange={(e) => setClipFormat(e.target.value as ExportFormat)}
+                      aria-label="Clip export format"
+                    >
+                      {EXPORT_FORMATS.map((value) => (
+                        <option key={value} value={value}>
+                          {EXPORT_FORMAT_META[value].label}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  <button type="button" className="btn btn-primary btn-sm" onClick={() => void exportSelection()} disabled={exporting}>
+                    Export {formatClock(selection.start)}–{formatClock(selection.end)}
+                  </button>
+                </>
               ) : null}
             </>
           }
+        />
+        <PlaybackAnalysisPanel
+          camera={activeCam}
+          playheadMs={playhead}
+          segments={(activeCam ? segMap.get(activeCam.id) : undefined) ?? []}
         />
 
         <Timeline24h
@@ -355,7 +427,10 @@ export function PlaybackWorkspace({
                   type="checkbox"
                   checked={!hiddenKinds.includes(k)}
                   onChange={(e) =>
-                    setHiddenKinds((prev) => (e.target.checked ? prev.filter((x) => x !== k) : [...prev, k]))
+                    setHiddenKinds((prev) => {
+                      setMovementOnly(false);
+                      return e.target.checked ? prev.filter((x) => x !== k) : [...prev, k];
+                    })
                   }
                 />
                 <span className={`vms-swatch vms-seg-tone--${SEGMENT_META[k].tone}`} aria-hidden />
