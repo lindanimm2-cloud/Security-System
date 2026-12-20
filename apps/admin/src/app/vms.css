@@ -839,6 +839,60 @@
   opacity: 0.58;
 }
 
+.vms-analysis-card {
+  flex-basis: 100%;
+  margin-top: 4px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--vms-line);
+  background: var(--vms-panel-2);
+}
+
+.vms-analysis-card__title {
+  margin: 0 0 4px;
+  font-weight: 700;
+}
+
+.vms-analysis-card__plate {
+  margin: 0;
+  font-size: 1.1rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+}
+
+.vms-analysis-card__note {
+  margin: 6px 0 0;
+  color: var(--vms-muted);
+  font-size: 0.72rem;
+}
+
+.vms-analysis-card__counts,
+.vms-analysis-card__events {
+  list-style: none;
+  margin: 6px 0 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+}
+
+.vms-analysis-card__counts li,
+.vms-analysis-card__events li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.vms-transport .vms-inline-field select {
+  font: inherit;
+  font-size: 0.74rem;
+  padding: 4px 6px;
+  border-radius: 6px;
+  border: 1px solid var(--vms-line);
+  background: var(--vms-panel-2);
+  color: var(--vms-text);
+}
+
 .vms-legend-row {
   display: flex;
   align-items: center;

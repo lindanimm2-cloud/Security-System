@@ -29,14 +29,16 @@ export const ANALYSIS_CAPABILITIES = {
     detail: 'Audition filter for playback audio; the original evidence track is unchanged.',
   },
   licencePlate: {
-    available: false,
+    available: true,
     label: 'Licence plate reading',
-    detail: 'Requires an approved LPR model/provider and suitable camera placement.',
+    detail:
+      'Demo generates synthetic plates locally for UI review. Production needs an approved LPR model/provider and suitable camera placement.',
   },
   videoAnalysis: {
-    available: false,
+    available: true,
     label: 'Video analysis',
-    detail: 'Requires a configured analytics worker; no footage is sent from this browser.',
+    detail:
+      'Demo summarises recorder timeline metadata on this workstation. Production pixel-level VCA requires a configured analytics worker.',
   },
   lipReading: {
     available: false,

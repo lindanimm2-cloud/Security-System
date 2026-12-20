@@ -7,6 +7,8 @@ import { adminApi, type ApiResponse } from '@/lib/api-client';
 import { logOpsAudit } from '@/lib/vms/api';
 import {
   ANALYSIS_CAPABILITIES,
+  EXPORT_FORMAT_META,
+  EXPORT_FORMATS,
   movementOnlyHiddenKinds,
 } from '@/lib/vms/media-capabilities';
 import {
@@ -17,12 +19,14 @@ import {
   formatClock,
   toDateKey,
   type ExportJob,
+  type ExportFormat,
   type RecordingSegment,
   type RecordingsResponse,
   type SegmentKind,
   type VmsCamera,
   type VmsTree,
 } from '@/lib/vms/types';
+import { PlaybackAnalysisPanel } from './PlaybackAnalysisPanel';
 import { CalendarPicker } from './CalendarPicker';
 import { ResourceTree } from './ResourceTree';
 import { Timeline24h, type TimeRange, type TimelineZoom } from './Timeline24h';
@@ -86,6 +90,7 @@ export function PlaybackWorkspace({
   const [eventKinds, setEventKinds] = useState<SegmentKind[]>(['ALARM', 'MOTION', 'ANALYTICS']);
   const [notice, setNotice] = useState<string | null>(null);
   const [exporting, setExporting] = useState(false);
+  const [clipFormat, setClipFormat] = useState<ExportFormat>('MP4');
   const loggedRef = useRef<string>('');
 
   const shown = checked.slice(0, MAX_CAMS);
@@ -177,7 +182,7 @@ export function PlaybackWorkspace({
           cameraId,
           start: new Date(selection.start).toISOString(),
           end: new Date(selection.end).toISOString(),
-          format: 'MP4',
+          format: clipFormat,
         })),
       });
       setNotice(`${res.data.length} clip${res.data.length === 1 ? '' : 's'} queued for export.`);
@@ -373,31 +378,34 @@ export function PlaybackWorkspace({
                 {selectMode ? 'Drag on timeline…' : 'Clip'}
               </button>
               {selection ? (
-                <button type="button" className="btn btn-primary btn-sm" onClick={() => void exportSelection()} disabled={exporting}>
-                  Export {formatClock(selection.start)}–{formatClock(selection.end)}
-                </button>
+                <>
+                  <label className="vms-inline-field">
+                    <span className="sr-only">Clip export format</span>
+                    <select
+                      value={clipFormat}
+                      onChange={(e) => setClipFormat(e.target.value as ExportFormat)}
+                      aria-label="Clip export format"
+                    >
+                      {EXPORT_FORMATS.map((value) => (
+                        <option key={value} value={value}>
+                          {EXPORT_FORMAT_META[value].label}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  <button type="button" className="btn btn-primary btn-sm" onClick={() => void exportSelection()} disabled={exporting}>
+                    Export {formatClock(selection.start)}–{formatClock(selection.end)}
+                  </button>
+                </>
               ) : null}
             </>
           }
         />
-        <div className="vms-analysis-readiness" aria-label="Media analysis readiness">
-          <strong>Analysis</strong>
-          <span className="vms-ok">Movement filtering ready</span>
-          {(['licencePlate', 'videoAnalysis', 'lipReading'] as const).map((capability) => (
-            <button
-              key={capability}
-              type="button"
-              className="btn btn-ghost btn-sm"
-              disabled
-              title={ANALYSIS_CAPABILITIES[capability].detail}
-            >
-              {ANALYSIS_CAPABILITIES[capability].label} · setup required
-            </button>
-          ))}
-          <span className="vms-muted">
-            LPR and general analysis need an approved worker; mouth reading remains research-only.
-          </span>
-        </div>
+        <PlaybackAnalysisPanel
+          camera={activeCam}
+          playheadMs={playhead}
+          segments={(activeCam ? segMap.get(activeCam.id) : undefined) ?? []}
+        />
 
         <Timeline24h
           dayStartMs={dayStartMs}
