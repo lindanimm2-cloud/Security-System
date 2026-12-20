@@ -3,12 +3,14 @@
 export type CctvAmbientHandle = {
   setMuted: (muted: boolean) => void;
   setVolume: (volume: number) => void;
+  setVoiceFocus: (enabled: boolean) => void;
   stop: () => void;
 };
 
 export function startCctvAmbient(opts?: {
   muted?: boolean;
   volume?: number;
+  voiceFocus?: boolean;
 }): CctvAmbientHandle | null {
   if (typeof window === 'undefined') return null;
   const AudioCtx =
@@ -22,6 +24,10 @@ export function startCctvAmbient(opts?: {
   filter.type = 'lowpass';
   filter.frequency.value = 900;
   filter.Q.value = 0.7;
+  const voiceFilter = ctx.createBiquadFilter();
+  voiceFilter.type = 'highpass';
+  voiceFilter.frequency.value = 80;
+  voiceFilter.Q.value = 0.7;
 
   const bufferSize = 2 * ctx.sampleRate;
   const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
@@ -33,16 +39,20 @@ export function startCctvAmbient(opts?: {
   source.buffer = buffer;
   source.loop = true;
   source.connect(filter);
-  filter.connect(gain);
+  filter.connect(voiceFilter);
+  voiceFilter.connect(gain);
   gain.connect(ctx.destination);
   source.start(0);
 
   let muted = opts?.muted ?? true;
   let volume = clamp01(opts?.volume ?? 0.45);
+  let voiceFocus = opts?.voiceFocus ?? false;
 
   function apply() {
     const level = muted ? 0 : volume * 0.35;
     gain.gain.setTargetAtTime(level, ctx.currentTime, 0.05);
+    filter.frequency.setTargetAtTime(voiceFocus ? 3400 : 900, ctx.currentTime, 0.05);
+    voiceFilter.frequency.setTargetAtTime(voiceFocus ? 180 : 80, ctx.currentTime, 0.05);
   }
   apply();
 
@@ -59,6 +69,10 @@ export function startCctvAmbient(opts?: {
       if (volume > 0.01 && muted) muted = false;
       apply();
       if (!muted) void ctx.resume().catch(() => undefined);
+    },
+    setVoiceFocus(enabled) {
+      voiceFocus = enabled;
+      apply();
     },
     stop() {
       try {

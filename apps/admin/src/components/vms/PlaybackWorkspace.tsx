@@ -6,6 +6,10 @@ import { useApi } from '@/hooks/useApi';
 import { adminApi, type ApiResponse } from '@/lib/api-client';
 import { logOpsAudit } from '@/lib/vms/api';
 import {
+  ANALYSIS_CAPABILITIES,
+  movementOnlyHiddenKinds,
+} from '@/lib/vms/media-capabilities';
+import {
   DAY_MS,
   SEGMENT_META,
   dayStart,
@@ -75,6 +79,8 @@ export function PlaybackWorkspace({
   const [activeIndex, setActiveIndex] = useState(0);
   const [zoom, setZoom] = useState<TimelineZoom>(initialAt ? 2 : 24);
   const [hiddenKinds, setHiddenKinds] = useState<SegmentKind[]>([]);
+  const [movementOnly, setMovementOnly] = useState(false);
+  const [voiceFocus, setVoiceFocus] = useState(false);
   const [selectMode, setSelectMode] = useState(false);
   const [selection, setSelection] = useState<TimeRange | null>(null);
   const [eventKinds, setEventKinds] = useState<SegmentKind[]>(['ALARM', 'MOTION', 'ANALYTICS']);
@@ -280,12 +286,20 @@ export function PlaybackWorkspace({
             activeIndex={activeIndex}
             onActivate={setActiveIndex}
             emptyHint="Tick cameras in the tree"
-            renderPane={(cam: VmsCamera) => {
+            renderPane={(cam: VmsCamera, index: number) => {
               const t = timeFor(cam.id);
-              const seg = segmentAt(segMap.get(cam.id), t);
+              const visibleSegments = (segMap.get(cam.id) ?? []).filter((segment) => !hiddenKinds.includes(segment.kind));
+              const seg = segmentAt(visibleSegments, t);
               return (
                 <div className={`vms-pb-pane ${seg ? '' : 'is-gap'}`}>
-                  <CctvLiveFeed camera={cam} compact showControls={false} onSelect={() => undefined} />
+                  <CctvLiveFeed
+                    camera={cam}
+                    compact
+                    showControls={false}
+                    voiceFocus={voiceFocus}
+                    audioEnabled={voiceFocus && index === activeIndex}
+                    onSelect={() => undefined}
+                  />
                   <span className="vms-pane__tag">
                     {cam.name} · {formatClock(t)}
                   </span>
@@ -312,6 +326,38 @@ export function PlaybackWorkspace({
           onSync={changeSync}
           extra={
             <>
+              <button
+                type="button"
+                className={`btn btn-sm ${voiceFocus ? 'btn-primary' : 'btn-ghost'}`}
+                aria-pressed={voiceFocus}
+                title={ANALYSIS_CAPABILITIES.voiceIsolation.detail}
+                onClick={() => {
+                  const next = !voiceFocus;
+                  setVoiceFocus(next);
+                  setNotice(
+                    next
+                      ? 'Voice focus is auditioning the active camera only; exported evidence keeps the original audio.'
+                      : 'Voice focus off.',
+                  );
+                }}
+              >
+                Voice focus
+              </button>
+              <button
+                type="button"
+                className={`btn btn-sm ${movementOnly ? 'btn-primary' : 'btn-ghost'}`}
+                aria-pressed={movementOnly}
+                title={ANALYSIS_CAPABILITIES.movementFilter.detail}
+                onClick={() => {
+                  setMovementOnly((enabled) => {
+                    const next = !enabled;
+                    setHiddenKinds(movementOnlyHiddenKinds(next));
+                    return next;
+                  });
+                }}
+              >
+                Movement only
+              </button>
               <button type="button" className="btn btn-ghost btn-sm" onClick={snapshot} disabled={!activeCam}>
                 Snapshot
               </button>
@@ -334,6 +380,24 @@ export function PlaybackWorkspace({
             </>
           }
         />
+        <div className="vms-analysis-readiness" aria-label="Media analysis readiness">
+          <strong>Analysis</strong>
+          <span className="vms-ok">Movement filtering ready</span>
+          {(['licencePlate', 'videoAnalysis', 'lipReading'] as const).map((capability) => (
+            <button
+              key={capability}
+              type="button"
+              className="btn btn-ghost btn-sm"
+              disabled
+              title={ANALYSIS_CAPABILITIES[capability].detail}
+            >
+              {ANALYSIS_CAPABILITIES[capability].label} · setup required
+            </button>
+          ))}
+          <span className="vms-muted">
+            LPR and general analysis need an approved worker; mouth reading remains research-only.
+          </span>
+        </div>
 
         <Timeline24h
           dayStartMs={dayStartMs}
@@ -355,7 +419,10 @@ export function PlaybackWorkspace({
                   type="checkbox"
                   checked={!hiddenKinds.includes(k)}
                   onChange={(e) =>
-                    setHiddenKinds((prev) => (e.target.checked ? prev.filter((x) => x !== k) : [...prev, k]))
+                    setHiddenKinds((prev) => {
+                      setMovementOnly(false);
+                      return e.target.checked ? prev.filter((x) => x !== k) : [...prev, k];
+                    })
                   }
                 />
                 <span className={`vms-swatch vms-seg-tone--${SEGMENT_META[k].tone}`} aria-hidden />

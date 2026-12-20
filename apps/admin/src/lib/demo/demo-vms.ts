@@ -25,6 +25,10 @@ import {
   type VmsTree,
 } from '../vms/types';
 import {
+  estimateExportSizeMb,
+  isExportFormat,
+} from '../vms/media-capabilities';
+import {
   acknowledgeDemoDeskEvent,
   listDemoDeskEvents,
   pushDemoDeskEvent,
@@ -299,7 +303,10 @@ function createJob(input: Payload, actor: string): ExportJob {
   }
   if (endMs - startMs > 6 * 3600_000) throw new Error('Exports are limited to 6 hours per clip');
   const seconds = (endMs - startMs) / 1000;
-  const format = input.format === 'AVI' ? 'AVI' : 'MP4';
+  if (!isExportFormat(input.format)) {
+    throw new Error('Unsupported export format. Choose PDF, MP3, MP4, MKV, HEIC, PNG, or legacy AVI');
+  }
+  const format = input.format;
   const stamp = toDateKey(new Date(startMs)).replace(/-/g, '');
   const job: JobState = {
     id: `exp-${Date.now()}-${Math.round(Math.random() * 1e4)}`,
@@ -312,7 +319,7 @@ function createJob(input: Payload, actor: string): ExportJob {
     incidentRef: typeof input.incidentRef === 'string' && input.incidentRef.trim() ? input.incidentRef.trim() : null,
     status: 'RUNNING',
     progress: 0,
-    sizeMb: Math.max(1, Math.round(seconds * 0.5)),
+    sizeMb: estimateExportSizeMb(format, endMs - startMs),
     path: `/exports/${cam.siteName.replace(/\W+/g, '-').toLowerCase()}/${stamp}-${cam.name.replace(/\W+/g, '-').toLowerCase()}.${format.toLowerCase()}`,
     createdAt: new Date().toISOString(),
     createdBy: actor,

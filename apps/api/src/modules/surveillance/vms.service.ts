@@ -8,6 +8,7 @@ import {
 } from '@prisma/client';
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../../database/prisma.service';
+import { estimateVmsExportSizeMb, parseVmsExportFormat } from './vms-media';
 
 export type VmsActor = { id: string; tenantId: string; firstName: string; lastName: string };
 
@@ -266,7 +267,13 @@ export class VmsService {
         throw new BadRequestException('Choose a valid export range');
       }
       if (endAt.getTime() - startAt.getTime() > MAX_EXPORT_MS) throw new BadRequestException('Exports are limited to 6 hours per clip');
-      const format = item.format === 'AVI' ? 'AVI' : 'MP4';
+      let format: ReturnType<typeof parseVmsExportFormat>;
+      try {
+        format = parseVmsExportFormat(item.format);
+      } catch {
+        throw new BadRequestException('Unsupported export format. Choose PDF, MP3, MP4, MKV, HEIC, PNG, or legacy AVI');
+      }
+      const durationMs = endAt.getTime() - startAt.getTime();
       const job = await this.prisma.vmsVideoExportJob.create({
         data: {
           tenantId: actor.tenantId,
@@ -278,12 +285,12 @@ export class VmsService {
           format,
           incidentRef: typeof item.incidentRef === 'string' && item.incidentRef.trim() ? item.incidentRef.trim() : null,
           status: 'QUEUED',
-          sizeMb: Math.max(1, Math.round((endAt.getTime() - startAt.getTime()) / 2000)),
+          sizeMb: estimateVmsExportSizeMb(format, durationMs),
           path: `/exports/${cam.property.name.replace(/\W+/g, '-').toLowerCase()}/${cam.name.replace(/\W+/g, '-').toLowerCase()}.${format.toLowerCase()}`,
           createdBy: actorName(actor),
         },
       });
-      await this.audit(actor, 'EXPORT', 'Export queued', cam.name, `${startAt.toISOString()} → ${endAt.toISOString()}`);
+      await this.audit(actor, 'EXPORT', 'Export queued', cam.name, `${format} · ${startAt.toISOString()} → ${endAt.toISOString()}`);
       created.push(this.formatJob(job));
     }
     return { success: true, data: created };

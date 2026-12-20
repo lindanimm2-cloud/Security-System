@@ -819,6 +819,26 @@
   flex-wrap: wrap;
 }
 
+.vms-analysis-readiness {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 7px 10px;
+  border-top: 1px solid var(--vms-line);
+  background: var(--vms-panel);
+  font-size: 0.74rem;
+}
+
+.vms-analysis-readiness .vms-ok {
+  margin: 0;
+}
+
+.vms-analysis-readiness button:disabled {
+  cursor: not-allowed;
+  opacity: 0.58;
+}
+
 .vms-legend-row {
   display: flex;
   align-items: center;
@@ -1167,6 +1187,12 @@
 
 .vms-exp-side > .vms-card {
   margin: 0 10px;
+}
+
+.vms-exp-note {
+  margin: 0;
+  font-size: 0.7rem;
+  line-height: 1.35;
 }
 
 .vms-table-wrap {

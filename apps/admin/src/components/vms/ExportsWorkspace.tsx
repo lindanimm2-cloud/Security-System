@@ -5,12 +5,14 @@ import { useApi } from '@/hooks/useApi';
 import { adminApi, type ApiResponse } from '@/lib/api-client';
 import { isDemoMode } from '@/lib/demo/is-demo-mode';
 import { downloadBlob, logOpsAudit } from '@/lib/vms/api';
+import { EXPORT_FORMAT_META, EXPORT_FORMATS } from '@/lib/vms/media-capabilities';
 import {
   flattenCameras,
   formatDateTime,
   toDateKey,
   type ExportJob,
   type ExportJobStatus,
+  type ExportFormat,
   type VmsTree,
 } from '@/lib/vms/types';
 import { ResourceTree } from './ResourceTree';
@@ -34,7 +36,7 @@ export function ExportsWorkspace({ tree, refreshKey }: { tree: VmsTree; refreshK
   const [checked, setChecked] = useState<string[]>([]);
   const [start, setStart] = useState(() => localInput(Date.now() - 30 * 60_000));
   const [end, setEnd] = useState(() => localInput(Date.now() - 20 * 60_000));
-  const [format, setFormat] = useState<'MP4' | 'AVI'>('MP4');
+  const [format, setFormat] = useState<ExportFormat>('MP4');
   const [incidentRef, setIncidentRef] = useState('');
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<{ tone: 'ok' | 'err'; text: string } | null>(null);
@@ -128,10 +130,14 @@ export function ExportsWorkspace({ tree, refreshKey }: { tree: VmsTree; refreshK
           </label>
           <label className="vms-field">
             <span>Format</span>
-            <select value={format} onChange={(e) => setFormat(e.target.value as 'MP4' | 'AVI')}>
-              <option value="MP4">MP4</option>
-              <option value="AVI">AVI</option>
+            <select value={format} onChange={(e) => setFormat(e.target.value as ExportFormat)}>
+              {EXPORT_FORMATS.map((value) => (
+                <option key={value} value={value}>
+                  {EXPORT_FORMAT_META[value].label}
+                </option>
+              ))}
             </select>
+            <small className="vms-muted">{EXPORT_FORMAT_META[format].note}</small>
           </label>
           <label className="vms-field">
             <span>Incident ref (optional)</span>
@@ -140,6 +146,9 @@ export function ExportsWorkspace({ tree, refreshKey }: { tree: VmsTree; refreshK
           <button type="button" className="btn btn-primary btn-sm" disabled={busy || cameras.length === 0} onClick={() => void queue()}>
             {busy ? 'Queuing…' : checked.length ? `Back up ${checked.length} camera${checked.length === 1 ? '' : 's'}` : 'Back up'}
           </button>
+          <p className="vms-muted vms-exp-note">
+            A recorder/export worker must produce the file. Browsers do not encode MKV, HEIC, or evidential media directly.
+          </p>
           {message ? (
             <p className={message.tone === 'err' ? 'vms-error' : 'vms-ok'} role="status">
               {message.text}

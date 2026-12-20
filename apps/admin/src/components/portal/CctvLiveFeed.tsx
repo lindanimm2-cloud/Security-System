@@ -47,6 +47,10 @@ type CctvLiveFeedProps = {
   className?: string;
   /** Hide toolbar (rare). Default shows intelligent controls. */
   showControls?: boolean;
+  /** Speech-band audition filter for playback; never modifies source evidence. */
+  voiceFocus?: boolean;
+  /** Optional controlled audio state for parent playback controls. */
+  audioEnabled?: boolean;
   /**
    * Larger focus / fullscreen view — dock rewind, FF, live, audio, and speed
    * in a persistent transport bar.
@@ -458,6 +462,8 @@ function FeedInner({
   compact,
   showControls = true,
   dockedControls = false,
+  voiceFocus = false,
+  audioEnabled,
   href,
   onSelect,
 }: {
@@ -466,6 +472,8 @@ function FeedInner({
   compact?: boolean;
   showControls?: boolean;
   dockedControls?: boolean;
+  voiceFocus?: boolean;
+  audioEnabled?: boolean;
   href?: string;
   onSelect?: () => void;
 }) {
@@ -505,6 +513,11 @@ function FeedInner({
   }, []);
 
   useEffect(() => {
+    if (audioEnabled === undefined) return;
+    setMuted(!audioEnabled);
+  }, [audioEnabled]);
+
+  useEffect(() => {
     const el = stageRef.current;
     if (!el || typeof ResizeObserver === 'undefined') {
       setContainerWidth(el?.clientWidth ?? 0);
@@ -526,11 +539,12 @@ function FeedInner({
       return;
     }
     if (!audioRef.current) {
-      audioRef.current = startCctvAmbient({ muted: false, volume });
+      audioRef.current = startCctvAmbient({ muted: false, volume, voiceFocus });
     } else {
       audioRef.current.setVolume(volume);
+      audioRef.current.setVoiceFocus(voiceFocus);
     }
-  }, [muted, volume, offline]);
+  }, [muted, volume, offline, voiceFocus]);
 
   useEffect(() => {
     return () => {
@@ -873,6 +887,7 @@ function FeedInner({
             {camera.isInterior ? <span className="cctv-feed__badge">Interior</span> : null}
             <span className="cctv-feed__ch">CH {camera.channel}</span>
             {!muted ? <span className="cctv-feed__audio-pill">AUDIO</span> : null}
+            {!muted && voiceFocus ? <span className="cctv-feed__audio-pill">VOICE FOCUS</span> : null}
           </span>
         </div>
         {useDockedTransport ? null : controlsEl}
@@ -915,6 +930,8 @@ export function CctvLiveFeed({
   className = '',
   showControls = true,
   dockedControls = false,
+  voiceFocus = false,
+  audioEnabled,
 }: CctvLiveFeedProps) {
   return (
     <div className={`cctv-feed-link ${className}`.trim()}>
@@ -924,6 +941,8 @@ export function CctvLiveFeed({
         compact={compact}
         showControls={showControls}
         dockedControls={dockedControls}
+        voiceFocus={voiceFocus}
+        audioEnabled={audioEnabled}
         href={href}
         onSelect={onSelect}
       />
