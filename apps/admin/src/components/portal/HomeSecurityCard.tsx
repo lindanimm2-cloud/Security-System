@@ -2,11 +2,12 @@
 
 import { useBottomSheet } from '@/hooks/useBottomSheet';
 import { HomeSecurityPanel } from '@/components/portal/HomeSecurityPanel';
+import { HomeSheetCctv } from '@/components/portal/HomeSheetCctv';
 
 /** Bottom card on the live map for the home: arm/disarm, zones, gate, home panic, cameras. */
 export function HomeSecurityCard({
   propertyId,
-  camerasHref,
+  camerasHref = '/portal/cameras',
   startPeek = false,
   layoutHref,
   onBack,
@@ -31,7 +32,7 @@ export function HomeSecurityCard({
           <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M15 5l-7 7 7 7" /></svg>
         </button>
       ) : null}
-      <HomeSecurityPanel compact camerasHref={camerasHref} layoutHref={layoutHref} />
+      <HomeSecurityPanel compact camerasHref={camerasHref} layoutHref={layoutHref} cctv={<HomeSheetCctv camerasHref={camerasHref} propertyId={propertyId} />} />
     </div>
   );
 }

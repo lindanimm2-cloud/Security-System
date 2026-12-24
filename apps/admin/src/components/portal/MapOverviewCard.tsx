@@ -2,6 +2,8 @@
 
 import type { PortalLiveAsset } from './PortalLiveSheet';
 import { HOUSE_STATUS_META } from '@/lib/nexus-demo/places';
+import { LiveStatusTicker } from '@/components/LiveStatusTicker';
+import { LiveSyncPill } from '@/components/LiveSyncPill';
 
 /** Default bottom bar on the Home / Live map: explains the map icons and filters the Family / Safe zones layers. */
 export function MapOverviewCard({
@@ -33,6 +35,7 @@ export function MapOverviewCard({
       <div className="map-overview__head">
         <strong>Live map</strong>
         <small>Tap an icon to inspect or filter</small>
+        <LiveSyncPill className="map-overview__sync" />
       </div>
       <div className="map-overview__grid">
         {vehicle ? (
@@ -98,6 +101,10 @@ export function MapOverviewCard({
           </span>
         </button>
       </div>
+      <LiveStatusTicker
+        className="map-overview__ticker"
+        items={['Autonomous telemetry active', `${zoneCount} safe zones monitored`, familyCount ? `${familyCount} family sharing live location` : 'Family location idle', 'Signal strong', 'Control room link encrypted', 'Vehicle GPS synced']}
+      />
     </div>
   );
 }

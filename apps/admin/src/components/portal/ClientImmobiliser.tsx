@@ -8,6 +8,8 @@ import { CameraStaticFeed } from '@/components/portal/CameraStaticFeed';
 import { startControlRoomVoiceCall } from '@/lib/voice-call/signal';
 import { clientApi, type ApiResponse } from '@/lib/api-client';
 import { endPanicEverywhere } from '@/lib/sos-active';
+import { LiveStatusTicker } from '@/components/LiveStatusTicker';
+import { LiveSyncPill } from '@/components/LiveSyncPill';
 
 export const IMMOBILISE_SPEED_LIMIT = 10;
 const HOLD_MS = 1200;
@@ -361,8 +363,13 @@ export function ClientPanicVehicleCard({
               {imm ? `Engine disabled · ${place}` : `${speed < 3 ? 'Stopped' : `${speed} km/h`} · ${place} · updated ${clockHM(new Date().toISOString())}`}
             </small>
           </div>
-          <span className={`cimm-st ${imm ? 'imm' : 'panic'}`}>{imm ? 'IMMOBILISED' : 'PANIC'}</span>
+          <LiveSyncPill className="cimm-live-sync" />
+        <span className={`cimm-st ${imm ? 'imm' : 'panic'}`}>{imm ? 'IMMOBILISED' : 'PANIC'}</span>
         </div>
+        <LiveStatusTicker
+          className="cimm-live-ticker"
+          items={['Autonomous telemetry active', imm ? 'Engine disabled · vehicle immobilised' : `Speed ${speed < 3 ? 0 : speed} km/h`, imm || doorsLocked ? 'Doors locked' : 'Doors unlocked', 'Vehicle GPS synced', 'Control room link encrypted', 'Signal strong']}
+        />
         <div className="cimm-stats">
           <div><small>SPEED</small><b>{imm ? 0 : speed} km/h</b></div>
           {imm ? <div><small>ENGINE</small><b className="red">Disabled</b></div> : <div><small>IGNITION</small><b>On</b></div>}
