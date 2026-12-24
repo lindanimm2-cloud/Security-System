@@ -288,7 +288,7 @@ function LiveContent() {
       <div className="portal-live__top">
         <button
           type="button"
-          className="portal-live-pill"
+          className={`portal-live-pill${panicActive || homePanicNow ? " is-panic" : ""}`}
           onClick={() => setPickerOpen((v) => !v)}
         >
           <span className="portal-live-pill__icon" aria-hidden>
@@ -409,6 +409,7 @@ function LiveContent() {
           showZones={showZones}
           activeFamilyId={familyPick?.id ?? null}
           onFamilyPick={(m) => setFamilyPick((cur) => (cur?.id === m.id ? null : m))}
+          panicActive={panicActive}
         />
         {familyPick && showFamily ? (
           <div className="home-fam__card" role="dialog" aria-label={`${familyPick.name} location`} data-family-card>

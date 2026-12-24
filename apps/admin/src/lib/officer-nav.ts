@@ -54,11 +54,10 @@ export const OFFICER_NAV_GROUPS: OfficerNavGroup[] = [
 
 export const OFFICER_NAV: OfficerNavItem[] = OFFICER_NAV_GROUPS.flatMap((g) => g.items);
 
-/** Floating mobile bottom bar — Home · Tasks · Map · Patrol · More */
+/** Flush mobile bottom bar — Home · Tasks · [SOS] · Patrol · More */
 export const OFFICER_MOBILE_NAV: Array<OfficerNavItem & { mobileLabel: string }> = [
-  { href: '/officer', label: 'Command Home', mobileLabel: 'Home', icon: 'home', exact: true },
+  { href: '/officer', label: 'Patrol Map', mobileLabel: 'Home', icon: 'home', exact: true },
   { href: '/officer/queue', label: 'Assignment Queue', mobileLabel: 'Tasks', icon: 'queue' },
-  { href: '/officer/map', label: 'Live Map', mobileLabel: 'Map', icon: 'navigation' },
   { href: '/officer/patrol', label: 'Patrol', mobileLabel: 'Patrol', icon: 'location' },
   { href: '/officer/settings', label: 'Settings', mobileLabel: 'More', icon: 'account' },
 ];

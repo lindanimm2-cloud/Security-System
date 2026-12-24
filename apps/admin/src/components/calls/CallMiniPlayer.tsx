@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { channelLabel, channelLiveSubtitle, isExternalCallChannel } from '@/lib/call-utils';
 import { useCallsOptional } from './CallProvider';
+import { playDispatchRing, sendBrowserNotification, stopAllAlertSounds } from '@/lib/alert-feedback';
 
 function CallIcon({ channel }: { channel: string }) {
   if (channel === 'WHATSAPP') {
@@ -36,6 +37,16 @@ export function CallMiniPlayer() {
 
   const activeCall = ctx?.activeCall;
   const incomingCall = ctx?.incomingCall;
+  useEffect(() => {
+    if (!incomingCall) return;
+    playDispatchRing();
+    sendBrowserNotification(
+      'Incoming call',
+      `${incomingCall.initiator.firstName} ${incomingCall.initiator.lastName} is calling.`,
+      { tone: 'call', forceBanner: true },
+    );
+    return () => stopAllAlertSounds();
+  }, [incomingCall?.id]);
 
   useEffect(() => {
     if (ctx?.panelExpanded) {
@@ -60,10 +71,10 @@ export function CallMiniPlayer() {
         </div>
         <div className="call-lens__divider" />
         <div className="call-lens__controls">
-          <button type="button" className="call-lens__btn call-lens__btn--decline" onClick={() => ctx.declineCall()}>
+          <button type="button" className="call-lens__btn call-lens__btn--decline" onClick={() => { stopAllAlertSounds(); void ctx.declineCall(); }}>
             Decline
           </button>
-          <button type="button" className="call-lens__btn call-lens__btn--accept" onClick={() => ctx.acceptCall()}>
+          <button type="button" className="call-lens__btn call-lens__btn--accept" onClick={() => { stopAllAlertSounds(); void ctx.acceptCall(); }}>
             Accept
           </button>
         </div>

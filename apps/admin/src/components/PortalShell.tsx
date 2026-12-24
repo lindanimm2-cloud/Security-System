@@ -19,6 +19,8 @@ import { jobKickerForEngagementKind, shouldShowPortalWelcome } from '@/lib/temp-
 import { FloatingSupportDock } from './FloatingSupportDock';
 import { MiniChatHost } from '@/components/chat/MiniChatHost';
 import { ClientTutorial } from '@/components/portal/ClientTutorial';
+import { SafetySensorsHost } from '@/components/portal/SafetySensorsHost';
+import { AlertBannerHost } from '@/components/AlertBannerHost';
 import { ShellRouteActions } from './nav/ShellRouteActions';
 import { PortalAmbientProvider, usePortalAmbient } from './portal/PortalAmbientProvider';
 import { PortalHomeStatusLight } from './portal/PortalHomeStatusLight';
@@ -349,6 +351,8 @@ function PortalShellInner({
           </div>
         )}
         <ClientTutorial />
+        <SafetySensorsHost />
+        <AlertBannerHost />
         <MobileBottomNav
           items={mobileNavItems}
           ariaLabel="Client Portal"

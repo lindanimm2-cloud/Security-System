@@ -127,4 +127,18 @@ export const LEGAL_SECTIONS: LegalSection[] = [
       'This notice explains how personal information is processed, who may see it, and how to exercise your rights.',
     clauses: PRIVACY_CLAUSES,
   },
+  {
+    id: 'safety-features',
+    number: '06',
+    title: 'Crash detection, rapid SOS, live tracking, immobilisation & evidence',
+    intro:
+      'By creating an account and using the safety app, you understand and consent to the following operational safety features:',
+    clauses: [
+      'Automatic Crash Detection & Motion Sensors: when enabled, device motion sensors monitor for high-G impacts and open a 15-second audible/vibrating countdown before sending an automatic SOS. Sensor accuracy depends on device hardware, OS permissions and connectivity, and is not guaranteed to detect every incident.',
+      'Emergency SOS & Rapid Hardware Triggers: SOS alerts may be triggered in-app or via 5 rapid hardware presses where supported by your phone’s operating system or native app wrapper.',
+      'Live Phone & Vehicle GPS Tracking: during an active SOS or panic event, your live phone GPS coordinates, vehicle location and street address are continuously transmitted to the control room and shared with confirmed dispatched response officers until you mark yourself safe or the incident is resolved.',
+      'Remote Vehicle Immobilisation: where fitted and enabled, remote immobilisation may be requested or engaged during a confirmed panic or theft event in accordance with safe-speed hardware rules; release requires verified authorisation.',
+      'Alert Notifications, Ringing & Evidence Capture: you consent to emergency notifications, audible ringing and vibration for panics, calls and dispatches, and to timestamped patrol, incident or installation proof photographs captured by officers or technicians and retained as evidence under POPIA.',
+    ],
+  },
 ];

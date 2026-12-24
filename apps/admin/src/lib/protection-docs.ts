@@ -102,6 +102,13 @@ export function buildProtectionDoc(slug: string, ctx: ProtectionDocContext): Pro
             ],
           },
           {
+            title: 'Crash detection, rapid SOS triggers, live tracking & immobilisation',
+            paragraphs: [
+              'If you enable Automatic Crash Detection or 5-Press Hardware SOS, you acknowledge that sensor detection and OS hardware triggers depend on device compatibility, permissions and network coverage, and include a 15-second cancel window for crash alerts.',
+              'During an active SOS or panic event, you consent to continuous live GPS tracking of your phone and vehicle, sharing of live coordinates and street address with the control room and confirmed response officers, emergency notifications/ringing/vibration, remote vehicle immobilisation where fitted, and operational photo capture by officers or technicians for incident and service records.',
+            ],
+          },
+          {
             title: 'Limits of liability',
             paragraphs: [
               '4DS takes reasonable care to provide the service, but cannot guarantee that networks, devices or third-party systems will always work. Nothing in these terms limits rights you have under South African law.',
@@ -980,6 +987,61 @@ export const POLICY_SECTIONS: PolicySectionLite[] = [
       'Family members should know they are being tracked and agree to it. You can turn tracking off for a member, and you can manage location permission on your device.',
     ],
     docs: [{ slug: 'privacy', label: 'Privacy & POPIA notice' }],
+  },
+  {
+    title: 'Automatic crash detection & motion sensors',
+    body: [
+      'When enabled in Settings, the app monitors your device motion sensors (accelerometer) to detect sudden high-impact forces consistent with a vehicle collision.',
+      'If an impact is detected, a 15-second audible and vibrating countdown appears so you can cancel false alarms (such as a dropped phone). If not cancelled before zero, an SOS alert is sent automatically. Sensor availability, battery state, OS permissions and cellular connectivity affect detection; crash detection is a safety aid and cannot guarantee detection of every collision.',
+    ],
+    docs: [
+      { slug: 'emergency-protection', label: 'Emergency protection file' },
+      { slug: 'terms', label: 'Terms & Conditions' },
+    ],
+  },
+  {
+    title: 'Emergency SOS & rapid hardware triggers',
+    body: [
+      'You can trigger an emergency SOS from the app, via crash detection, or through rapid hardware triggers (such as 5 rapid presses of the power or emergency button where supported by your operating system or native app wrapper).',
+      'Hardware button triggers depend on your phone manufacturer and operating system settings. You are responsible for enabling Emergency SOS in your device settings and testing compatibility.',
+    ],
+    docs: [
+      { slug: 'emergency-protection', label: 'Emergency protection file' },
+      { slug: 'devices', label: 'Trusted devices record' },
+    ],
+  },
+  {
+    title: 'Live phone & vehicle GPS tracking during active SOS',
+    body: [
+      'While an SOS, crash or panic alert is active, the app continuously collects and transmits your phone’s live GPS coordinates together with your linked vehicle’s live location and human-readable street address.',
+      'These live coordinates and address details are shared with the control room and with confirmed, dispatched response officers so responders can navigate directly to you. Live emergency tracking stops when you mark yourself safe ("I’m safe") or when the incident is resolved.',
+    ],
+    docs: [
+      { slug: 'privacy', label: 'Privacy & POPIA notice' },
+      { slug: 'emergency-protection', label: 'Emergency protection file' },
+    ],
+  },
+  {
+    title: 'Remote vehicle immobilisation',
+    body: [
+      'Where your vehicle is fitted with a compatible immobiliser and you have authorised remote immobilisation, you or an authorised responder may engage or request immobilisation during a confirmed theft or panic event.',
+      'Immobilisation is designed to engage safely (preventing restart or engaging at safe speed per hardware specification). Release of an immobilised vehicle requires owner or control-room verification. You consent to remote immobilisation actions taken under your account or confirmed emergency dispatch.',
+    ],
+    docs: [
+      { slug: 'vehicle-fitment', label: 'Vehicle fitment certificate' },
+      { slug: 'terms', label: 'Terms & Conditions' },
+    ],
+  },
+  {
+    title: 'Alert notifications, audio ringing, vibration & patrol evidence',
+    body: [
+      'The app uses browser/device notifications, synthesized alarm/ringing audio and device vibration to alert you and response officers to panics, incoming calls and confirmed dispatches. You may manage notification and sound permissions on your device.',
+      'Response officers and field technicians may capture timestamped checkpoint, incident or installation proof photographs during shifts and dispatches. Captured photos are stored as operational evidence and retained in accordance with our privacy notice and applicable law.',
+    ],
+    docs: [
+      { slug: 'evidence', label: 'Evidence vault file' },
+      { slug: 'privacy', label: 'Privacy & POPIA notice' },
+    ],
   },
   {
     title: 'Medical information sharing consent',

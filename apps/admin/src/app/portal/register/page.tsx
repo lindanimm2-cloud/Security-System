@@ -1952,8 +1952,9 @@ function RegisterWizard() {
                   <span>
                     I accept the{' '}
                     <LegalPolicyLink label="protection service terms & privacy policy" />,{' '}
-                    including medical, home / property, vehicle, family, and safe-zone details I provide for emergency
-                    response.
+                    including automatic crash detection, rapid SOS triggers, live phone &amp; vehicle GPS tracking during
+                    active panics, remote vehicle immobilisation, emergency notifications, and medical, home, vehicle,
+                    family, and safe-zone details I provide for response.
                   </span>
                 </label>
                 <p className="register-terms-note">{MEDICAL_PROFILE_CONSENT_NOTICE}</p>

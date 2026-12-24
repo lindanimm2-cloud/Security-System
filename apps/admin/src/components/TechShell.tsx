@@ -12,6 +12,7 @@ import { NavClock } from './NavClock';
 import { ThemeToggle } from './ThemeToggle';
 import { roleDisplayLabel } from '@/lib/role-labels';
 import { MobileBottomNav } from './nav/MobileBottomNav';
+import { AlertBannerHost } from './AlertBannerHost';
 import { techApi, type ApiResponse } from '@/lib/api-client';
 import { useSidebarCollapsed } from '@/hooks/useSidebarCollapsed';
 import { useActionHandoff } from '@/hooks/useActionHandoff';
@@ -99,7 +100,7 @@ export function TechShell({
   return (
     <>
       {handoff.overlay}
-    <div className="shell shell--officer shell--ops shell--with-bottom-nav">
+    <div className={`shell shell--officer shell--tech shell--ops shell--with-bottom-nav${pathname === "/tech" ? " shell--field-map" : ""}`}>
       <header className="mobile-shell-header mobile-shell-header--officer">
         <button
           type="button"

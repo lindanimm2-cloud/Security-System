@@ -1,6 +1,8 @@
 'use client';
 
 import { useSyncExternalStore } from 'react';
+import { stopAllAlertSounds } from '@/lib/alert-feedback';
+import { clearLivePanic, stopLivePhoneTracking } from '@/lib/live-panic-store';
 
 /** SEC-15: the received generic panic stays active after the round fan closes. */
 export type ActivePanic = {
@@ -124,6 +126,9 @@ export async function endPanicEverywhere(
   endedAt = Date.now();
   if (a?.incidentId) endedIncidentIds.add(a.incidentId);
   else endedAll = true;
+  stopAllAlertSounds();
+  stopLivePhoneTracking();
+  clearLivePanic();
   setActivePanic(null);
   resetListeners.forEach((l) => l());
   notifyPanicEnded();

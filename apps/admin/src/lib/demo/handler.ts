@@ -7,6 +7,7 @@ import {
   developerTicketCode,
 } from '../developer-tickets';
 import { dispatchVehicleFocus, type VehicleRemoteAction } from '../vehicle-remote';
+import { confirmPanicFromControlRoom, syncVehicleImmobiliserState } from '../live-panic-store';
 import { FLEET_TEAMS, fleetTeamLabel } from '../fleet-teams';
 import { getDemoCategories, getDemoProducts } from './catalog';
 import { handleDeviceSecurityDemo } from './device-security';
@@ -1148,6 +1149,7 @@ function setDemoVehicleImmobiliser(vehicleId: string, on: boolean) {
   const target = demoClientVehicles.find((v) => v.id === vehicleId);
   if (target) target.immobiliserOn = on;
   if (vehicleId === 'demo-veh-1') demoVehicleState.immobiliserOn = on;
+  syncVehicleImmobiliserState(vehicleId, on);
 }
 
 let demoVehicleState = {
@@ -3692,6 +3694,17 @@ export async function handleDemoRequest<T>({
     inc.location = `${base} · ${pick.label}`;
     (inc as { category?: string }).category = key;
     return ok({ updated: true, id: inc.id, type: inc.type, title: inc.title, category: key }) as T;
+  }
+  if (clean === '/client/panic/location' && m === 'POST') {
+    const lat = Number(payload.lat);
+    const lng = Number(payload.lng);
+    const incId = typeof payload.incidentId === 'string' ? payload.incidentId : demoIncidents[0]?.id;
+    if (Number.isFinite(lat) && Number.isFinite(lng)) {
+      demoClientLocation.lat = lat;
+      demoClientLocation.lng = lng;
+      if (incId) demoIncidentLocations[incId] = { lat, lng };
+    }
+    return ok({ updated: true }) as T;
   }
   if (clean === '/client/panic/cancel' && m === 'POST') {
     // SEC-19: close every active panic (incl. dispatched / in progress), not just the first OPEN one.
@@ -6924,6 +6937,14 @@ export async function handleDemoRequest<T>({
         typeof payload.officerId === 'string' ? payload.officerId : 'demo-off-4';
       const incident = demoIncidents.find((i) => i.id === incidentId);
       if (incident) incident.status = 'DISPATCHED';
+      confirmPanicFromControlRoom({
+        incidentId,
+        clientName: incident?.user ?? 'Demo Client',
+        emergencyType: incident?.title ?? incident?.type ?? 'SOS Panic',
+        address: incident?.location ?? '12 Jacaranda Close, Sunnyvale Estate',
+        lat: demoIncidentLocations[incidentId]?.lat ?? demoClientLocation.lat,
+        lng: demoIncidentLocations[incidentId]?.lng ?? demoClientLocation.lng,
+      });
       const officerName = officerFullName(officerId);
       demoIncidentAssignments[incidentId] = officerName;
       const officer = demoOfficerRoster.find((o) => o.id === officerId);
@@ -6968,6 +6989,17 @@ export async function handleDemoRequest<T>({
       if (idx < 0) return { success: false as const, message: 'Incident not found' } as T;
       const nextStatus = String(payload.status ?? 'RESOLVED').toUpperCase();
       if (['RESOLVED', 'CLOSED', 'OPEN', 'DISPATCHED', 'IN_PROGRESS', 'EN_ROUTE', 'ON_SCENE'].includes(nextStatus)) {
+        if (nextStatus === 'DISPATCHED') {
+          const inc = demoIncidents[idx];
+          confirmPanicFromControlRoom({
+            incidentId: id,
+            clientName: inc?.user ?? 'Demo Client',
+            emergencyType: inc?.title ?? inc?.type ?? 'SOS Panic',
+            address: inc?.location ?? '12 Jacaranda Close, Sunnyvale Estate',
+            lat: demoIncidentLocations[id]?.lat ?? demoClientLocation.lat,
+            lng: demoIncidentLocations[id]?.lng ?? demoClientLocation.lng,
+          });
+        }
         demoIncidents[idx] = { ...demoIncidents[idx], status: nextStatus };
       }
       return ok({

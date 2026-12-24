@@ -19,6 +19,8 @@ import { useActionHandoff } from '@/hooks/useActionHandoff';
 import { shouldBackgroundPoll } from '@/lib/demo/is-demo-mode';
 import { SidebarCollapseButton, SidebarWebsiteLink, SignOutIcon } from './nav/SidebarCollapseButton';
 import { FloatingSupportDock } from './FloatingSupportDock';
+import { AlertBannerHost } from './AlertBannerHost';
+import { playSosAlert, sendBrowserNotification, unlockAlertAudio } from '@/lib/alert-feedback';
 import { ShellRouteActions } from './nav/ShellRouteActions';
 import { officerStatusLabel } from '@/lib/officer-status';
 
@@ -105,7 +107,7 @@ export function OfficerShell({
   return (
     <>
       {handoff.overlay}
-      <div className="shell shell--officer shell--ops shell--with-bottom-nav">
+      <div className={`shell shell--officer shell--ops shell--with-bottom-nav${pathname === "/officer" ? " shell--field-map" : ""}`}>
         <header className="mobile-shell-header mobile-shell-header--officer">
           <button
             type="button"

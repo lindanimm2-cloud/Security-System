@@ -135,6 +135,7 @@ function AssetMarkers({
   onSelect,
   hiddenIds,
   homeAtHome,
+  panicActive = false,
 }: {
   assets: PortalLiveAsset[];
   selectedId: string | null;
@@ -142,6 +143,7 @@ function AssetMarkers({
   /** Vehicles folded into the Home label while they are at home. */
   hiddenIds?: Set<string>;
   homeAtHome?: { vehicles: string[]; people: string[] };
+  panicActive?: boolean;
 }) {
   return (
     <>
@@ -152,7 +154,7 @@ function AssetMarkers({
           asset.kind === 'home'
             ? houseMarkerIcon({ status: asset.houseStatus ?? 'disarmed', label: asset.label, selected, atHome: homeAtHome })
             : asset.kind === 'vehicle'
-              ? vehicleIcon(asset.online === false ? 'TOW' : 'CLIENT', { heading, label: asset.label, selected })
+              ? vehicleIcon(panicActive ? 'STOLEN' : asset.online === false ? 'TOW' : 'CLIENT', { heading, label: asset.label, selected })
               : clientIcon(asset.kind === 'family' ? 'FAMILY_MEMBER' : 'STANDARD', { label: asset.label, selected });
         return (
           <Marker
@@ -208,6 +210,7 @@ export default function PortalLiveMapCanvas({
   showZones = true,
   activeFamilyId = null,
   onFamilyPick,
+  panicActive = false,
 }: {
   assets: PortalLiveAsset[];
   selectedId: string | null;
@@ -228,6 +231,7 @@ export default function PortalLiveMapCanvas({
   showZones?: boolean;
   activeFamilyId?: string | null;
   onFamilyPick?: (m: HomeFamilyMember) => void;
+  panicActive?: boolean;
 }) {
   // SEC-22: people / vehicles at Home are folded into the Home pin label until they move away.
   const home = assets.find((a) => a.kind === 'home') ?? null;
@@ -273,7 +277,7 @@ export default function PortalLiveMapCanvas({
         activeId={activeFamilyId}
         onPick={(m) => onFamilyPick?.(m)}
       />
-      <AssetMarkers assets={assets} selectedId={selectedId} onSelect={onSelect} hiddenIds={hiddenIds} homeAtHome={homeAtHome} />
+      <AssetMarkers assets={assets} selectedId={selectedId} onSelect={onSelect} hiddenIds={hiddenIds} homeAtHome={homeAtHome} panicActive={panicActive} />
     </MapContainer>
   );
 }

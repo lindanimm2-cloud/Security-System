@@ -28,6 +28,8 @@ import {
 } from '@/components/portal/PanicNeuIcons';
 import { usePortalSosTarget } from '@/components/portal/PortalSosContext';
 import { endPanicEverywhere, onPanicEndedReset, setActivePanic, setPanicFanOpen, togglePanicFan, updateActivePanic, useActivePanic } from '@/lib/sos-active';
+import { playSosAlert, sendBrowserNotification, unlockAlertAudio } from '@/lib/alert-feedback';
+import { recordClientPanic, startLivePhoneTracking } from '@/lib/live-panic-store';
 
 /**
  * Client SOS — one raised round SOS button (phone tab bar centre, desktop
@@ -400,6 +402,21 @@ export function PortalSosLauncher(props: {
       if (def.kind === 'panic') setClassify({ picked: null, busy: null, error: null });
       if (def.kind === 'panic' && !error) {
         setActivePanic({ incidentId: idOf(res), ref: refOf(res) ?? null, picked: null, pickedLabel: null, fanOpen: true });
+        unlockAlertAudio();
+        playSosAlert(false);
+        const incId = idOf(res) ?? `demo-inc-${Date.now()}`;
+        recordClientPanic({
+          incidentId: incId,
+          emergencyType: 'SOS Panic',
+          source: 'sos',
+          address: where || '12 Jacaranda Close, Sunnyvale Estate',
+          phoneLat: geo.lat,
+          phoneLng: geo.lng,
+        });
+        startLivePhoneTracking(incId, (lat, lng, address) => {
+          void clientApi.post('/client/panic/location', { incidentId: incId, lat, lng, address }).catch(() => undefined);
+        });
+        sendBrowserNotification('SOS Panic Sent', 'Control room alerted. Live phone GPS tracking active.', { tone: 'panic', forceBanner: true });
       }
       if (def.kind === 'silent' && !error) {
         setDiscreet(new Date());
