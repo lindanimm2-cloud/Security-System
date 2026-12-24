@@ -11,7 +11,8 @@ export type ChatAttachment =
   | { type: 'image'; name: string; size: number; dataUrl: string }
   | { type: 'file'; name: string; size: number }
   | { type: 'location'; lat: number; lng: number; label: string }
-  | { type: 'snapshot'; camera: string; channel: number; site: string };
+  | { type: 'snapshot'; camera: string; channel: number; site: string }
+  | { type: 'doc'; slug: string; title: string; code: string; kind: string };
 
 export type UnifiedMessage = {
   id: string;

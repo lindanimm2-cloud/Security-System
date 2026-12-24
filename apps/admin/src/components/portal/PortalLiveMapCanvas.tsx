@@ -9,6 +9,13 @@ import { clientIcon, vehicleIcon } from '@/components/maps/map-icons';
 import { houseMarkerIcon } from '@/components/maps/house-marker';
 import { HomeMapFamilyLayer, type HomeFamilyMember } from '@/components/portal/HomeMapFamilyLayer';
 import type { FamilyMapZone } from '@/components/portal/FamilyTrackingMap';
+import { FAMILY_HOME, isAtHome } from '@/lib/family-map-data';
+
+/** Short vehicle name for the Home label ("Personal Sedan" → "Sedan"). */
+function shortVehicleName(label: string) {
+  const parts = label.trim().split(/\s+/);
+  return parts.length > 1 && /^(personal|work|demo)$/i.test(parts[0]) ? parts.slice(1).join(' ') : label;
+}
 import { demoTelemetryFor } from '@/lib/demo-telemetry';
 import type { PortalLiveAsset } from './PortalLiveSheet';
 
@@ -126,19 +133,24 @@ function AssetMarkers({
   assets,
   selectedId,
   onSelect,
+  hiddenIds,
+  homeAtHome,
 }: {
   assets: PortalLiveAsset[];
   selectedId: string | null;
   onSelect: (id: string) => void;
+  /** Vehicles folded into the Home label while they are at home. */
+  hiddenIds?: Set<string>;
+  homeAtHome?: { vehicles: string[]; people: string[] };
 }) {
   return (
     <>
-      {assets.map((asset) => {
+      {assets.filter((asset) => !hiddenIds?.has(asset.id)).map((asset) => {
         const selected = asset.id === selectedId;
         const heading = asset.kind === 'vehicle' ? asset.headingDeg ?? demoTelemetryFor(asset.id, asset.speed).headingDeg : null;
         const icon =
           asset.kind === 'home'
-            ? houseMarkerIcon({ status: asset.houseStatus ?? 'disarmed', label: asset.label, selected })
+            ? houseMarkerIcon({ status: asset.houseStatus ?? 'disarmed', label: asset.label, selected, atHome: homeAtHome })
             : asset.kind === 'vehicle'
               ? vehicleIcon(asset.online === false ? 'TOW' : 'CLIENT', { heading, label: asset.label, selected })
               : clientIcon(asset.kind === 'family' ? 'FAMILY_MEMBER' : 'STANDARD', { label: asset.label, selected });
@@ -160,7 +172,7 @@ function AssetMarkers({
         );
       })}
       {assets
-        .filter((a) => a.kind === 'vehicle' && a.immobilised)
+        .filter((a) => a.kind === 'vehicle' && a.immobilised && !hiddenIds?.has(a.id))
         .map((a) => (
           <Marker
             key={`${a.id}-immobilised`}
@@ -217,6 +229,19 @@ export default function PortalLiveMapCanvas({
   activeFamilyId?: string | null;
   onFamilyPick?: (m: HomeFamilyMember) => void;
 }) {
+  // SEC-22: people / vehicles at Home are folded into the Home pin label until they move away.
+  const home = assets.find((a) => a.kind === 'home') ?? null;
+  const homePos = home ? { lat: home.lat, lng: home.lng } : FAMILY_HOME;
+  const atHomeVehicles = assets.filter((a) => a.kind === 'vehicle' && isAtHome(a, homePos));
+  const hiddenIds = new Set(atHomeVehicles.map((a) => a.id));
+  const sharing = showFamily ? familyMembers.filter((m) => m.tracking) : [];
+  const atHomePeople = sharing.filter((m) => isAtHome(m, homePos));
+  const awayMembers = familyMembers.filter((m) => !atHomePeople.includes(m));
+  const homeAtHome = {
+    vehicles: atHomeVehicles.map((a) => shortVehicleName(a.label)),
+    people: atHomePeople.map((m) => (m.name ?? '').split(' ')[0]),
+  };
+
   const center = assets[0]
     ? ([assets[0].lat, assets[0].lng] as [number, number])
     : ([-29.7277, 31.0664] as [number, number]);
@@ -241,14 +266,14 @@ export default function PortalLiveMapCanvas({
         </>
       ) : null}
       <HomeMapFamilyLayer
-        members={familyMembers}
+        members={awayMembers}
         zones={safeZones}
         showFamily={showFamily}
         showZones={showZones}
         activeId={activeFamilyId}
         onPick={(m) => onFamilyPick?.(m)}
       />
-      <AssetMarkers assets={assets} selectedId={selectedId} onSelect={onSelect} />
+      <AssetMarkers assets={assets} selectedId={selectedId} onSelect={onSelect} hiddenIds={hiddenIds} homeAtHome={homeAtHome} />
     </MapContainer>
   );
 }

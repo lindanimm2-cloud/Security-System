@@ -13,13 +13,33 @@ export type SafeZoneApi = { id: string; name: string; lat: string; lng: string; 
 
 export const FAMILY_HOME = { lat: -29.7262, lng: 31.0646 };
 
-/** Demo positions for family members around the alias home. */
+/**
+ * Demo positions for family members around the alias home.
+ * Index 0 is the account holder, placed at Home (folded into the Home pin label on the Home map).
+ * The others are spread ~1–1.4 km out so pins and safe zones don't crowd each other.
+ */
 const OFFSETS = [
-  { dLat: 0.0012, dLng: -0.0018 },
-  { dLat: -0.0026, dLng: 0.0031 },
-  { dLat: 0.0034, dLng: 0.0022 },
-  { dLat: -0.0015, dLng: -0.0038 },
+  { dLat: 0, dLng: 0 },
+  { dLat: -0.006, dLng: -0.009 },
+  { dLat: 0.009, dLng: -0.0075 },
+  { dLat: -0.0125, dLng: 0.001 },
 ];
+
+/** Within this distance of Home a person or vehicle counts as "at home". */
+export const AT_HOME_RADIUS_M = 180;
+
+export function distanceM(a: { lat: number; lng: number }, b: { lat: number; lng: number }) {
+  const R = 6371000;
+  const toRad = (d: number) => (d * Math.PI) / 180;
+  const dLat = toRad(b.lat - a.lat);
+  const dLng = toRad(b.lng - a.lng);
+  const h = Math.sin(dLat / 2) ** 2 + Math.cos(toRad(a.lat)) * Math.cos(toRad(b.lat)) * Math.sin(dLng / 2) ** 2;
+  return 2 * R * Math.asin(Math.sqrt(h));
+}
+
+export function isAtHome(p: { lat: number; lng: number }, home: { lat: number; lng: number } = FAMILY_HOME) {
+  return distanceM(p, home) <= AT_HOME_RADIUS_M;
+}
 
 export function familyMapMembers(
   members: FamilyApiMember[],
@@ -47,9 +67,9 @@ export function familyMapZones(zones: SafeZoneApi[]): FamilyMapZone[] {
   return zones.slice(0, 4).map((z, idx) => ({
     id: z.id,
     name: z.name,
-    // Demo zones are placed around the alias home so the family map reads clearly.
-    lat: FAMILY_HOME.lat + [0, 0.004, -0.0045, 0.002][idx % 4],
-    lng: FAMILY_HOME.lng + [0, 0.003, 0.0035, -0.005][idx % 4],
+    // Demo zones: Home stays on the alias home; the others sit ~1.4–1.6 km out so circles don't overlap.
+    lat: FAMILY_HOME.lat + [0, 0.0135, -0.0105, 0.0015][idx % 4],
+    lng: FAMILY_HOME.lng + [0, 0.0055, 0.0095, -0.0145][idx % 4],
     radiusM: z.radiusM,
   }));
 }

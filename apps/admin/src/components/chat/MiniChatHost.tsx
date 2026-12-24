@@ -2,6 +2,7 @@
 
 import { usePathname } from 'next/navigation';
 import { useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { MINI_CHAT_EVENT } from '@/lib/unified-chat-store';
 import { UnifiedChat } from './UnifiedChat';
 
@@ -11,6 +12,8 @@ export function MiniChatHost() {
   const [open, setOpen] = useState(false);
   const [threadId, setThreadId] = useState<string | null>(null);
   const owner = pathname.startsWith('/owner');
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => setMounted(true), []);
 
   useEffect(() => {
     const onEvt = (e: Event) => {
@@ -35,10 +38,12 @@ export function MiniChatHost() {
     return () => window.removeEventListener('keydown', onKey);
   }, [open]);
 
-  if (!open) return null;
-  return (
+  if (!open || !mounted) return null;
+  // Portal to <body>: inside .portal-floating-actions every button is forced to 38×38 on mobile.
+  return createPortal(
     <div className="mini-chat" role="dialog" aria-label="Chat" data-mini-chat>
       <UnifiedChat variant="mini" initialThreadId={threadId} fullHref={owner ? '/owner/p/chat' : '/portal/chat'} onClose={() => setOpen(false)} />
-    </div>
+    </div>,
+    document.body,
   );
 }

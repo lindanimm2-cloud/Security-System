@@ -18,6 +18,7 @@ import { getOrCreateLocalDeviceId } from '@/lib/device-security';
 import { jobKickerForEngagementKind, shouldShowPortalWelcome } from '@/lib/temp-engagements';
 import { FloatingSupportDock } from './FloatingSupportDock';
 import { MiniChatHost } from '@/components/chat/MiniChatHost';
+import { ClientTutorial } from '@/components/portal/ClientTutorial';
 import { ShellRouteActions } from './nav/ShellRouteActions';
 import { PortalAmbientProvider, usePortalAmbient } from './portal/PortalAmbientProvider';
 import { PortalHomeStatusLight } from './portal/PortalHomeStatusLight';
@@ -347,6 +348,7 @@ function PortalShellInner({
             {!showSilentFab ? null : <MiniCallSafetyBar variant="docked" />}
           </div>
         )}
+        <ClientTutorial />
         <MobileBottomNav
           items={mobileNavItems}
           ariaLabel="Client Portal"

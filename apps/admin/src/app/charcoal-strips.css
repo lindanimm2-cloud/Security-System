@@ -554,3 +554,99 @@ button.support-fab { cursor: pointer; font: inherit; }
 .map-sheet-back--home { position: absolute; top: 10px; left: 10px; z-index: 3; }
 .portal-home-card { position: absolute; }
 .portal-home-card .hsec__head { padding-left: 36px; }
+
+/* SEC-22: vehicles / people at home listed inside the Home pin label. */
+.mt__athome-wrap { display: flex; flex-direction: column; align-items: center; gap: 1px; margin-top: 2px; padding-top: 2px; border-top: 0.5px solid rgba(255, 255, 255, 0.14); max-width: 150px; }
+.mt__athome { font-size: 10px; font-weight: 700; line-height: 1.25; white-space: nowrap; max-width: 150px; overflow: hidden; text-overflow: ellipsis; }
+.mt__athome--vehicle { color: #7dd3fc; }
+.mt__athome--person { color: #34d399; }
+
+/* First-sign-in client walkthrough. */
+.ctut { position: fixed; inset: 0; z-index: 3200; display: flex; align-items: flex-end; justify-content: center; padding: 16px 14px calc(16px + env(safe-area-inset-bottom, 0px)); }
+.ctut__scrim { position: absolute; inset: 0; background: rgba(0, 0, 0, 0.55); }
+.ctut__card {
+  position: relative; width: 100%; max-width: 420px; display: grid; justify-items: center; gap: 10px;
+  padding: 14px 20px 18px; border-radius: 24px; background: #232427; color: #e8e8ea; text-align: center;
+  border: 0.5px solid rgba(255, 255, 255, 0.1); box-shadow: 0 24px 60px rgba(0, 0, 0, 0.5);
+}
+@media (min-width: 700px) { .ctut { align-items: center; } }
+.ctut__top { width: 100%; display: flex; align-items: center; justify-content: space-between; }
+.ctut__count { font-size: 12px; font-weight: 600; color: #9a9ba0; }
+.ctut__skip { border: 0; background: transparent; color: #4da3ff; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; padding: 4px 2px; }
+.ctut__icon { width: 64px; height: 64px; border-radius: 18px; display: grid; place-items: center; background: #2a2b2f; color: #4da3ff; margin-top: 4px; }
+.ctut__title { margin: 4px 0 0; font-size: 20px; font-weight: 650; color: #f4f4f5; }
+.ctut__text { margin: 0; font-size: 14.5px; line-height: 1.45; color: #b9b9c0; min-height: 4.3em; }
+.ctut__dots { display: flex; gap: 6px; margin: 4px 0 6px; }
+.ctut__dots i { width: 7px; height: 7px; border-radius: 50%; background: rgba(255, 255, 255, 0.18); transition: width 0.2s; }
+.ctut__dots i.is-done { background: rgba(77, 163, 255, 0.5); }
+.ctut__dots i.is-active { width: 20px; border-radius: 999px; background: #0a84ff; }
+.ctut__actions { width: 100%; display: flex; gap: 10px; }
+.ctut__btn { flex: 1; height: 46px; border-radius: 14px; border: 0; font: inherit; font-size: 15px; font-weight: 650; cursor: pointer; }
+.ctut__btn--ghost { background: #2f3035; color: #e8e8ea; }
+.ctut__btn--ghost:disabled { opacity: 0.4; cursor: default; }
+.ctut__btn--primary { background: #0a84ff; color: #fff; }
+
+/* Home / Live map: keep the page locked to the viewport so the top pill + bell / layers buttons never scroll off-screen. */
+html:has(.shell--portal-live),
+html:has(.shell--portal-live) body,
+html:has(.owner-personal--live),
+html:has(.owner-personal--live) body {
+  height: 100dvh;
+  max-height: 100dvh;
+  overflow: hidden !important;
+  overscroll-behavior: none;
+}
+.shell--portal-live,
+.shell--portal-live .portal-shell-main,
+.shell--portal-live .portal-main,
+.shell--portal-live .portal-live {
+  height: 100dvh !important;
+  max-height: 100dvh !important;
+  overflow: hidden !important;
+  overscroll-behavior: none;
+}
+.shell--portal-live .portal-live__top {
+  position: fixed !important;
+  top: calc(env(safe-area-inset-top, 0px) + 12px) !important;
+  z-index: 40;
+}
+
+/* Mini-chat / chat hub: undo the mobile 38×38 floating-action button sizing for every button inside the chat UI. */
+.mini-chat button,
+.uchat button,
+.ucall button,
+.ctut button {
+  width: auto !important;
+  height: auto !important;
+  min-width: 0 !important;
+  min-height: 0 !important;
+}
+.mini-chat .uchat-iconbtn, .uchat .uchat-iconbtn { width: 36px !important; height: 36px !important; flex: none; }
+.mini-chat .uchat-compose__send, .uchat .uchat-compose__send { width: 36px !important; height: 36px !important; flex: none; }
+.mini-chat .uchat-row, .uchat .uchat-row { display: flex !important; width: 100% !important; height: auto !important; border-radius: 0 !important; }
+.mini-chat .uchat-newgroup, .uchat .uchat-newgroup { display: inline-flex !important; width: auto !important; height: 32px !important; padding: 0 11px !important; border-radius: 999px !important; flex: none; }
+.mini-chat .uchat-member, .uchat .uchat-member { display: flex !important; width: 100% !important; height: auto !important; }
+.mini-chat .uchat-attach button, .uchat .uchat-attach button { display: flex !important; width: 100% !important; height: auto !important; }
+.mini-chat .uchat-modal__scrim, .uchat .uchat-modal__scrim { width: 100% !important; height: 100% !important; }
+.mini-chat .uchat-modal__create, .uchat .uchat-modal__create { width: 100% !important; height: 46px !important; }
+.ucall .ucall__btn { width: auto !important; height: auto !important; }
+.ctut .ctut__btn { width: auto !important; height: 46px !important; flex: 1; }
+.ctut .ctut__skip { width: auto !important; height: auto !important; }
+
+/* Internal document transfer card + picker in chat. */
+.uchat-attach__lbl { display: grid; }
+.uchat-attach__lbl small { font-size: 11px; color: #9a9ba0; }
+.uchat-attach__ic--doc { background: rgba(255, 159, 10, 0.18); color: #ffb340; }
+.uchat-att--doc { display: flex; align-items: center; gap: 10px; min-width: 210px; padding: 4px 0; }
+.uchat-att__doc-ic { flex: none; width: 38px; height: 38px; border-radius: 10px; display: grid; place-items: center; background: rgba(255, 255, 255, 0.16); }
+.uchat-att__view { flex: none; padding: 6px 11px; border-radius: 999px; background: rgba(255, 255, 255, 0.2); color: inherit; font-size: 12.5px; font-weight: 650; text-decoration: none; }
+.uchat-doclist__ic { flex: none; width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; background: rgba(255, 159, 10, 0.16); color: #ffb340; }
+.uchat-doclist__send { flex: none; font-size: 12.5px; font-weight: 650; color: #4da3ff; }
+.mini-chat .uchat-doclist button, .uchat .uchat-doclist button { display: flex !important; width: 100% !important; height: auto !important; }
+
+/* Full-page chat: keep the composer clear of the raised centre SOS button. */
+@media (max-width: 900px) {
+  .shell--portal .portal-main:has(> .uchat-page) { padding-bottom: calc(8.75rem + env(safe-area-inset-bottom, 0px)) !important; }
+  .uchat-page .uchat--page { height: calc(100dvh - 12.75rem - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)); }
+  .uchat-page .uchat-compose { padding-bottom: 12px; }
+}

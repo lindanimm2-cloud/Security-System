@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { usePathname } from 'next/navigation';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useApi } from '@/hooks/useApi';
 import { clientApi, type ApiResponse } from '@/lib/api-client';
@@ -87,10 +88,44 @@ function preview(m: UnifiedMessage | undefined) {
   if (m.attachment?.type === 'file') return `${who}📎 ${m.attachment.name}`;
   if (m.attachment?.type === 'location') return `${who}📍 Live location`;
   if (m.attachment?.type === 'snapshot') return `${who}📹 Camera snapshot`;
+  if (m.attachment?.type === 'doc') return `${who}📄 ${m.attachment.title}`;
   return `${who}${m.text ?? ''}`;
 }
 
-function AttachmentView({ a }: { a: ChatAttachment }) {
+const INTERNAL_DOCS: { slug: string; title: string; code: string; kind: string }[] = [
+  { slug: 'emergency-protection', title: 'Emergency protection file', code: 'SEC-PROT-4DS-001', kind: 'Protection file' },
+  { slug: 'evidence', title: 'Evidence vault file', code: '4DS-EVD-01', kind: 'Evidence vault' },
+  { slug: 'policies', title: 'Policies & regulations', code: '4DS-POL-01', kind: 'Policies' },
+  { slug: 'terms', title: 'Terms & Conditions', code: '4DS-TC-01', kind: 'Agreement' },
+  { slug: 'privacy', title: 'Privacy notice (POPIA)', code: '4DS-PN-01', kind: 'Privacy notice' },
+  { slug: 'devices', title: 'Trusted devices record', code: '4DS-DEV-01', kind: 'Device record' },
+  { slug: 'membership', title: 'Membership certificate', code: '4DS-MEM-01', kind: 'Certificate' },
+  { slug: 'home-installation', title: 'Home security installation record', code: '4DS-INS-01', kind: 'Installation record' },
+  { slug: 'vehicle-fitment', title: 'Vehicle tracking & immobiliser fitment certificate', code: '4DS-FIT-01', kind: 'Certificate' },
+];
+
+function DocIcon({ size = 20 }: { size?: number }) {
+  return (
+    <svg viewBox="0 0 24 24" width={size} height={size} fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+      <path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z" />
+      <path d="M14 3v5h5M9 13h6M9 17h4" />
+    </svg>
+  );
+}
+
+function AttachmentView({ a, owner }: { a: ChatAttachment; owner: boolean }) {
+  if (a.type === 'doc') {
+    return (
+      <span className="uchat-att uchat-att--doc" data-doc-card>
+        <span className="uchat-att__doc-ic" aria-hidden><DocIcon size={22} /></span>
+        <span className="uchat-att__meta">
+          <strong>{a.title}</strong>
+          <small>{a.code} · {a.kind}</small>
+        </span>
+        <Link className="uchat-att__view" href={`${owner ? '/owner/p' : '/portal'}/documents/${a.slug}/view`}>View</Link>
+      </span>
+    );
+  }
   if (a.type === 'image') {
     return (
       <span className="uchat-att uchat-att--image">
@@ -331,6 +366,9 @@ function Conversation({
   const [attachOpen, setAttachOpen] = useState(false);
   const [call, setCall] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
+  const [docPick, setDocPick] = useState(false);
+  const pathname = usePathname() ?? '';
+  const owner = pathname.startsWith('/owner');
   const endRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -460,7 +498,7 @@ function Conversation({
           ) : (
             <div key={m.id} className={`uchat-msg${m.from === 'me' ? ' is-me' : ''}`}>
               {thread.kind === 'group' && m.from !== 'me' ? <span className="uchat-msg__sender">{m.senderName}</span> : null}
-              {m.attachment ? <AttachmentView a={m.attachment} /> : null}
+              {m.attachment ? <AttachmentView a={m.attachment} owner={owner} /> : null}
               {m.text ? <span className="uchat-msg__text">{m.text}</span> : null}
               <time>{chatTime(m.at)}</time>
             </div>
@@ -483,6 +521,10 @@ function Conversation({
             <button type="button" role="menuitem" onClick={snapshot}>
               <span className="uchat-attach__ic uchat-attach__ic--cam"><Icon name="camera" size={20} /></span>
               Camera snapshot
+            </button>
+            <button type="button" role="menuitem" onClick={() => { setAttachOpen(false); setDocPick(true); }} data-attach-doc>
+              <span className="uchat-attach__ic uchat-attach__ic--doc"><DocIcon size={20} /></span>
+              <span className="uchat-attach__lbl">Internal document<small>From your Documents or Evidence vault</small></span>
             </button>
           </div>
         ) : null}
@@ -508,6 +550,40 @@ function Conversation({
           <Icon name="send" size={18} />
         </button>
       </div>
+
+      {docPick ? (
+        <div className="uchat-modal" role="dialog" aria-modal="true" aria-label="Send an internal document" data-doc-picker>
+          <button type="button" className="uchat-modal__scrim" aria-label="Cancel" onClick={() => setDocPick(false)} />
+          <div className="uchat-modal__card">
+            <div className="uchat-modal__head">
+              <strong>Internal document</strong>
+              <button type="button" className="uchat-iconbtn" aria-label="Cancel" onClick={() => setDocPick(false)}>
+                <Icon name="close" size={17} />
+              </button>
+            </div>
+            <p className="uchat-modal__label">Send a file from your Documents or Evidence vault</p>
+            <ul className="uchat-modal__members uchat-doclist">
+              {INTERNAL_DOCS.map((d) => (
+                <li key={d.slug}>
+                  <button
+                    type="button"
+                    className="uchat-member"
+                    data-doc-option={d.slug}
+                    onClick={() => {
+                      sendChatMessage(thread.id, { attachment: { type: 'doc', slug: d.slug, title: d.title, code: d.code, kind: d.kind } });
+                      setDocPick(false);
+                    }}
+                  >
+                    <span className="uchat-doclist__ic" aria-hidden><DocIcon size={18} /></span>
+                    <span className="uchat-member__meta"><strong>{d.title}</strong><small>{d.code} · {d.kind}</small></span>
+                    <span className="uchat-doclist__send">Send</span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </div>
+      ) : null}
 
       {call ? (
         <ChatCallOverlay

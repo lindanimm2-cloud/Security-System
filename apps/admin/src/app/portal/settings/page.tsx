@@ -9,6 +9,7 @@ import {
 } from '@/components/settings/SettingsHub';
 import { clearSession, getSession } from '@/lib/auth';
 import { roleDisplayLabel } from '@/lib/role-labels';
+import { startClientTutorial } from '@/lib/client-tutorial';
 
 export default function PortalSettingsPage() {
   return (
@@ -45,6 +46,18 @@ function PortalSettingsContent() {
           { id: 'get-app', label: 'Get the 4DS app', icon: 'devices', href: '/apps', hint: 'Phone, watch, Control Panel' },
           { id: 'compatibility', label: 'Compatibility', icon: 'history', href: '/apps/compatibility', hint: 'What this device can do' },
           { id: 'contacts', label: 'Emergency contacts', icon: 'contacts', href: '/portal/contacts' },
+        ],
+      },
+      {
+        title: 'App tutorial',
+        items: [
+          {
+            id: 'tutorial',
+            label: 'Start tutorial',
+            icon: 'dashboard',
+            hint: 'Replay the step-by-step walkthrough',
+            onClick: () => startClientTutorial(),
+          },
         ],
       },
       {
