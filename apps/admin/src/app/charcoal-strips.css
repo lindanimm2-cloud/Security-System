@@ -160,3 +160,45 @@ html:has(.login-page__inner):not(:has(.control-login)) {
   background-image: none !important;
   box-shadow: 0 0 0 0.5px rgba(255, 255, 255, 0.14), 0 4px 10px rgba(0, 0, 0, 0.28) !important;
 }
+
+/* Edge-to-edge mobile bottom dock (client portal incl. Live map, owner tab bar, officer).
+   The dock sits flush on the left, right and bottom edges; the dark fill runs down
+   through the safe area. The centred SOS button still protrudes above the dock. */
+@media (max-width: 900px) {
+  .shell--portal .mobile-bottom-nav,
+  .shell--portal-live .mobile-bottom-nav,
+  html[data-theme='light'] .shell--portal-live .mobile-bottom-nav,
+  .owner-tabbar .mobile-bottom-nav,
+  .shell--officer .mobile-bottom-nav {
+    left: 0 !important;
+    right: 0 !important;
+    bottom: 0 !important;
+    width: 100% !important;
+    max-width: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    background: #2a2b2f !important;
+    overflow: visible !important;
+  }
+  .shell--portal .mobile-bottom-nav__pill,
+  .shell--portal-live .mobile-bottom-nav__pill,
+  html[data-theme='light'] .shell--portal-live .mobile-bottom-nav__pill,
+  .owner-tabbar .mobile-bottom-nav__pill,
+  .shell--officer .mobile-bottom-nav__pill {
+    left: 0 !important;
+    right: 0 !important;
+    bottom: 0 !important;
+    width: 100% !important;
+    max-width: none !important;
+    margin: 0 !important;
+    border-radius: 0 !important;
+    border-left: 0 !important;
+    border-right: 0 !important;
+    border-bottom: 0 !important;
+    border-top: 0.5px solid rgba(255, 255, 255, 0.1) !important;
+    padding-bottom: calc(0.45rem + env(safe-area-inset-bottom, 0px)) !important;
+    background: #2a2b2f !important;
+    box-shadow: none !important;
+    overflow: visible !important;
+  }
+}
