@@ -34,6 +34,8 @@ import {
   routeForRegistration,
 } from '@/lib/nexus-demo/places';
 import { isPanicSuppressed, usePanicEndedSeq } from '@/lib/sos-active';
+import { familyAgo, familyMapMembers, familyMapZones, type FamilyApiMember, type SafeZoneApi } from '@/lib/family-map-data';
+import type { HomeFamilyMember } from '@/components/portal/HomeMapFamilyLayer';
 
 type Overview = {
   user: { firstName: string; trackingEnabled: boolean; address: string | null; lastKnownLat?: number | null; lastKnownLng?: number | null };
@@ -87,6 +89,14 @@ function LiveContent() {
   const [ownerView, setOwnerView] = useState(false);
   const [focusNonce, setFocusNonce] = useState(0);
   const homeSec = useHomeSecurity();
+  // SEC-20: family members sharing location + safe zones (same source as Family Tracking).
+  const { data: famData } = useApi(() => clientApi.get<ApiResponse<{ members: FamilyApiMember[] }>>('/client/family'), []);
+  const { data: zoneData } = useApi(() => clientApi.get<ApiResponse<SafeZoneApi[]>>('/client/safe-zones'), []);
+  const familyMembers = useMemo(() => familyMapMembers(famData?.data?.members ?? []), [famData]);
+  const safeZones = useMemo(() => familyMapZones(zoneData?.data ?? []), [zoneData]);
+  const [showFamily, setShowFamily] = useState(true);
+  const [showZones, setShowZones] = useState(true);
+  const [familyPick, setFamilyPick] = useState<HomeFamilyMember | null>(null);
 
   // Demo vehicles advance along road-snapped routes; refresh positions every few seconds.
   useEffect(() => {
@@ -294,7 +304,15 @@ function LiveContent() {
         </button>
         <div className="portal-live__tools">
           <PortalAlertsBell />
-          <BasemapSwitcher value={mapStyle} onChange={setMapStyle} className="portal-live-bm" />
+          <BasemapSwitcher
+            value={mapStyle}
+            onChange={setMapStyle}
+            className="portal-live-bm"
+            overlays={[
+              { id: 'family', label: 'Family', on: showFamily, onToggle: () => setShowFamily((v) => !v) },
+              { id: 'zones', label: 'Safe zones', on: showZones, onToggle: () => setShowZones((v) => !v) },
+            ]}
+          />
         </div>
       </div>
 
@@ -378,7 +396,34 @@ function LiveContent() {
           }
           homeId={assets.find((a) => a.kind === 'home')?.id ?? null}
           focusNonce={focusNonce}
+          familyMembers={familyMembers}
+          safeZones={safeZones}
+          showFamily={showFamily}
+          showZones={showZones}
+          activeFamilyId={familyPick?.id ?? null}
+          onFamilyPick={(m) => setFamilyPick((cur) => (cur?.id === m.id ? null : m))}
         />
+        {familyPick && showFamily ? (
+          <div className="home-fam__card" role="dialog" aria-label={`${familyPick.name} location`} data-family-card>
+            <span className={`home-fam__card-avatar${familyPick.me ? ' is-me' : ''}`} aria-hidden>
+              {familyPick.name.split(/\s+/).map((p) => p[0] ?? '').join('').slice(0, 2).toUpperCase()}
+            </span>
+            <span className="home-fam__card-meta">
+              <strong>{familyPick.name}</strong>
+              <small>
+                {familyPick.me
+                  ? 'Your location · sharing on'
+                  : `${familyPick.relationship ?? 'Family member'} · Last seen ${familyAgo(familyPick.lastLocationAt ?? null, 4 + Math.max(0, familyPick.idx ?? 0) * 11)}`}
+              </small>
+            </span>
+            <Link href={ownerView ? '/owner/p/location' : '/portal/location'} className="home-fam__card-link">
+              Family Tracking
+            </Link>
+            <button type="button" className="home-fam__card-close" aria-label="Close" onClick={() => setFamilyPick(null)}>
+              ×
+            </button>
+          </div>
+        ) : null}
       </div>
 
       {panicActive && panicVehicle ? (

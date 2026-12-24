@@ -51,11 +51,14 @@ export function BasemapSwitcher({
   onChange,
   className = '',
   align = 'right',
+  overlays,
 }: {
   value: BasemapStyle;
   onChange: (s: BasemapStyle) => void;
   className?: string;
   align?: 'left' | 'right';
+  /** Optional show/hide rows under the map styles (portal Live map: Family, Safe zones). */
+  overlays?: { id: string; label: string; on: boolean; onToggle: () => void }[];
 }) {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
@@ -111,6 +114,24 @@ export function BasemapSwitcher({
               </span>
             </button>
           ))}
+          {overlays && overlays.length ? (
+            <div className="bm__overlays" role="group" aria-label="Map overlays">
+              {overlays.map((o) => (
+                <button
+                  key={o.id}
+                  type="button"
+                  role="menuitemcheckbox"
+                  aria-checked={o.on}
+                  className={`bm__toggle${o.on ? ' is-on' : ''}`}
+                  data-overlay={o.id}
+                  onClick={o.onToggle}
+                >
+                  <span>{o.label}</span>
+                  <i className="bm__switch" aria-hidden />
+                </button>
+              ))}
+            </div>
+          ) : null}
         </div>
       ) : null}
     </div>

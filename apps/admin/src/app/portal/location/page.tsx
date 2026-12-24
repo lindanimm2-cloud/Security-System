@@ -8,41 +8,17 @@ import { PortalLayout } from '@/components/portal/PortalLayout';
 import { clientApi, type ApiResponse } from '@/lib/api-client';
 import { useApi } from '@/hooks/useApi';
 import type { FamilyMapMember, FamilyMapZone } from '@/components/portal/FamilyTrackingMap';
+import { familyAgo, familyMapMembers, familyMapZones, type FamilyApiMember, type SafeZoneApi } from '@/lib/family-map-data';
 
 const FamilyMap = dynamic(() => import('@/components/portal/FamilyTrackingMap'), {
   ssr: false,
   loading: () => <div className="fam-map__loading">Loading map…</div>,
 });
 
-type FamilyMember = {
-  id: string;
-  name: string;
-  nickname?: string | null;
-  relationship?: string | null;
-  trackingEnabled: boolean;
-  lastLocationAt: string | null;
-};
-type SafeZone = { id: string; name: string; lat: string; lng: string; radiusM: number };
+type FamilyMember = FamilyApiMember;
+type SafeZone = SafeZoneApi;
 
 const HOME = { lat: -29.7262, lng: 31.0646 };
-
-/** Demo positions for family members around the alias home. */
-const OFFSETS = [
-  { dLat: 0.0012, dLng: -0.0018 },
-  { dLat: -0.0026, dLng: 0.0031 },
-  { dLat: 0.0034, dLng: 0.0022 },
-  { dLat: -0.0015, dLng: -0.0038 },
-];
-
-function ago(iso: string | null, fallbackMin: number) {
-  const t = iso ? new Date(iso).getTime() : Date.now() - fallbackMin * 60000;
-  const m = Math.max(0, Math.round((Date.now() - t) / 60000));
-  if (m < 1) return 'Just now';
-  if (m < 60) return `${m} min ago`;
-  const h = Math.round(m / 60);
-  if (h < 24) return `${h} h ago`;
-  return `${Math.round(h / 24)} d ago`;
-}
 
 export default function LocationPage() {
   return (
@@ -60,28 +36,8 @@ function LocationContent() {
   const { data: zoneData } = useApi(() => clientApi.get<ApiResponse<SafeZone[]>>('/client/safe-zones'), []);
   const members = famData?.data?.members ?? [];
   const me = location ?? HOME;
-  const mapMembers = useMemo<FamilyMapMember[]>(
-    () => [
-      { id: 'me', name: 'You', lat: me.lat, lng: me.lng, tracking: true, me: true },
-      ...members.map((m, idx) => {
-        const o = OFFSETS[idx % OFFSETS.length];
-        return { id: m.id, name: m.nickname ?? m.name, lat: HOME.lat + o.dLat, lng: HOME.lng + o.dLng, tracking: m.trackingEnabled };
-      }),
-    ],
-    [members, me.lat, me.lng],
-  );
-  const mapZones = useMemo<FamilyMapZone[]>(
-    () =>
-      (zoneData?.data ?? []).slice(0, 4).map((z, idx) => ({
-        id: z.id,
-        name: z.name,
-        // Demo zones are placed around the alias home so the family map reads clearly.
-        lat: HOME.lat + [0, 0.004, -0.0045, 0.002][idx % 4],
-        lng: HOME.lng + [0, 0.003, 0.0035, -0.005][idx % 4],
-        radiusM: z.radiusM,
-      })),
-    [zoneData],
-  );
+  const mapMembers = useMemo<FamilyMapMember[]>(() => familyMapMembers(members, me), [members, me.lat, me.lng]);
+  const mapZones = useMemo<FamilyMapZone[]>(() => familyMapZones(zoneData?.data ?? []), [zoneData]);
 
   async function shareLocation() {
     setLoading(true);
@@ -159,7 +115,7 @@ function LocationContent() {
         <ul>
           {members.map((m, idx) => {
             const label = m.nickname ?? m.name;
-            const seen = m.trackingEnabled ? ago(m.lastLocationAt, 4 + idx * 11) : null;
+            const seen = m.trackingEnabled ? familyAgo(m.lastLocationAt, 4 + idx * 11) : null;
             return (
               <li key={m.id} className="fam-list__row">
                 <span className={`fam-list__avatar${m.trackingEnabled ? '' : ' is-off'}`} aria-hidden>

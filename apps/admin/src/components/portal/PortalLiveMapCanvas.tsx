@@ -7,6 +7,8 @@ import 'leaflet/dist/leaflet.css';
 import { PortalBasemap } from '@/components/portal/PortalBasemap';
 import { clientIcon, vehicleIcon } from '@/components/maps/map-icons';
 import { houseMarkerIcon } from '@/components/maps/house-marker';
+import { HomeMapFamilyLayer, type HomeFamilyMember } from '@/components/portal/HomeMapFamilyLayer';
+import type { FamilyMapZone } from '@/components/portal/FamilyTrackingMap';
 import { demoTelemetryFor } from '@/lib/demo-telemetry';
 import type { PortalLiveAsset } from './PortalLiveSheet';
 
@@ -188,6 +190,12 @@ export default function PortalLiveMapCanvas({
   cameraMode = 'fit',
   homeId = null,
   focusNonce = 0,
+  familyMembers = [],
+  safeZones = [],
+  showFamily = true,
+  showZones = true,
+  activeFamilyId = null,
+  onFamilyPick,
 }: {
   assets: PortalLiveAsset[];
   selectedId: string | null;
@@ -201,6 +209,13 @@ export default function PortalLiveMapCanvas({
   homeId?: string | null;
   /** Bumped on every marker / picker tap so re-selecting re-frames the map. */
   focusNonce?: number;
+  /** SEC-20: family members + safe zones from Family Tracking. */
+  familyMembers?: HomeFamilyMember[];
+  safeZones?: FamilyMapZone[];
+  showFamily?: boolean;
+  showZones?: boolean;
+  activeFamilyId?: string | null;
+  onFamilyPick?: (m: HomeFamilyMember) => void;
 }) {
   const center = assets[0]
     ? ([assets[0].lat, assets[0].lng] as [number, number])
@@ -225,6 +240,14 @@ export default function PortalLiveMapCanvas({
           <Polyline positions={trail} pathOptions={{ color: '#22c55e', weight: 4, opacity: 0.95, lineCap: 'round', lineJoin: 'round' }} interactive={false} />
         </>
       ) : null}
+      <HomeMapFamilyLayer
+        members={familyMembers}
+        zones={safeZones}
+        showFamily={showFamily}
+        showZones={showZones}
+        activeId={activeFamilyId}
+        onPick={(m) => onFamilyPick?.(m)}
+      />
       <AssetMarkers assets={assets} selectedId={selectedId} onSelect={onSelect} />
     </MapContainer>
   );
