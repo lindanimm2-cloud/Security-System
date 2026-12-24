@@ -17,6 +17,7 @@ import { useActionHandoff } from '@/hooks/useActionHandoff';
 import { getOrCreateLocalDeviceId } from '@/lib/device-security';
 import { jobKickerForEngagementKind, shouldShowPortalWelcome } from '@/lib/temp-engagements';
 import { FloatingSupportDock } from './FloatingSupportDock';
+import { MiniChatHost } from '@/components/chat/MiniChatHost';
 import { ShellRouteActions } from './nav/ShellRouteActions';
 import { PortalAmbientProvider, usePortalAmbient } from './portal/PortalAmbientProvider';
 import { PortalHomeStatusLight } from './portal/PortalHomeStatusLight';
@@ -341,7 +342,8 @@ function PortalShellInner({
 
         {!hideQuickActions && (
           <div className="portal-floating-actions" aria-label="Portal quick actions">
-            <FloatingSupportDock chatHref="/portal/chat" className="support-fab-dock--inline" />
+            <FloatingSupportDock chatHref="/portal/chat" className="support-fab-dock--inline" miniChat />
+            <MiniChatHost />
             {!showSilentFab ? null : <MiniCallSafetyBar variant="docked" />}
           </div>
         )}

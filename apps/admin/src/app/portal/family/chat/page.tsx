@@ -1,29 +1,15 @@
 'use client';
 
-import Link from 'next/link';
-import { FamilyChat } from '@/components/portal/FamilyChat';
-import { PortalLayout } from '@/components/portal/PortalLayout';
+import { useEffect } from 'react';
+import { useRouter } from 'next/navigation';
+import { LoadingSpinner } from '@/components/LoadingSpinner';
 
+/** Family chat is part of the single unified Chat hub. */
 export default function FamilyChatPage() {
-  return (
-    <PortalLayout>
-      <div className="page-content page-content--chat page-content--family-chat">
-        <div className="page-header page-header--family-chat">
-          <div>
-            <h1>Family Chat</h1>
-            <p className="text-muted">
-              <Link href="/portal/family" className="interactive-text">
-                Family Safety
-              </Link>
-              {' · '}
-              <Link href="/portal/security" className="interactive-text">
-                Emergency Hub
-              </Link>
-            </p>
-          </div>
-        </div>
-        <FamilyChat />
-      </div>
-    </PortalLayout>
-  );
+  const router = useRouter();
+  useEffect(() => {
+    const owner = window.location.pathname.startsWith('/owner/');
+    router.replace(owner ? '/owner/p/chat' : '/portal/chat');
+  }, [router]);
+  return <LoadingSpinner label="Opening chat…" fullScreen />;
 }

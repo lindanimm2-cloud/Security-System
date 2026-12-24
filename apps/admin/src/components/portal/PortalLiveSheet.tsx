@@ -28,10 +28,13 @@ export function PortalLiveSheet({
   asset,
   onCommand,
   onShare,
+  onBack,
 }: {
   asset: PortalLiveAsset | null;
   onCommand?: () => void;
   onShare?: () => void;
+  /** Back to the Map overview bar. */
+  onBack?: () => void;
 }) {
   const sheet = useBottomSheet<HTMLDivElement>(asset?.id);
   if (!asset) {
@@ -54,6 +57,11 @@ export function PortalLiveSheet({
       <div className="sheet-drag__zone" {...sheet.dragProps}>
       <button className="portal-live-sheet__grab sheet-drag__handle" {...sheet.handleProps} />
       <div className="portal-live-sheet__head">
+        {onBack ? (
+          <button type="button" className="map-sheet-back" onClick={onBack} aria-label="Back to map overview" data-sheet-back>
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M15 5l-7 7 7 7" /></svg>
+          </button>
+        ) : null}
         <div className="portal-live-sheet__title">
           <span className="portal-live-sheet__car" aria-hidden>
             <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor">

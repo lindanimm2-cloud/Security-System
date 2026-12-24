@@ -27,7 +27,7 @@ export const PORTAL_NAV: PortalNavSection[] = [
       // Job desk for job-only temp clients (hidden for everyone else; /portal opens the live map).
       { href: '/portal', label: 'Job desk', icon: 'dashboard', exact: true },
       { href: '/portal/bot', label: '4DS Assistant', icon: 'chat' },
-      { href: '/portal/chat', label: 'Control Room Chat', icon: 'dispatch-chat' },
+      { href: '/portal/chat', label: 'Chat', icon: 'dispatch-chat' },
     ],
   },
   {
@@ -46,7 +46,6 @@ export const PORTAL_NAV: PortalNavSection[] = [
     icon: 'family',
     items: [
       { href: '/portal/family', label: 'Family Safety', icon: 'family', requiresAccess: 'family' },
-      { href: '/portal/family/chat', label: 'Family Chat', icon: 'team-chat', requiresAccess: 'family' },
       { href: '/portal/safe-zones', label: 'Safe Zones', icon: 'safe-zones', requiresAccess: 'family' },
       { href: '/portal/location', label: 'Family Tracking', icon: 'location', requiresAccess: 'family' },
     ],

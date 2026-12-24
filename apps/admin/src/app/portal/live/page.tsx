@@ -23,6 +23,7 @@ import { isDemoMode } from '@/lib/demo/is-demo-mode';
 import { BasemapSwitcher, useBasemapStyle } from '@/components/maps/BasemapSwitcher';
 import { HouseGlyph } from '@/components/portal/PortalHomeSheet';
 import { HomeSecurityCard } from '@/components/portal/HomeSecurityCard';
+import { MapOverviewCard } from '@/components/portal/MapOverviewCard';
 import { personalHomeAlias } from '@/lib/owner-personal';
 import { HOME_ALIAS, startHomePanic, useHomeSecurity } from '@/lib/home-security-demo';
 import {
@@ -78,6 +79,8 @@ function LiveContent() {
     [],
   );
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  // Map overview bar is the default; an asset card opens only after a pin / overview tile tap.
+  const [detailOpen, setDetailOpen] = useState(false);
   const [commandOpen, setCommandOpen] = useState(false);
   const [pickerOpen, setPickerOpen] = useState(false);
   const [mapStyle, setMapStyle] = useBasemapStyle();
@@ -294,9 +297,11 @@ function LiveContent() {
             </svg>
           </span>
           <span className="portal-live-pill__text">
-            <strong>{selected?.label ?? 'Select asset'}</strong>
+            <strong>{detailOpen || panicActive || homePanicNow ? selected?.label ?? 'Select asset' : 'Live map'}</strong>
             <small>
-              {selected
+              {!detailOpen && !panicActive && !homePanicNow
+                ? 'Map overview · tap to choose'
+                : selected
                 ? `${selected.online === false ? 'Offline' : 'Online'} · ${Math.round(selected.speed ?? 0)} km/h`
                 : 'No trackers'}
             </small>
@@ -340,6 +345,7 @@ function LiveContent() {
                   className={`portal-live-picker__row ${asset.id === selected?.id ? 'is-active' : ''}`}
                   onClick={() => {
                     setSelectedId(asset.id);
+                    setDetailOpen(true);
                     setFocusNonce((n) => n + 1);
                     setPickerOpen(false);
                   }}
@@ -380,6 +386,7 @@ function LiveContent() {
           selectedId={selected?.id ?? null}
           onSelect={(id) => {
             setSelectedId(id);
+            setDetailOpen(true);
             setFocusNonce((n) => n + 1);
           }}
           mapStyle={mapStyle}
@@ -444,11 +451,28 @@ function LiveContent() {
             })
           }
         />
+      ) : !detailOpen && !homePanicNow ? (
+        <MapOverviewCard
+          vehicles={assets.filter((a) => a.kind === 'vehicle')}
+          homes={assets.filter((a) => a.kind === 'home')}
+          familyCount={familyMembers.filter((m) => m.tracking).length}
+          zoneCount={safeZones.length}
+          showFamily={showFamily}
+          showZones={showZones}
+          onPickAsset={(id) => {
+            setSelectedId(id);
+            setDetailOpen(true);
+            setFocusNonce((n) => n + 1);
+          }}
+          onToggleFamily={() => setShowFamily((v) => !v)}
+          onToggleZones={() => setShowZones((v) => !v)}
+        />
       ) : selectedProperty && selected ? (
-        <HomeSecurityCard propertyId={selectedProperty.id} camerasHref={ownerView ? '/owner/cameras' : '/portal/cameras'} layoutHref={ownerView ? '/owner/home#house-3d' : '/portal/home-security#house-3d'} startPeek={homePanicNow} />
+        <HomeSecurityCard propertyId={selectedProperty.id} camerasHref={ownerView ? '/owner/cameras' : '/portal/cameras'} layoutHref={ownerView ? '/owner/home#house-3d' : '/portal/home-security#house-3d'} startPeek={homePanicNow} onBack={homePanicNow ? undefined : () => setDetailOpen(false)} />
       ) : (
       <PortalLiveSheet
         asset={selected}
+        onBack={() => setDetailOpen(false)}
         onCommand={() => {
           if (selected?.kind === 'vehicle' && selectedVehicle) setCommandOpen(true);
           else router.push(selected?.href || '/portal/vehicles');

@@ -1,24 +1,26 @@
 'use client';
 
-import Link from 'next/link';
-import { ControlRoomChat } from '@/components/portal/ControlRoomChat';
+import { Suspense } from 'react';
+import { useSearchParams } from 'next/navigation';
 import { PortalLayout } from '@/components/portal/PortalLayout';
+import { UnifiedChat } from '@/components/chat/UnifiedChat';
 
-export default function PortalControlRoomChatPage() {
+export default function PortalChatHubPage() {
   return (
     <PortalLayout>
-      <div className="page-content page-content--chat page-content--messaging">
-        <div className="cr-chat-page-links">
-          <Link href="/portal/security" className="interactive-text">
-            Emergency Hub
-          </Link>
-          <span aria-hidden>·</span>
-          <Link href="/portal/family/chat" className="interactive-text">
-            Family chat
-          </Link>
-        </div>
-        <ControlRoomChat />
-      </div>
+      <Suspense fallback={null}>
+        <ChatHub />
+      </Suspense>
     </PortalLayout>
+  );
+}
+
+function ChatHub() {
+  const params = useSearchParams();
+  const thread = params.get('thread');
+  return (
+    <div className="page-content page-content--chat uchat-page">
+      <UnifiedChat variant="page" initialThreadId={thread} />
+    </div>
   );
 }
