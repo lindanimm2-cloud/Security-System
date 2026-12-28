@@ -146,9 +146,12 @@ html[data-theme='light'] .house3d { --h3-bg: rgba(255, 255, 255, 0.94); --h3-fg:
 .house3d__mode--disarmed { color: var(--h3-mut); }
 .house3d__mode--panic { color: #fff; background: #dc2626; animation: hsec-pulse 1.2s ease-in-out infinite; }
 .house3d__alert { margin: 0; padding: 8px 10px; border-radius: 12px; background: rgba(220, 38, 38, 0.15); border: 1px solid rgba(220, 38, 38, 0.45); color: #ef4444; font-weight: 700; font-size: 13px; }
-.house3d__stage { position: relative; border-radius: 16px; overflow: hidden; background: radial-gradient(ellipse at 50% 35%, #1c2530, #0b0f14 75%); }
-.house3d__canvas { width: 100%; height: 320px; touch-action: none; }
-.house3d--compact .house3d__canvas { height: 240px; }
+.house3d__stage { position: relative; border-radius: 16px; overflow: hidden; background: radial-gradient(ellipse at 48% 38%, #16324a 0%, #0b1220 42%, #07090d 78%); }
+.house3d__canvas { width: 100%; height: 420px; touch-action: none; }
+.house3d--compact .house3d__canvas { height: 280px; }
+@media (max-width: 640px) {
+  .house3d__canvas { height: 340px; }
+}
 .house3d__canvas canvas { display: block; width: 100% !important; height: 100% !important; touch-action: none; -webkit-user-select: none; user-select: none; }
 .house3d__ctl { position: absolute; right: 8px; top: 8px; display: flex; flex-direction: column; gap: 6px; }
 .house3d__ctl button { width: 34px; height: 34px; border-radius: 10px; border: 1px solid rgba(255, 255, 255, 0.14); background: rgba(0, 0, 0, 0.55); color: #fff; font-size: 17px; font-weight: 700; cursor: pointer; display: grid; place-items: center; padding: 0; }
