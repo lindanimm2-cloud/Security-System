@@ -374,9 +374,6 @@ function LiveContent() {
               ))}
             </div>
           ))}
-          <Link href="/portal?dashboard=1" className="portal-live-picker__dash">
-            Open classic dashboard
-          </Link>
         </div>
       )}
 

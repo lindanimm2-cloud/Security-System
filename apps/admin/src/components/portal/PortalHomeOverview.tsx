@@ -427,9 +427,6 @@ export function PortalHomeOverview({ dashboard = false }: { dashboard?: boolean 
         </section>
       </div>
 
-      <p className="nx-card__sub" style={{ textAlign: 'center' }}>
-        Prefer the previous layout? <Link href="/portal?dashboard=1">Open classic dashboard</Link>
-      </p>
       {toast.node}
     </div>
   );

@@ -4,7 +4,7 @@ import { useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { LoadingSpinner } from '@/components/LoadingSpinner';
 
-/** Old "Home" route: the live map is the portal home now (old page lives on as Dashboard). */
+/** Old Home route: live map is the portal home. */
 export default function PortalOverviewPage() {
   const router = useRouter();
   useEffect(() => {

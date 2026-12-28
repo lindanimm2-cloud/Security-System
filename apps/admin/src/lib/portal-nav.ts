@@ -24,8 +24,7 @@ export const PORTAL_NAV: PortalNavSection[] = [
     items: [
       { href: '/portal/live', label: 'Home', icon: 'home' },
       { href: '/portal/dashboard', label: 'Dashboard', icon: 'dashboard' },
-      // Job desk for job-only temp clients (hidden for everyone else; /portal opens the live map).
-      { href: '/portal', label: 'Job desk', icon: 'dashboard', exact: true },
+      { href: '/portal/job-details', label: 'Job details', icon: 'report' },
       { href: '/portal/bot', label: '4DS Assistant', icon: 'chat' },
       { href: '/portal/chat', label: 'Chat', icon: 'dispatch-chat' },
     ],
@@ -105,7 +104,7 @@ const JOB_ONLY_ACCOUNT_HREFS = new Set([
   '/portal/policies',
 ]);
 
-const JOB_ONLY_OVERVIEW_HREFS = new Set(['/portal', '/portal/chat']);
+const JOB_ONLY_OVERVIEW_HREFS = new Set(['/portal/live', '/portal/chat', '/portal/job-details']);
 
 /** Sidebar sections/items visible for the current subscription */
 export function filterPortalNav(
@@ -117,7 +116,10 @@ export function filterPortalNav(
   if (loading || !access) {
     return nav
       .filter((section) => section.title === 'Overview' || section.title === 'Account')
-      .map((section) => ({ ...section, items: section.items.filter((item) => item.href !== '/portal') }));
+      .map((section) => ({
+        ...section,
+        items: section.items.filter((item) => item.href !== '/portal/job-details'),
+      }));
   }
 
   const jobOnly = Boolean(options?.jobOnly);
@@ -127,7 +129,7 @@ export function filterPortalNav(
       ...section,
       items: section.items.filter((item) => {
         if (item.requiresAccess && !access[item.requiresAccess]) return false;
-        if (!jobOnly) return item.href !== '/portal';
+        if (!jobOnly) return item.href !== '/portal/job-details';
         if (section.title === 'Home' || section.title === 'Vehicle' || section.title === 'Family') {
           return false;
         }
@@ -189,7 +191,8 @@ const JOB_ONLY_MOBILE: Array<{
   exact?: boolean;
   requiresAccess?: keyof AccessMap;
 }> = [
-  { href: '/portal', mobileLabel: 'Job', icon: 'dashboard', exact: true },
+  { href: '/portal/live', mobileLabel: 'Home', icon: 'home' },
+  { href: '/portal/job-details', mobileLabel: 'Job', icon: 'report' },
   { href: '/portal/chat', mobileLabel: 'Chat', icon: 'dispatch-chat' },
   { href: '/portal/contacts', mobileLabel: 'Contacts', icon: 'contacts', requiresAccess: 'emergency' },
   { href: '/portal/settings', mobileLabel: 'Account', icon: 'settings' },
@@ -237,12 +240,17 @@ export function portalRailDock(
 
   if (options?.jobOnly) {
     return [
-      byHref('/portal') && {
-        id: 'dashboard',
-        href: '/portal',
-        label: 'Dashboard',
-        icon: 'dashboard' as NavIconName,
-        exact: true,
+      byHref('/portal/live') && {
+        id: 'live',
+        href: '/portal/live',
+        label: 'Home',
+        icon: 'home' as NavIconName,
+      },
+      byHref('/portal/job-details') && {
+        id: 'job',
+        href: '/portal/job-details',
+        label: 'Job',
+        icon: 'report' as NavIconName,
       },
       byHref('/portal/chat') && {
         id: 'chat',
