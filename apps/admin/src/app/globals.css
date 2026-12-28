@@ -27410,7 +27410,7 @@ html[data-theme='light'] .shell--admin .assurance-vuln-list > li,
   }
 
   .nx-site--with-bottom-nav {
-    padding-bottom: calc(5.75rem + env(safe-area-inset-bottom, 0px));
+    padding-bottom: calc(6.75rem + env(safe-area-inset-bottom, 0px));
   }
 
   .shell--with-bottom-nav .officer-record-fab {
@@ -30544,7 +30544,7 @@ html[data-theme='light'] .nx-site .loyalty-promo__input {
 
 .nx-header-inner {
   max-width: var(--nx-max);
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
 }
 
 .nx-header-search {

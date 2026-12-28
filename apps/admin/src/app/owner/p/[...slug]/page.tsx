@@ -26,6 +26,7 @@ const PAGES: Record<string, Loader> = {
   location: () => import('@/app/portal/location/page'),
   overview: () => import('@/app/portal/overview/page'),
   dashboard: () => import('@/app/portal/dashboard/page'),
+  'job-details': () => import('@/app/portal/job-details/page'),
   protect: () => import('@/app/portal/protect/page'),
   requests: () => import('@/app/portal/requests/page'),
   messages: () => import('@/app/portal/messages/page'),

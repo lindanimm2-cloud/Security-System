@@ -101,9 +101,7 @@ function PortalShellInner({
     /^\/portal\/(?:chat|messages|communications|family\/chat|contacts)(?:\/|$)/.test(pathname) ||
     // More is a list of rows; the chat bubble would sit on top of them (Family Chat / Control Room Chat are in the list).
     pathname === '/portal/more';
-  const hasPanicConsole =
-    pathname === '/portal' ||
-    pathname === '/portal/live';
+  const hasPanicConsole = pathname === '/portal/live';
   // Raised SOS in the centre of the phone tab bar (client emergency access).
   const showSosDock = !accessLoading && Boolean(access?.emergency);
   const showSilentFab =
