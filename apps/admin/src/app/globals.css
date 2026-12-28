@@ -30544,7 +30544,7 @@ html[data-theme='light'] .nx-site .loyalty-promo__input {
 
 .nx-header-inner {
   max-width: var(--nx-max);
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
 }
 
 .nx-header-search {
