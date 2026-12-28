@@ -4,6 +4,7 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useEffect, useState } from 'react';
+import { useSiteClient } from '@/components/site/SiteClientProvider';
 import { ThemeToggle } from '@/components/ThemeToggle';
 
 const NAV = [
@@ -12,11 +13,12 @@ const NAV = [
   { href: '/about', label: 'About' },
   { href: '/careers', label: 'Careers' },
   { href: '/contact', label: 'Contact' },
+  { href: '/portal/login', label: 'Portal' },
 ];
 
 export function SiteHeader() {
   const pathname = usePathname();
-  const [open, setOpen] = useState(false);
+  const { menuOpen, setMenuOpen, toggleMenu } = useSiteClient();
   const [scrolled, setScrolled] = useState(false);
 
   useEffect(() => {
@@ -25,6 +27,10 @@ export function SiteHeader() {
     window.addEventListener('scroll', onScroll, { passive: true });
     return () => window.removeEventListener('scroll', onScroll);
   }, []);
+
+  useEffect(() => {
+    setMenuOpen(false);
+  }, [pathname, setMenuOpen]);
 
   return (
     <>
@@ -47,7 +53,7 @@ export function SiteHeader() {
 
       <header className={`nx-header${scrolled ? ' nx-header--scrolled' : ''}`}>
         <div className="nx-header-inner">
-          <Link href="/" className="nx-logo" onClick={() => setOpen(false)}>
+          <Link href="/" className="nx-logo" onClick={() => setMenuOpen(false)}>
             <Image
               src="/brand/4ds-logo.png"
               alt="4DS Nexus"
@@ -61,7 +67,7 @@ export function SiteHeader() {
             </span>
           </Link>
 
-          <nav className={`nx-nav ${open ? 'nx-nav--open' : ''}`}>
+          <nav className={`nx-nav ${menuOpen ? 'nx-nav--open' : ''}`}>
             {NAV.map((item) => {
               const active =
                 item.href === '/'
@@ -74,7 +80,7 @@ export function SiteHeader() {
                   className={
                     active ? 'nx-nav-link nx-nav-link--active' : 'nx-nav-link'
                   }
-                  onClick={() => setOpen(false)}
+                  onClick={() => setMenuOpen(false)}
                 >
                   {item.label}
                 </Link>
@@ -87,23 +93,23 @@ export function SiteHeader() {
             <Link
               href="/contact"
               className="nx-btn nx-btn--primary nx-btn--sm"
-              onClick={() => setOpen(false)}
+              onClick={() => setMenuOpen(false)}
             >
               Request quote
             </Link>
             <Link
               href="/login"
               className="nx-btn nx-btn--employee nx-btn--sm"
-              onClick={() => setOpen(false)}
+              onClick={() => setMenuOpen(false)}
             >
               Login
             </Link>
             <button
               type="button"
               className="nx-nav-toggle"
-              aria-expanded={open}
+              aria-expanded={menuOpen}
               aria-label="Menu"
-              onClick={() => setOpen((v) => !v)}
+              onClick={toggleMenu}
             >
               <span />
               <span />

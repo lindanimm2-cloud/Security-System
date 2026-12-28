@@ -699,28 +699,54 @@ html[data-theme='dark'] .nx-site .nx-ent-band p {
 }
 
 @media (max-width: 900px) {
-  /* Phone: one-row header. Bottom dock is the nav — do not wrap quote/login onto the hero. */
+  /* Phone: one-row header with Login + hamburger. Quote stays in the hero / dock. */
   html .nx-site .nx-utility-bar {
     display: none !important;
   }
 
+  html .nx-site .nx-logo-word {
+    display: none;
+  }
+
   html .nx-site .nx-nav-toggle {
-    display: none !important;
+    display: flex !important;
+    width: 40px;
+    height: 40px;
+    flex-shrink: 0;
   }
 
   html .nx-site .nx-header-actions .nx-btn {
     display: none !important;
   }
 
+  html .nx-site .nx-header-actions .nx-btn--employee {
+    display: inline-flex !important;
+    align-items: center;
+    min-height: 36px;
+    padding: 0 0.85rem;
+    font-size: 0.78rem;
+    white-space: nowrap;
+    flex-shrink: 0;
+    background: #c02a22 !important;
+    border-color: #c02a22 !important;
+    color: #fff !important;
+  }
+
   html .nx-site .nx-header-inner {
-    padding: 0.5rem 1rem;
-    gap: 0.5rem;
+    padding: 0.45rem 0.85rem;
+    gap: 0.4rem;
     flex-wrap: nowrap !important;
   }
 
   html .nx-site .nx-header-actions {
     margin-left: auto;
     flex-wrap: nowrap !important;
+    gap: 0.35rem;
+  }
+
+  html .nx-site .nx-nav.nx-nav--open {
+    background: #fff;
+    color: var(--nx-ink);
   }
 
   .nx-site .nx-main {

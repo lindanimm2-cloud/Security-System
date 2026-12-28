@@ -40,6 +40,9 @@ type SiteClientContextValue = {
     tenantSlug?: string,
   ) => Promise<void>;
   signOut: () => void;
+  menuOpen: boolean;
+  setMenuOpen: (open: boolean) => void;
+  toggleMenu: () => void;
 };
 
 const SiteClientContext = createContext<SiteClientContextValue | null>(null);
@@ -48,6 +51,7 @@ export function SiteClientProvider({ children }: { children: ReactNode }) {
   const [ready, setReady] = useState(false);
   const [session, setSession] = useState<AuthSession | null>(null);
   const [profile, setProfile] = useState<ClientProfile | null>(null);
+  const [menuOpen, setMenuOpen] = useState(false);
 
   const loadProfile = useCallback(async (active: AuthSession | null) => {
     if (!active) {
@@ -103,6 +107,10 @@ export function SiteClientProvider({ children }: { children: ReactNode }) {
     }
   }, []);
 
+  const toggleMenu = useCallback(() => {
+    setMenuOpen((open) => !open);
+  }, []);
+
   useEffect(() => {
     function onLocalChange() {
       void refresh();
@@ -126,8 +134,11 @@ export function SiteClientProvider({ children }: { children: ReactNode }) {
       refresh,
       signIn,
       signOut,
+      menuOpen,
+      setMenuOpen,
+      toggleMenu,
     };
-  }, [ready, session, profile, refresh, signIn, signOut]);
+  }, [ready, session, profile, refresh, signIn, signOut, menuOpen, toggleMenu]);
 
   return (
     <SiteClientContext.Provider value={value}>
