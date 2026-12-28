@@ -1233,3 +1233,139 @@ html body .cimm-card { padding: 16px 16px 18px !important; }
 .hsheet-cctv__pills::-webkit-scrollbar { display: none; }
 .hsheet-cctv__pill { flex: none; height: 28px; padding: 0 11px; border-radius: 999px; border: 1px solid rgba(255, 255, 255, 0.09); background: #1c1d20; color: #c9ccd2; font: inherit; font-size: 11.5px; font-weight: 600; cursor: pointer; white-space: nowrap; }
 .hsheet-cctv__pill.is-on { background: rgba(96, 165, 250, 0.14); border-color: rgba(96, 165, 250, 0.45); color: #dbeafe; }
+
+/* ===== Officer Tasks: dock/REC clearance + dark-tech job cards ===== */
+@media (max-width: 900px) {
+  .shell--officer:not(.shell--field-map) .officer-content {
+    padding-bottom: calc(var(--ops-nav-height, 5.65rem) + 5.75rem + env(safe-area-inset-bottom, 0px)) !important;
+  }
+  html body .shell--officer .officer-record-fab {
+    right: 14px !important;
+    bottom: calc(var(--ops-nav-height, 5.65rem) + 0.85rem + env(safe-area-inset-bottom, 0px)) !important;
+    z-index: 36 !important;
+  }
+}
+
+.officer-jobs .ops-swipe {
+  border-radius: 16px;
+  overflow: hidden;
+  background: #2a2b2f;
+}
+.officer-jobs .ops-swipe__row {
+  background: #2a2b2f;
+}
+.officer-jobs .ops-swipe__rail {
+  background: rgba(52, 211, 153, 0.28);
+  color: #d1fae5;
+}
+.officer-jobs {
+  display: grid;
+  gap: 18px;
+}
+.officer-jobs__section {
+  display: grid;
+  gap: 10px;
+}
+.officer-jobs__heading {
+  margin: 4px 2px 0;
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: #f4f4f5;
+}
+.officer-jobs__hint,
+.officer-jobs__empty {
+  margin: 0 2px;
+  font-size: 13px;
+  line-height: 1.4;
+}
+.officer-jobs__card {
+  display: grid;
+  gap: 6px;
+  padding: 16px 16px 14px;
+  border-radius: 16px;
+  background: #2a2b2f;
+  border: 0.5px solid rgba(255, 255, 255, 0.08);
+}
+.officer-jobs__tags {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.officer-jobs__client {
+  font-size: 16px;
+  font-weight: 700;
+  color: #f4f4f5;
+}
+.officer-jobs__addr {
+  display: block;
+  font-size: 13px;
+  line-height: 1.35;
+}
+.officer-jobs .officer-action-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+}
+.officer-jobs .officer-open-incident-row {
+  align-items: center;
+  gap: 10px;
+}
+
+html body .officer-jobs .btn-sm,
+html body .officer-jobs .officer-task-btn,
+html body .officer-jobs .officer-task-link {
+  display: inline-flex !important;
+  align-items: center;
+  justify-content: center;
+  min-height: 40px;
+  padding: 0 14px;
+  border-radius: 12px !important;
+  border: 1px solid rgba(255, 255, 255, 0.09) !important;
+  background: #25272c !important;
+  background-image: none !important;
+  box-shadow: none !important;
+  color: #e6e7ea !important;
+  font-weight: 600 !important;
+  font-size: 12.5px;
+  text-decoration: none;
+}
+html body .officer-jobs .btn-sm.officer-task-btn--primary.officer-task-btn--phase-en-route {
+  background: rgba(251, 146, 60, 0.2) !important;
+  border-color: rgba(251, 146, 60, 0.5) !important;
+  color: #fdba74 !important;
+}
+html body .officer-jobs .btn-sm.officer-task-btn--primary.officer-task-btn--phase-assigned {
+  background: rgba(52, 211, 153, 0.2) !important;
+  border-color: rgba(52, 211, 153, 0.5) !important;
+  color: #6ee7b7 !important;
+}
+html body .officer-jobs .btn-sm.officer-task-btn--primary.officer-task-btn--phase-on-scene {
+  background: rgba(96, 165, 250, 0.2) !important;
+  border-color: rgba(96, 165, 250, 0.5) !important;
+  color: #bfdbfe !important;
+}
+html body .shell--officer:has(.officer-jobs) .support-fab-dock {
+  display: none !important;
+}
+html body .officer-jobs .btn-sm.officer-task-link--report,
+html body .officer-jobs .btn-sm.officer-task-link--navigate {
+  background: #25272c !important;
+  color: #e6e7ea !important;
+}
+html body .officer-jobs .btn-available {
+  min-height: 36px;
+  padding: 0 12px;
+  border-radius: 10px !important;
+  border: 1px solid rgba(52, 211, 153, 0.42) !important;
+  background: rgba(52, 211, 153, 0.14) !important;
+  color: #6ee7b7 !important;
+  box-shadow: none !important;
+}
+
+@media (max-width: 900px) {
+  .shell--officer:not(.shell--field-map) .officer-content:has(.officer-jobs) {
+    padding-bottom: calc(var(--ops-nav-height, 5.65rem) + 2.75rem + env(safe-area-inset-bottom, 0px)) !important;
+  }
+}
