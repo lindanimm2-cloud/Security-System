@@ -58,13 +58,16 @@ const CAMS: CamDef[] = [
 type RoomState = 'armed' | 'idle' | 'bypassed' | 'open' | 'triggered' | 'none';
 
 const ROOM_COLOR: Record<RoomState, number> = {
-  armed: 0x22c55e,
-  idle: 0x64748b,
-  bypassed: 0xf59e0b,
-  open: 0xf97316,
-  triggered: 0xef4444,
-  none: 0x334155,
+  armed: 0x34d399,
+  idle: 0x38bdf8,
+  bypassed: 0xfbbf24,
+  open: 0xfb923c,
+  triggered: 0xf87171,
+  none: 0x64748b,
 };
+
+const STOREY_H = 2.35;
+const CORE_H = 3.55;
 
 const ROOM_STATE_LABEL: Record<RoomState, string> = {
   armed: 'Armed',
@@ -102,10 +105,34 @@ function roomName(id: string) {
   return id === YARD.id ? YARD.name : ROOMS.find((r) => r.id === id)?.name ?? id;
 }
 
+function glassMaterial(hex: number, opacity = 0.16): THREE.MeshStandardMaterial {
+  return new THREE.MeshStandardMaterial({
+    color: hex,
+    emissive: hex,
+    emissiveIntensity: 0.22,
+    transparent: true,
+    opacity,
+    roughness: 0.22,
+    metalness: 0.18,
+    side: THREE.DoubleSide,
+    depthWrite: false,
+  });
+}
+
+function addBoxEdges(mesh: THREE.Mesh, color: number, opacity = 0.78) {
+  const lines = new THREE.LineSegments(
+    new THREE.EdgesGeometry(mesh.geometry, 18),
+    new THREE.LineBasicMaterial({ color, transparent: true, opacity, depthWrite: false }),
+  );
+  lines.userData.roomId = mesh.userData.roomId;
+  mesh.add(lines);
+  return lines;
+}
+
 /**
- * Rotatable, zoomable 3D floor plan of the (alias) home.
- * Rooms coloured by zone status, cameras + sensors placed, tap a room for details,
- * home panic flashes the affected room. Same three.js approach as the equipment 3D view.
+ * Rotatable, zoomable dark-tech glass model of the (alias) home.
+ * Translucent volumes with cyan edges, occupancy cubes by zone status, cameras + sensors,
+ * tap a room for details; home panic flashes the affected volume.
  */
 export function House3DLayout({ alias, compact = false }: { alias?: string; compact?: boolean }) {
   const s = useHomeSecurity();
@@ -136,147 +163,239 @@ export function House3DLayout({ alias, compact = false }: { alias?: string; comp
     }
     let disposed = false;
     const width = () => Math.max(host.clientWidth || 0, 240);
-    const height = () => Math.max(host.clientHeight || 0, compact ? 220 : 300);
+    const height = () => Math.max(host.clientHeight || 0, compact ? 260 : 380);
 
     const scene = new THREE.Scene();
     const camera = new THREE.PerspectiveCamera(40, width() / height(), 0.1, 200);
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     renderer.setSize(width(), height());
-    renderer.setClearColor(0x000000, 0);
+    renderer.setClearColor(0x07090d, 0);
     renderer.outputColorSpace = THREE.SRGBColorSpace;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.15;
     host.appendChild(renderer.domElement);
     renderer.domElement.style.touchAction = 'none';
     renderer.domElement.style.cursor = 'grab';
     renderer.domElement.setAttribute('aria-label', '3D house layout. Drag to rotate, pinch or scroll to zoom, tap a room.');
     renderer.domElement.setAttribute('role', 'img');
 
-    scene.add(new THREE.HemisphereLight(0xffffff, 0x44505c, 1.25));
-    const key = new THREE.DirectionalLight(0xffffff, 1.6);
-    key.position.set(6, 14, 9);
+    scene.fog = new THREE.FogExp2(0x07090d, 0.028);
+    scene.add(new THREE.HemisphereLight(0x9ec9ff, 0x08090c, 0.55));
+    const key = new THREE.DirectionalLight(0xb9dcff, 1.05);
+    key.position.set(8, 16, 10);
     scene.add(key);
-    scene.add(new THREE.AmbientLight(0xffffff, 0.45));
+    const rim = new THREE.DirectionalLight(0x38bdf8, 0.85);
+    rim.position.set(-10, 8, -6);
+    scene.add(rim);
+    scene.add(new THREE.AmbientLight(0x1d4ed8, 0.22));
 
     const pivot = new THREE.Group();
     scene.add(pivot);
 
-    // Plot / lawn
-    const lawn = new THREE.Mesh(
-      new THREE.BoxGeometry(YARD.x1 - YARD.x0, 0.12, YARD.z1 - YARD.z0),
-      new THREE.MeshStandardMaterial({ color: 0x1f2a24, roughness: 1 }),
+    const plat = new THREE.Mesh(
+      new THREE.BoxGeometry(22, 0.42, 20),
+      new THREE.MeshStandardMaterial({ color: 0x101218, roughness: 0.92, metalness: 0.08 }),
     );
-    lawn.position.set((YARD.x0 + YARD.x1) / 2, -0.07, (YARD.z0 + YARD.z1) / 2);
+    plat.position.set(0, -0.28, 0.4);
+    pivot.add(plat);
+    addBoxEdges(plat, 0x1e3a5f, 0.35);
+
+    const grid = new THREE.GridHelper(22, 22, 0x1d4e72, 0x121826);
+    grid.position.y = 0.0;
+    pivot.add(grid);
+
+    const lawn = new THREE.Mesh(
+      new THREE.BoxGeometry(YARD.x1 - YARD.x0, 0.06, YARD.z1 - YARD.z0),
+      new THREE.MeshStandardMaterial({
+        color: 0x0d1520,
+        emissive: 0x0ea5e9,
+        emissiveIntensity: 0.04,
+        roughness: 1,
+      }),
+    );
+    lawn.position.set((YARD.x0 + YARD.x1) / 2, 0.02, (YARD.z0 + YARD.z1) / 2);
     lawn.userData.roomId = YARD.id;
     pivot.add(lawn);
+    addBoxEdges(lawn, 0x38bdf8, 0.28);
 
-    // Driveway
-    const drive = new THREE.Mesh(new THREE.BoxGeometry(3.4, 0.02, 7), new THREE.MeshStandardMaterial({ color: 0x3f3f46, roughness: 0.9 }));
-    drive.position.set(-4, 0.0, 4);
+    const drive = new THREE.Mesh(
+      new THREE.BoxGeometry(3.4, 0.04, 7.2),
+      new THREE.MeshStandardMaterial({ color: 0x1a1d24, roughness: 0.7, metalness: 0.2 }),
+    );
+    drive.position.set(-4, 0.05, 4);
     pivot.add(drive);
 
-    const pickables: THREE.Object3D[] = [lawn];
     const floors = new Map<string, THREE.Mesh<THREE.BoxGeometry, THREE.MeshStandardMaterial>>();
-    const wallMat = new THREE.MeshStandardMaterial({ color: 0xe5e7eb, roughness: 0.8, transparent: true, opacity: 0.92 });
-    const WALL_H = 1.0;
-    const T = 0.12;
+    const cubes = new Map<string, THREE.Mesh<THREE.BoxGeometry, THREE.MeshStandardMaterial>>();
 
     for (const r of ROOMS) {
-      const floor = new THREE.Mesh(
-        new THREE.BoxGeometry(r.w - 0.06, 0.1, r.d - 0.06),
-        new THREE.MeshStandardMaterial({ color: ROOM_COLOR.none, roughness: 0.6, emissive: 0x000000 }),
+      const isCore = r.id === 'entrance';
+      const h = isCore ? CORE_H : STOREY_H;
+      const cx = r.x + r.w / 2;
+      const cz = r.z + r.d / 2;
+      const glass = new THREE.Mesh(
+        new THREE.BoxGeometry(r.w - 0.08, h, r.d - 0.08),
+        glassMaterial(isCore ? 0x38bdf8 : 0x2563eb, isCore ? 0.2 : 0.13),
       );
-      floor.position.set(r.x + r.w / 2, 0.05, r.z + r.d / 2);
+      glass.position.set(cx, h / 2 + 0.08, cz);
+      glass.userData.roomId = r.id;
+      pivot.add(glass);
+      addBoxEdges(glass, isCore ? 0x7dd3fc : 0x60a5fa, isCore ? 0.95 : 0.72);
+
+      const floor = new THREE.Mesh(
+        new THREE.BoxGeometry(r.w - 0.18, 0.07, r.d - 0.18),
+        new THREE.MeshStandardMaterial({
+          color: ROOM_COLOR.none,
+          emissive: ROOM_COLOR.none,
+          emissiveIntensity: 0.35,
+          roughness: 0.45,
+          metalness: 0.12,
+        }),
+      );
+      floor.position.set(cx, 0.1, cz);
       floor.userData.roomId = r.id;
       pivot.add(floor);
       floors.set(r.id, floor);
-      pickables.push(floor);
-      // low cut-away walls (outline of each room)
-      const walls: [number, number, number, number][] = [
-        [r.x + r.w / 2, r.z, r.w, T],
-        [r.x + r.w / 2, r.z + r.d, r.w, T],
-        [r.x, r.z + r.d / 2, T, r.d],
-        [r.x + r.w, r.z + r.d / 2, T, r.d],
-      ];
-      for (const [cx, cz, w, d] of walls) {
-        const wall = new THREE.Mesh(new THREE.BoxGeometry(w, WALL_H, d), wallMat);
-        wall.position.set(cx, WALL_H / 2 + 0.1, cz);
-        wall.userData.roomId = r.id;
-        pivot.add(wall);
-      }
+
+      const cube = new THREE.Mesh(
+        new THREE.BoxGeometry(0.82, 0.82, 0.82),
+        new THREE.MeshStandardMaterial({
+          color: ROOM_COLOR.none,
+          emissive: ROOM_COLOR.none,
+          emissiveIntensity: 1.05,
+          roughness: 0.28,
+        }),
+      );
+      cube.position.set(cx, isCore ? 1.55 : 1.05, cz);
+      cube.userData.roomId = r.id;
+      pivot.add(cube);
+      addBoxEdges(cube, 0xe0f2fe, 0.55);
+      cubes.set(r.id, cube);
+
+      const slab = new THREE.Mesh(
+        new THREE.BoxGeometry(r.w - 0.14, 0.05, r.d - 0.14),
+        new THREE.MeshStandardMaterial({
+          color: 0x1e3a5f,
+          emissive: 0x38bdf8,
+          emissiveIntensity: 0.12,
+          transparent: true,
+          opacity: 0.45,
+        }),
+      );
+      slab.position.set(cx, h + 0.06, cz);
+      slab.userData.roomId = r.id;
+      pivot.add(slab);
     }
 
-    // Front door opening marker
-    const door = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.9, 0.16), new THREE.MeshStandardMaterial({ color: 0x8b5e34 }));
-    door.position.set(-0.5, 0.55, 4.5);
+    const door = new THREE.Mesh(
+      new THREE.BoxGeometry(1.15, 1.7, 0.08),
+      new THREE.MeshStandardMaterial({
+        color: 0x38bdf8,
+        emissive: 0x0ea5e9,
+        emissiveIntensity: 0.55,
+        transparent: true,
+        opacity: 0.55,
+      }),
+    );
+    door.position.set(-0.5, 0.95, 4.52);
     pivot.add(door);
-    // Garage door
-    const gdoor = new THREE.Mesh(new THREE.BoxGeometry(3, 0.95, 0.16), new THREE.MeshStandardMaterial({ color: 0x9ca3af }));
-    gdoor.position.set(-4, 0.58, 0.5);
-    pivot.add(gdoor);
+    addBoxEdges(door, 0x7dd3fc, 0.9);
 
-    // Perimeter beam (yard zone)
-    const beamMat = new THREE.MeshStandardMaterial({ color: ROOM_COLOR.none, emissive: 0x000000, transparent: true, opacity: 0.95 });
+    const gdoor = new THREE.Mesh(
+      new THREE.BoxGeometry(3.05, 1.55, 0.08),
+      new THREE.MeshStandardMaterial({
+        color: 0x1d4ed8,
+        emissive: 0x2563eb,
+        emissiveIntensity: 0.35,
+        transparent: true,
+        opacity: 0.4,
+      }),
+    );
+    gdoor.position.set(-4, 0.9, 0.52);
+    pivot.add(gdoor);
+    addBoxEdges(gdoor, 0x60a5fa, 0.7);
+
+    const beamMat = new THREE.MeshStandardMaterial({
+      color: ROOM_COLOR.idle,
+      emissive: ROOM_COLOR.idle,
+      emissiveIntensity: 0.55,
+      transparent: true,
+      opacity: 0.85,
+    });
     const beams: [number, number, number, number][] = [
-      [(YARD.x0 + YARD.x1) / 2, YARD.z0, YARD.x1 - YARD.x0, 0.1],
-      [(YARD.x0 + YARD.x1) / 2, YARD.z1, YARD.x1 - YARD.x0, 0.1],
-      [YARD.x0, (YARD.z0 + YARD.z1) / 2, 0.1, YARD.z1 - YARD.z0],
-      [YARD.x1, (YARD.z0 + YARD.z1) / 2, 0.1, YARD.z1 - YARD.z0],
+      [(YARD.x0 + YARD.x1) / 2, YARD.z0, YARD.x1 - YARD.x0, 0.08],
+      [(YARD.x0 + YARD.x1) / 2, YARD.z1, YARD.x1 - YARD.x0, 0.08],
+      [YARD.x0, (YARD.z0 + YARD.z1) / 2, 0.08, YARD.z1 - YARD.z0],
+      [YARD.x1, (YARD.z0 + YARD.z1) / 2, 0.08, YARD.z1 - YARD.z0],
     ];
-    for (const [cx, cz, w, d] of beams) {
-      const b = new THREE.Mesh(new THREE.BoxGeometry(w, 0.08, d), beamMat);
-      b.position.set(cx, 0.45, cz);
+    for (const [bx, bz, w, d] of beams) {
+      const b = new THREE.Mesh(new THREE.BoxGeometry(w, 0.06, d), beamMat);
+      b.position.set(bx, 0.38, bz);
       b.userData.roomId = YARD.id;
       pivot.add(b);
     }
 
-    // Sensors (small spheres) and cameras (body + lens)
-    const sensorMat = new THREE.MeshStandardMaterial({ color: 0x38bdf8, emissive: 0x0ea5e9, emissiveIntensity: 0.6 });
-    const sensorGeo = new THREE.SphereGeometry(0.16, 16, 12);
+    const sensorMat = new THREE.MeshStandardMaterial({
+      color: 0x22d3ee,
+      emissive: 0x22d3ee,
+      emissiveIntensity: 0.9,
+    });
+    const sensorGeo = new THREE.BoxGeometry(0.18, 0.18, 0.18);
     for (const r of ROOMS) {
       for (const sn of r.sensors) {
         const m = new THREE.Mesh(sensorGeo, sensorMat);
-        m.position.set(sn.x, 1.25, sn.z);
+        m.position.set(sn.x, 1.85, sn.z);
         m.userData.roomId = r.id;
         pivot.add(m);
       }
     }
     for (const sn of YARD_SENSORS) {
-      const post = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 0.9, 8), new THREE.MeshStandardMaterial({ color: 0x9ca3af }));
-      post.position.set(sn.x, 0.45, sn.z);
+      const post = new THREE.Mesh(
+        new THREE.BoxGeometry(0.1, 1.05, 0.1),
+        new THREE.MeshStandardMaterial({ color: 0x1e293b, emissive: 0x38bdf8, emissiveIntensity: 0.2 }),
+      );
+      post.position.set(sn.x, 0.55, sn.z);
       pivot.add(post);
       const m = new THREE.Mesh(sensorGeo, sensorMat);
-      m.position.set(sn.x, 0.95, sn.z);
+      m.position.set(sn.x, 1.12, sn.z);
       m.userData.roomId = YARD.id;
       pivot.add(m);
     }
-    const camBodyMat = new THREE.MeshStandardMaterial({ color: 0xf4f4f5, roughness: 0.4 });
-    const lensMat = new THREE.MeshStandardMaterial({ color: 0x111827, emissive: 0xef4444, emissiveIntensity: 0.5 });
+    const camBodyMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.35, metalness: 0.4 });
+    const lensMat = new THREE.MeshStandardMaterial({ color: 0x111827, emissive: 0xef4444, emissiveIntensity: 0.85 });
     for (const c of CAMS) {
       const g = new THREE.Group();
-      const body = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.24, 0.55), camBodyMat);
-      const lens = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 0.08, 12), lensMat);
-      lens.rotation.x = Math.PI / 2;
-      lens.position.z = 0.3;
+      const body = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.2, 0.48), camBodyMat);
+      const lens = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.12, 0.08), lensMat);
+      lens.position.z = 0.28;
       g.add(body, lens);
+      addBoxEdges(body, 0x38bdf8, 0.55);
       const cone = new THREE.Mesh(
-        new THREE.ConeGeometry(0.9, 2.2, 20, 1, true),
-        new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.12, side: THREE.DoubleSide, depthWrite: false }),
+        new THREE.ConeGeometry(0.85, 2.0, 16, 1, true),
+        new THREE.MeshBasicMaterial({
+          color: 0x38bdf8,
+          transparent: true,
+          opacity: 0.1,
+          side: THREE.DoubleSide,
+          depthWrite: false,
+        }),
       );
       cone.rotation.x = -Math.PI / 2;
-      cone.position.z = 1.4;
+      cone.position.z = 1.25;
       g.add(cone);
-      g.position.set(c.x, 1.55, c.z);
+      g.position.set(c.x, 2.05, c.z);
       g.rotation.y = c.yaw;
-      g.rotation.x = 0.25;
+      g.rotation.x = 0.28;
       g.userData.roomId = c.room;
       pivot.add(g);
     }
 
     // Orbit state
-    let yaw = -0.6;
+    let yaw = -0.72;
     let targetYaw = yaw;
-    let pitch = 0.95;
+    let pitch = 0.88;
     let targetPitch = pitch;
-    let dist = compact ? 26 : 24;
+    let dist = compact ? 30 : 28;
     let targetDist = dist;
     const pointers = new Map<number, { x: number; y: number }>();
     let downAt: { x: number; y: number; t: number } | null = null;
@@ -286,7 +405,7 @@ export function House3DLayout({ alias, compact = false }: { alias?: string; comp
     function placeCamera() {
       const r = dist;
       camera.position.set(Math.sin(yaw) * Math.cos(pitch) * r, Math.sin(pitch) * r, Math.cos(yaw) * Math.cos(pitch) * r);
-      camera.lookAt(0, 0, 0.5);
+      camera.lookAt(0, 0.9, 0.35);
     }
 
     const raycaster = new THREE.Raycaster();
@@ -332,7 +451,7 @@ export function House3DLayout({ alias, compact = false }: { alias?: string; comp
       if (pointers.size === 2) {
         const [a, b] = [...pointers.values()];
         const d = Math.hypot(a.x - b.x, a.y - b.y) || 1;
-        targetDist = THREE.MathUtils.clamp(pinchDist * (pinchStart / d), 10, 40);
+        targetDist = THREE.MathUtils.clamp(pinchDist * (pinchStart / d), 12, 48);
         return;
       }
       targetYaw -= (cur.x - prev.x) * 0.008;
@@ -360,7 +479,7 @@ export function House3DLayout({ alias, compact = false }: { alias?: string; comp
     }
     function onWheel(e: WheelEvent) {
       e.preventDefault();
-      targetDist = THREE.MathUtils.clamp(targetDist * (1 + Math.sign(e.deltaY) * 0.1), 10, 40);
+      targetDist = THREE.MathUtils.clamp(targetDist * (1 + Math.sign(e.deltaY) * 0.1), 12, 48);
     }
     const el = renderer.domElement;
     el.addEventListener('pointerdown', onDown);
@@ -369,12 +488,12 @@ export function House3DLayout({ alias, compact = false }: { alias?: string; comp
     el.addEventListener('pointercancel', onCancel);
     el.addEventListener('wheel', onWheel, { passive: false });
 
-    const zoomIn = () => (targetDist = THREE.MathUtils.clamp(targetDist * 0.82, 10, 40));
-    const zoomOut = () => (targetDist = THREE.MathUtils.clamp(targetDist * 1.2, 10, 40));
+    const zoomIn = () => (targetDist = THREE.MathUtils.clamp(targetDist * 0.82, 12, 48));
+    const zoomOut = () => (targetDist = THREE.MathUtils.clamp(targetDist * 1.2, 12, 48));
     const reset = () => {
-      targetYaw = -0.6;
-      targetPitch = 0.95;
-      targetDist = compact ? 26 : 24;
+      targetYaw = -0.72;
+      targetPitch = 0.88;
+      targetDist = compact ? 30 : 28;
     };
     (host as HTMLDivElement & { __house3d?: Record<string, () => void> }).__house3d = { zoomIn, zoomOut, reset };
 
@@ -401,19 +520,32 @@ export function House3DLayout({ alias, compact = false }: { alias?: string; comp
       const pulse = (Math.sin(t * 0.012) + 1) / 2;
       const sel = selectedRef.current;
       for (const r of ROOMS) {
-        const f = floors.get(r.id);
-        if (!f) continue;
         const rs = roomState(st, r.zone);
         color.setHex(ROOM_COLOR[rs]);
-        f.material.color.copy(color);
-        if (flash === r.id) {
-          f.material.emissive.setHex(0xef4444);
-          f.material.emissiveIntensity = 0.25 + pulse * 0.9;
-          f.position.y = 0.05 + pulse * 0.06;
-        } else {
-          f.material.emissive.setHex(sel === r.id ? 0xffffff : 0x000000);
-          f.material.emissiveIntensity = sel === r.id ? 0.22 : 0;
-          f.position.y = 0.05;
+        const f = floors.get(r.id);
+        const c = cubes.get(r.id);
+        if (f) {
+          f.material.color.copy(color);
+          f.material.emissive.copy(color);
+          if (flash === r.id) {
+            f.material.emissive.setHex(0xef4444);
+            f.material.emissiveIntensity = 0.45 + pulse * 0.9;
+          } else {
+            f.material.emissiveIntensity = sel === r.id ? 0.7 : 0.32;
+          }
+        }
+        if (c) {
+          c.material.color.copy(color);
+          c.material.emissive.copy(color);
+          if (flash === r.id) {
+            c.material.emissive.setHex(0xef4444);
+            c.material.emissiveIntensity = 0.7 + pulse * 1.1;
+            c.position.y = (r.id === 'entrance' ? 1.55 : 1.05) + pulse * 0.12;
+          } else {
+            c.material.emissiveIntensity = sel === r.id ? 1.15 : 0.8;
+            c.position.y = r.id === 'entrance' ? 1.55 : 1.05;
+            c.rotation.y = t * 0.00035;
+          }
         }
       }
       const ys = roomState(st, YARD.zone);
@@ -498,10 +630,10 @@ export function House3DLayout({ alias, compact = false }: { alias?: string; comp
         <p className="house3d__hint">Drag to rotate · pinch to zoom · tap a room</p>
       </div>
       <ul className="house3d__legend" aria-label="Legend">
-        <li><i style={{ background: '#22c55e' }} />Armed <b>{counts.armed}</b></li>
-        <li><i style={{ background: '#f59e0b' }} />Bypassed <b>{counts.bypassed}</b></li>
-        <li><i style={{ background: '#ef4444' }} />Triggered <b>{counts.triggered}</b></li>
-        <li><i style={{ background: '#64748b' }} />Not armed</li>
+        <li><i style={{ background: '#34d399' }} />Armed <b>{counts.armed}</b></li>
+        <li><i style={{ background: '#fbbf24' }} />Bypassed <b>{counts.bypassed}</b></li>
+        <li><i style={{ background: '#f87171' }} />Triggered <b>{counts.triggered}</b></li>
+        <li><i style={{ background: '#38bdf8' }} />Idle</li>
         <li><i className="house3d__dot-sensor" />Sensor</li>
         <li><i className="house3d__dot-cam" />Camera</li>
       </ul>
