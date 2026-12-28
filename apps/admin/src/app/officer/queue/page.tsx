@@ -119,107 +119,104 @@ function QueueContent() {
   const q = data!.data;
 
   return (
-    <>
+    <div className="officer-jobs">
       {actionError ? <ErrorAlert message={actionError} /> : null}
-      <section className="portal-card">
-        <h2>Your Jobs</h2>
+      <section className="officer-jobs__section" aria-label="Assigned jobs">
         {q.assigned.length === 0 ? (
-          <p className="text-muted">No assignments in your queue.</p>
+          <p className="text-muted officer-jobs__empty">No assignments in your queue.</p>
         ) : (
-          <div className="list-card">
-            {q.assigned.map((d) => {
-              const primary = primaryTaskAction(d.status);
-              const label = actionLabel(primary);
-              return (
-                <OpsSwipeRow
-                  key={d.id}
-                  disabled={!primary || busyId === d.id}
-                  label={label}
-                  onSwipePrimary={() => void advance(d)}
+          q.assigned.map((d) => {
+            const primary = primaryTaskAction(d.status);
+            const label = actionLabel(primary);
+            return (
+              <OpsSwipeRow
+                key={d.id}
+                disabled={!primary || busyId === d.id}
+                label={label}
+                onSwipePrimary={() => void advance(d)}
+              >
+                <article
+                  className={`officer-jobs__card ${officerQueueRowClass(d.status, d.incident.type)}`}
                 >
-                  <div
-                    className={`list-row list-row--stack ${officerQueueRowClass(d.status, d.incident.type)}`}
-                  >
-                    <div className="list-row-top">
-                      <span
-                        className={`incident-type incident-type--${d.incident.priority.toLowerCase()}`}
-                      >
-                        {d.incident.type}
-                      </span>
-                      <DispatchStatusBadge status={d.status} />
-                    </div>
-                    <strong>{d.incident.client}</strong>
-                    <span className="text-muted">{d.incident.address ?? 'See map'}</span>
-                    <div className="officer-action-row officer-task-actions">
-                      {primary && (
-                        <button
-                          type="button"
-                          className={`btn-sm ${officerTaskButtonClass(primary, d.status)}`}
-                          disabled={busyId === d.id}
-                          onClick={() => void advance(d)}
-                        >
-                          {busyId === d.id ? '…' : label}
-                        </button>
-                      )}
-                      <Link
-                        href="/officer/report"
-                        className={`btn-sm ${officerTaskButtonClass('report', d.status, 'link')}`}
-                      >
-                        Report
-                      </Link>
-                      <Link
-                        href={`https://www.google.com/maps/dir/?api=1&destination=${d.incident.lat},${d.incident.lng}`}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className={`btn-sm ${officerTaskButtonClass('navigate', d.status, 'link')}`}
-                      >
-                        Navigate
-                      </Link>
-                    </div>
+                  <div className="officer-jobs__tags">
+                    <span
+                      className={`incident-type incident-type--${d.incident.priority.toLowerCase()}`}
+                    >
+                      {d.incident.type}
+                    </span>
+                    <DispatchStatusBadge status={d.status} />
                   </div>
-                </OpsSwipeRow>
-              );
-            })}
-          </div>
+                  <strong className="officer-jobs__client">{d.incident.client}</strong>
+                  <span className="text-muted officer-jobs__addr">{d.incident.address ?? 'See map'}</span>
+                  <div className="officer-action-row officer-task-actions">
+                    {primary && (
+                      <button
+                        type="button"
+                        className={`btn-sm ${officerTaskButtonClass(primary, d.status)}`}
+                        disabled={busyId === d.id}
+                        onClick={() => void advance(d)}
+                      >
+                        {busyId === d.id ? '…' : label}
+                      </button>
+                    )}
+                    <Link
+                      href="/officer/report"
+                      className={`btn-sm ${officerTaskButtonClass('report', d.status, 'link')}`}
+                    >
+                      Report
+                    </Link>
+                    <Link
+                      href={`https://www.google.com/maps/dir/?api=1&destination=${d.incident.lat},${d.incident.lng}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className={`btn-sm ${officerTaskButtonClass('navigate', d.status, 'link')}`}
+                    >
+                      Navigate
+                    </Link>
+                  </div>
+                </article>
+              </OpsSwipeRow>
+            );
+          })
         )}
       </section>
 
-      <section className="portal-card page-section">
-        <h2 className="section-title section-title--tight">Open jobs</h2>
-        <p className="text-muted mb-1">
+      <section className="officer-jobs__section officer-jobs__open" aria-label="Open jobs">
+        <h2 className="officer-jobs__heading">Open jobs</h2>
+        <p className="text-muted officer-jobs__hint">
           Unassigned incidents in your zone — tap Available when you are nearby and ready to respond.
         </p>
 
         {q.unassigned.length === 0 ? (
-          <p className="text-muted">No unassigned incidents right now.</p>
+          <p className="text-muted officer-jobs__empty">No unassigned incidents right now.</p>
         ) : (
-          <div className="list-card">
-            {q.unassigned.map((i) => (
-              <div key={i.id} className="list-row list-row--stack">
-                <div className="list-row-top">
-                  <span className={`incident-type incident-type--${i.priority.toLowerCase()}`}>
-                    {i.type}
-                  </span>
-                  <span className="badge badge--alert">Awaiting dispatch</span>
-                </div>
-                <div className="officer-open-incident-row">
-                  <div>
-                    <strong>{i.client}</strong>
-                    <span className="text-muted">{i.address ?? 'Location available on map'}</span>
-                  </div>
-                  <IncidentVolunteerButton
-                    incidentId={i.id}
-                    volunteered={i.volunteered}
-                    onVolunteered={() => void reload({ silent: true })}
-                  />
-                </div>
+          q.unassigned.map((i) => (
+            <article key={i.id} className="officer-jobs__card officer-jobs__card--open">
+              <div className="officer-jobs__tags">
+                <span className={`incident-type incident-type--${i.priority.toLowerCase()}`}>
+                  {i.type}
+                </span>
+                <span className="badge badge--alert">Awaiting dispatch</span>
               </div>
-            ))}
-          </div>
+              <div className="officer-open-incident-row">
+                <div>
+                  <strong className="officer-jobs__client">{i.client}</strong>
+                  <span className="text-muted officer-jobs__addr">
+                    {i.address ?? 'Location available on map'}
+                  </span>
+                </div>
+                <IncidentVolunteerButton
+                  incidentId={i.id}
+                  volunteered={i.volunteered}
+                  onVolunteered={() => void reload({ silent: true })}
+                />
+              </div>
+            </article>
+          ))
         )}
       </section>
       <OpsUndoToast toast={undo.toast} onDismiss={undo.clear} />
-    </>
+    </div>
   );
 }
 

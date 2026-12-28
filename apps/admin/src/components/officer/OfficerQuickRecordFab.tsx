@@ -11,6 +11,7 @@ export function OfficerQuickRecordFab() {
 
   if (
     pathname === '/officer/login' ||
+    pathname === '/officer/queue' ||
     pathname.startsWith('/officer/record') ||
     !hasActiveIncident
   ) {
