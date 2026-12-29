@@ -7,6 +7,8 @@ import 'leaflet/dist/leaflet.css';
 import { PortalBasemap } from '@/components/portal/PortalBasemap';
 import type { BasemapStyle } from '@/components/maps/BasemapSwitcher';
 import type { LivePanicRecord } from '@/lib/live-panic-store';
+import { AT_HOME_RADIUS_M, distanceM } from '@/lib/family-map-data';
+import { PanicCamera } from '@/components/maps/panic-camera';
 
 export type PatrolCheckpoint = {
   id: string;
@@ -40,16 +42,16 @@ function checkpointIcon(cp: PatrolCheckpoint, state: 'done' | 'next' | 'pending'
   });
 }
 
-function panicTargetIcon(kind: 'phone' | 'vehicle', label: string, sub?: string) {
+function panicTargetIcon(kind: 'phone' | 'vehicle', label: string, sub?: string, shift = 0) {
   const glyph =
     kind === 'phone'
       ? '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="2.5" width="10" height="19" rx="2.2"/><path d="M11 18h2"/></svg>'
       : '<svg viewBox="0 0 24 24" width="17" height="17" fill="currentColor"><path d="M5 11.5 6.2 7.8A2 2 0 0 1 8.1 6.5h7.8a2 2 0 0 1 1.9 1.3L19 11.5h.5a1.5 1.5 0 0 1 0 3H19v1.2a1.3 1.3 0 0 1-2.6 0V14.5H7.6v1.2a1.3 1.3 0 0 1-2.6 0V14.5H4.5a1.5 1.5 0 0 1 0-3H5Zm2.1-3.2-.7 2.2h11.2l-.7-2.2a.5.5 0 0 0-.5-.3H7.6a.5.5 0 0 0-.5.3Z"/></svg>';
   return L.divIcon({
     className: 'fmap-pin-wrap',
-    html: `<span class="fmap-panic"><i class="fmap-panic__pulse"></i><b>${glyph}</b><em>${esc(label)}${sub ? ` · ${esc(sub)}` : ''}</em></span>`,
+    html: `<span class="fmap-panic" data-panic="${kind}"><i class="fmap-panic__pulse"></i><b>${glyph}</b><em>${esc(label)}${sub ? ` · ${esc(sub)}` : ''}</em></span>`,
     iconSize: [48, 60],
-    iconAnchor: [24, 22],
+    iconAnchor: [24 - shift, 22],
   });
 }
 
@@ -57,13 +59,16 @@ function CameraFit({
   officerPos,
   targetPos,
   focusNonce,
+  emergency = false,
 }: {
   officerPos: { lat: number; lng: number };
   targetPos: { lat: number; lng: number } | null;
   focusNonce: number;
+  emergency?: boolean;
 }) {
   const map = useMap();
   useEffect(() => {
+    if (emergency) return;
     try {
       if (targetPos) {
         const bounds = L.latLngBounds([
@@ -77,7 +82,7 @@ function CameraFit({
     } catch {
       /* ignore */
     }
-  }, [map, officerPos.lat, officerPos.lng, targetPos?.lat, targetPos?.lng, focusNonce]);
+  }, [map, officerPos.lat, officerPos.lng, targetPos?.lat, targetPos?.lng, focusNonce, emergency]);
   return null;
 }
 
@@ -107,6 +112,15 @@ export default function OfficerLiveMapCanvas({
       ? { lat: activeDispatch.phoneLat, lng: activeDispatch.phoneLng }
       : null;
   const routeTarget = panicTarget ?? (onShift && nextCheckpoint ? { lat: nextCheckpoint.lat, lng: nextCheckpoint.lng } : null);
+  const confirmed =
+    activeDispatch && activeDispatch.active && activeDispatch.confirmedByControlRoom ? activeDispatch : null;
+  const stacked = Boolean(
+    confirmed &&
+      distanceM(
+        { lat: confirmed.phoneLat, lng: confirmed.phoneLng },
+        { lat: confirmed.vehicleLat, lng: confirmed.vehicleLng },
+      ) < AT_HOME_RADIUS_M,
+  );
 
   return (
     <MapContainer
@@ -117,7 +131,20 @@ export default function OfficerLiveMapCanvas({
       className="portal-live-map leaflet-map"
     >
       <PortalBasemap key={mapStyle} style={mapStyle} />
-      <CameraFit officerPos={officerPos} targetPos={routeTarget} focusNonce={focusNonce} />
+      <CameraFit officerPos={officerPos} targetPos={routeTarget} focusNonce={focusNonce} emergency={Boolean(confirmed)} />
+      <PanicCamera
+        active={Boolean(confirmed)}
+        resetKey={`${focusNonce}|${confirmed?.officerStatus ?? ''}`}
+        points={
+          confirmed
+            ? [
+                [confirmed.vehicleLat, confirmed.vehicleLng],
+                [confirmed.phoneLat, confirmed.phoneLng],
+                ...(confirmed.officerStatus !== 'PENDING' ? [[officerPos.lat, officerPos.lng] as [number, number]] : []),
+              ]
+            : []
+        }
+      />
 
       {/* Route polyline: red to accepted panic target, or green to closest patrol checkpoint during shift */}
       {routeTarget ? (
@@ -155,21 +182,22 @@ export default function OfficerLiveMapCanvas({
         : null}
 
       {/* Accepted confirmed panic: live moving client phone + live moving client vehicle */}
-      {activeDispatch && activeDispatch.officerStatus !== 'PENDING' ? (
+      {confirmed ? (
         <>
           <Marker
-            position={[activeDispatch.phoneLat, activeDispatch.phoneLng]}
-            icon={panicTargetIcon('phone', `${activeDispatch.clientName} · Phone`)}
+            position={[confirmed.phoneLat, confirmed.phoneLng]}
+            icon={panicTargetIcon('phone', `${confirmed.clientName} · Phone`, undefined, stacked ? 60 : 0)}
             zIndexOffset={900}
           />
           <Marker
-            position={[activeDispatch.vehicleLat, activeDispatch.vehicleLng]}
+            position={[confirmed.vehicleLat, confirmed.vehicleLng]}
             icon={panicTargetIcon(
               'vehicle',
-              activeDispatch.vehicleName,
-              activeDispatch.immobilised ? 'Immobilised' : `${Math.round(activeDispatch.vehicleSpeedKph)} km/h`,
+              confirmed.vehicleName,
+              confirmed.immobilised ? 'Immobilised' : `${Math.round(confirmed.vehicleSpeedKph)} km/h`,
+              stacked ? -60 : 0,
             )}
-            zIndexOffset={850}
+            zIndexOffset={1200}
           />
         </>
       ) : null}

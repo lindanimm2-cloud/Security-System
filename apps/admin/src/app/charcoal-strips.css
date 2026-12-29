@@ -1249,3 +1249,19 @@ html body .cimm-card { padding: 16px 16px 18px !important; }
 .hsheet-cctv__pills::-webkit-scrollbar { display: none; }
 .hsheet-cctv__pill { flex: none; height: 28px; padding: 0 11px; border-radius: 999px; border: 1px solid rgba(255, 255, 255, 0.09); background: #1c1d20; color: #c9ccd2; font: inherit; font-size: 11.5px; font-weight: 600; cursor: pointer; white-space: nowrap; }
 .hsheet-cctv__pill.is-on { background: rgba(96, 165, 250, 0.14); border-color: rgba(96, 165, 250, 0.45); color: #dbeafe; }
+
+/* SEC-26: active panic vehicle remains a separate, clearly pulsing red pin. */
+.portal-live-map .mt.mt--panic-vehicle .mt__tile {
+  background: #dc2626;
+  border-color: #fff;
+  color: #fff;
+  animation: fmap-pulse 1.2s infinite;
+}
+.portal-live-map .mt.mt--panic-vehicle .mt__label {
+  background: rgba(127, 29, 29, 0.95);
+  border-color: rgba(252, 165, 165, 0.5);
+  color: #fff;
+}
+@media (prefers-reduced-motion: reduce) {
+  .portal-live-map .mt.mt--panic-vehicle .mt__tile { animation: none; }
+}
