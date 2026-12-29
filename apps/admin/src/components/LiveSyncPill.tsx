@@ -28,7 +28,7 @@ export function LiveSyncPill({ intervalMs = 13000, className = '' }: { intervalM
     };
   }, [intervalMs, kick]);
   return (
-    <span className={`live-sync${syncing ? ' is-syncing' : ''} ${className}`.trim()} role="status" data-live-sync>
+    <span data-tour="live-sync" className={`live-sync${syncing ? ' is-syncing' : ''} ${className}`.trim()} role="status" data-live-sync>
       {syncing ? <i className="live-sync__spin" aria-hidden /> : <i className="live-sync__dot" aria-hidden />}
       {syncing ? 'Syncing…' : 'Synced · live'}
     </span>

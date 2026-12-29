@@ -89,7 +89,7 @@ export function PortalLiveSheet({
 
       <div className="portal-live-sheet__actions">
         {asset.kind === 'vehicle' ? (
-          <button type="button" className="portal-live-action" onClick={onCommand}>
+          <button type="button" className="portal-live-action" onClick={onCommand} data-tour="vehicle">
             <span className="portal-live-action__icon" aria-hidden>
               <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor">
                 <path d="M3.4 11.2 19.2 4.4a1 1 0 0 1 1.3 1.2l-2.6 14.2a1 1 0 0 1-1.7.5l-4.2-4.5-3.3 2.4a.8.8 0 0 1-1.3-.6V12l-3.7-1.1a1 1 0 0 1-.3-1.7Z" />

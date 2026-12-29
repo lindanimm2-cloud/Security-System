@@ -156,6 +156,10 @@ function AssetMarkers({
             : asset.kind === 'vehicle'
               ? vehicleIcon(panicActive ? 'STOLEN' : asset.online === false ? 'TOW' : 'CLIENT', { heading, label: asset.label, selected })
               : clientIcon(asset.kind === 'family' ? 'FAMILY_MEMBER' : 'STANDARD', { label: asset.label, selected });
+        if (asset.kind === 'home' || asset.kind === 'vehicle') {
+          const opts = icon.options as L.DivIconOptions;
+          opts.html = String(opts.html).replace('<div class="mt ', `<div data-tour="${asset.kind}-pin" class="mt `);
+        }
         return (
           <Marker
             key={asset.id}

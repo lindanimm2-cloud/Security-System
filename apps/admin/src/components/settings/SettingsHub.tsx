@@ -109,7 +109,7 @@ export function SettingsHub({
     if (item.href) {
       return (
         <li key={item.id}>
-          <Link href={item.href} className="settings-hub__row">
+          <Link href={item.href} className="settings-hub__row" data-tour={item.href === '/portal/settings' ? 'settings' : undefined}>
             {inner}
           </Link>
         </li>
@@ -118,7 +118,7 @@ export function SettingsHub({
 
     return (
       <li key={item.id}>
-        <button type="button" className="settings-hub__row" onClick={item.onClick}>
+        <button type="button" className="settings-hub__row" onClick={item.onClick} data-tour={item.id === 'tutorial' ? 'settings' : undefined}>
           {inner}
         </button>
       </li>

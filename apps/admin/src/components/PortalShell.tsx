@@ -19,6 +19,7 @@ import { jobKickerForEngagementKind, shouldShowPortalWelcome } from '@/lib/temp-
 import { FloatingSupportDock } from './FloatingSupportDock';
 import { MiniChatHost } from '@/components/chat/MiniChatHost';
 import { ClientTutorial } from '@/components/portal/ClientTutorial';
+import { TUTORIAL_PREPARE_EVENT, type TutorialPrepareDetail } from '@/lib/client-tutorial';
 import { SafetySensorsHost } from '@/components/portal/SafetySensorsHost';
 import { AlertBannerHost } from '@/components/AlertBannerHost';
 import { ShellRouteActions } from './nav/ShellRouteActions';
@@ -204,6 +205,25 @@ function PortalShellInner({
       document.documentElement.style.overflow = '';
     };
   }, [moreOpen, mobileMenuOpen]);
+
+  // The final tour step opens the menu to point at the Settings entry.
+  useEffect(() => {
+    let opened = false;
+    const onPrepare = (e: Event) => {
+      const detail = (e as CustomEvent<TutorialPrepareDetail>).detail;
+      if (detail?.settingsMenu) {
+        if (!document.querySelector('.portal-rail__more [data-tour="settings"]')) {
+          opened = true;
+          setMobileMenuOpen(true);
+        }
+      } else if (opened) {
+        opened = false;
+        setMobileMenuOpen(false);
+      }
+    };
+    window.addEventListener(TUTORIAL_PREPARE_EVENT, onPrepare);
+    return () => window.removeEventListener(TUTORIAL_PREPARE_EVENT, onPrepare);
+  }, []);
 
   function logout() {
     handoff.begin('sign-out', () => {

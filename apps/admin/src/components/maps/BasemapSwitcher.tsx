@@ -83,6 +83,7 @@ export function BasemapSwitcher({
         type="button"
         className="bm__btn"
         aria-label="Map layers"
+        data-tour={overlays ? 'layers' : undefined}
         aria-expanded={open}
         title={value === 'road' ? 'Switch to satellite' : 'Change map style'}
         onClick={() => setOpen((v) => !v)}

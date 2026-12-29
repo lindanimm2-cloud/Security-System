@@ -60,6 +60,13 @@ export function MobileBottomNav({
       .filter(Boolean)
       .join(' ');
 
+    const tourSlug = item.href ? item.href.split('/').filter(Boolean).pop() : undefined;
+    const tour = ariaLabel === 'Client Portal' || ariaLabel === 'Owner'
+      ? ariaLabel === 'Owner'
+        ? (item.href === '/owner/p/more' ? 'nav-more' : item.href === '/owner/live' ? 'nav-live' : item.href === '/owner/cameras' ? 'nav-cameras' : undefined)
+        : item.href === '/portal/settings' ? 'settings' : tourSlug ? `nav-${tourSlug}` : undefined
+      : undefined;
+
     const content = (
       <>
         <span className="mobile-bottom-nav__icon-wrap">
@@ -77,6 +84,7 @@ export function MobileBottomNav({
         <button
           key={item.label}
           type="button"
+          data-tour={tour}
           className={classNames}
           onClick={item.onClick}
           aria-current={active ? 'page' : undefined}
@@ -93,6 +101,7 @@ export function MobileBottomNav({
       <Link
         key={item.href}
         href={item.href}
+        data-tour={tour}
         className={classNames}
         aria-current={active ? 'page' : undefined}
         title={item.label}
@@ -106,6 +115,7 @@ export function MobileBottomNav({
     <nav
       className={`mobile-bottom-nav${center ? ' mobile-bottom-nav--centered' : ''} ${className}`.trim()}
       aria-label={ariaLabel}
+      data-tour={ariaLabel === 'Client Portal' || ariaLabel === 'Owner' ? 'nav-dock' : undefined}
     >
       <div className="mobile-bottom-nav__pill">
         {center ? (

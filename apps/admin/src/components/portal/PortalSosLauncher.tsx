@@ -562,6 +562,7 @@ export function PortalSosLauncher(props: {
   const trigger =
     variant === 'inline' ? (
       <button
+        data-tour="sos"
         ref={orbRef}
         type="button"
         className={`portal-sos-inline${open ? ' is-open' : ''}`}
@@ -581,6 +582,7 @@ export function PortalSosLauncher(props: {
       </button>
     ) : (
       <button
+        data-tour="sos"
         ref={orbRef}
         type="button"
         className={`sos-orb sos-orb--${variant}${open ? ' is-open' : ''}${orbP > 0 ? ' is-holding' : ''}`}

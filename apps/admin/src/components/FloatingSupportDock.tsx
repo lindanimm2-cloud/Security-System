@@ -38,7 +38,7 @@ export function FloatingSupportDock({
           className="support-fab support-fab--chat"
           aria-label={unread ? `Open chat, ${unread} unread` : 'Open chat'}
           onClick={() => openMiniChat()}
-          data-chat-fab
+          data-chat-fab data-tour="chat"
         >
           <NavIcon name="chat" size={20} />
           <span>Chat</span>

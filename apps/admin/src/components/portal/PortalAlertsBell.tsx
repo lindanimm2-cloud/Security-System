@@ -34,7 +34,7 @@ export function PortalAlertsBell({ className = '' }: { className?: string }) {
   const badge = unread > 9 ? '9+' : String(unread);
   return (
     <Link
-      href="/portal/updates"
+      href="/portal/updates" data-tour="alerts"
       className={`bm__btn portal-alerts-bell ${className}`.trim()}
       aria-label={unread > 0 ? `Alerts, ${unread} unread` : 'Alerts'}
       title="Alerts"

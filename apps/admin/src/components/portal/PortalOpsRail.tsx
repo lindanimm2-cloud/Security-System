@@ -58,6 +58,7 @@ export function PortalOpsRail({
       <Link
         key={item.id}
         href={item.href}
+        data-tour={item.id === 'home' ? 'nav-cameras' : `nav-${item.id}`}
         className={`portal-rail__btn ${active ? 'portal-rail__btn--active' : ''}`}
         aria-label={item.label}
         aria-current={active ? 'page' : undefined}
@@ -99,6 +100,7 @@ export function PortalOpsRail({
           onClick={onToggle}
           aria-expanded={expanded}
           aria-controls="portal-more-menu"
+          data-tour="nav-more"
           aria-label={expanded ? 'Close more menu' : 'More sections'}
           data-tip="More"
           onMouseEnter={(e) => placeTip(e.currentTarget)}
@@ -186,6 +188,7 @@ export function PortalOpsRail({
                       <Link
                         key={item.href}
                         href={item.href}
+                        data-tour={item.href === '/portal/settings' ? 'settings' : undefined}
                         className={`portal-rail__link ${childActive ? 'portal-rail__link--active' : ''}`}
                         aria-current={childActive ? 'page' : undefined}
                         onClick={() => {

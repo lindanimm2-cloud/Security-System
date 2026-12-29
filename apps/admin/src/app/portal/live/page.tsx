@@ -34,6 +34,7 @@ import {
   positionOnRoute,
   routeForRegistration,
 } from '@/lib/nexus-demo/places';
+import { TUTORIAL_PREPARE_EVENT, type TutorialPrepareDetail } from '@/lib/client-tutorial';
 import { isPanicSuppressed, usePanicEndedSeq } from '@/lib/sos-active';
 import { familyAgo, familyMapMembers, familyMapZones, type FamilyApiMember, type SafeZoneApi } from '@/lib/family-map-data';
 import type { HomeFamilyMember } from '@/components/portal/HomeMapFamilyLayer';
@@ -237,6 +238,19 @@ function LiveContent() {
   useEffect(() => {
     if (!selectedId && assets[0]) setSelectedId(assets[0].id);
   }, [assets, selectedId]);
+
+  // Show the default map overview while the tour explains the map.
+  useEffect(() => {
+    const onPrepare = (e: Event) => {
+      const detail = (e as CustomEvent<TutorialPrepareDetail>).detail;
+      if (!detail?.active || homeSec.panic || demoHomePanic || demoPanic) return;
+      setDetailOpen(false);
+      setCommandOpen(false);
+      setPickerOpen(false);
+    };
+    window.addEventListener(TUTORIAL_PREPARE_EVENT, onPrepare);
+    return () => window.removeEventListener(TUTORIAL_PREPARE_EVENT, onPrepare);
+  }, [homeSec.panic, demoHomePanic, demoPanic]);
 
   // Home panic: zoom into the house and open the home card (shows the triggered zone).
   const homePanicNow = homeSec.panic || demoHomePanic;
